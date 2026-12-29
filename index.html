@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spur Reisetagebuch</title>
+<meta name="claude:search" content="Travel journal on an interactive globe. Trips appear as red threads across the map; scrubbing a timeline flies along the route while the globe and the page take on the daylight of that moment. The globe can be a flat poster map or real satellite imagery. People add photos, voice notes, diary entries and messages, each private or shared, and can import a WhatsApp export. Huge condensed place names, full-bleed photos. Also: travel map, trip diary, Reisetagebuch, Weltkugel.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@700;800;900&family=Sofia+Sans:wght@400;500;700;800&display=swap">
+<link rel="stylesheet" href="app.css"></head><body class="over">
+<canvas id="globe" tabindex="0" aria-label="Weltkugel mit deinen Reisen. Ziehen zum Drehen."></canvas>
+<div id="prints"></div>
+<button id="home" aria-label="Spur, zur Übersicht">Spur</button>
+<nav><span class="g" role="group" aria-label="Darstellung"><button id="v-map">Karte</button><button id="v-sat">Satellit</button></span>
+<button id="asguest" aria-pressed="false">Ansicht für andere</button><claude-share></claude-share></nav>
+<main id="panel" aria-live="polite"><p>Der Globus lädt …</p></main>
+<p id="src" hidden>Enthält veränderte Copernicus-Sentinel-Daten 2019, NASA</p>
+<footer id="strip" hidden><button id="play" aria-label="Reise abspielen"></button>
+<div id="track" role="slider" tabindex="0" aria-label="Zeitband der Reise" aria-valuemin="1"><div id="ticks"></div><b id="knob"></b></div></footer>
+<div id="drop" hidden><p>Fotos oder Chat loslassen</p></div>
+<div id="toast" role="status"></div>
+<div id="zoom" hidden role="dialog" aria-label="Foto groß"><img alt=""></div>
+<input id="chatfile" type="file" accept=".zip,.txt,application/zip,text/plain" hidden>
+<input id="files" type="file" accept="image/*" multiple hidden>
+<script src="lib/d3-array.min.js"></script><script src="lib/d3-geo.min.js"></script><script src="lib/topojson-client.min.js"></script>
+<script src="sample.js"></script><script src="chat.js"></script><script src="earth.js"></script><script src="app.js"></script>
+</body></html>
