@@ -1,5 +1,5 @@
 // WhatsApp-Import: Datei öffnen, sich selbst auswählen, Vorschläge prüfen, einfügen.
-import { $, $$, esc, panel, pickFiles, toast } from './dom.js';
+import { $, $$, esc, focusTitle, panel, pickFiles, toast } from './dom.js';
 import { S, demoMoments, demoOn, ownMoments, utc } from './state.js';
 import { HOUR, kilometres } from './geo.js';
 import { cam, flyTo, layout, scene, setPrints, setTap } from './globe.js';
@@ -21,6 +21,7 @@ const form = (html) => {
   scene.trip = scene.at = null;
   panel(`<form id="form">${html}</form>`);
   $('form').onsubmit = (e) => e.preventDefault();
+  focusTitle();
   layout();
   if (cam.k > 4) flyTo({ k: 1.2 });
 };
@@ -100,7 +101,7 @@ const fromLocations = async (messages, me) => {
     const guess = new Date(u).toISOString().slice(0, 16);
     const o = await utcOffset(ll[1], ll[0], guess);
     const place = (await nameNear(ll[1], ll[0])) || t('underway');
-    const near = known.find((k) => k.trip && Math.abs(k.u - u) < 48 * HOUR);
+    const near = known.filter((k) => Math.abs(k.u - u) < 240 * HOUR).sort((a, b) => Math.abs(a.u - u) - Math.abs(b.u - u))[0];
     if (near) trip = near.trip;
     else if (u - last > 240 * HOUR) {
       trip = place;
@@ -146,7 +147,7 @@ const review = (job, shift = 0) => {
           `<fieldset class="pick2"><legend>${esc(g.m.place)}, ${esc(date(g.m.t, { day: 'numeric', month: 'long' }))}</legend>${g.options
             .map(
               (o, j) =>
-                `<button type="button" data-q="${i},${j}" aria-pressed="${o.on}"><i></i><time>${o.w}</time><span>${o.text ? esc(o.text) : t('voiceNote')}</span></button>`,
+                `<button type="button" data-q="${i},${j}" aria-pressed="${o.on}"><i></i><time>${o.w}</time><span>${o.spot ? t('sharedSpot') : o.text ? esc(o.text) : t('voiceNote')}</span></button>`,
             )
             .join('')}</fieldset>`,
       )
@@ -167,9 +168,9 @@ const review = (job, shift = 0) => {
       option.on = !option.on;
       b.setAttribute('aria-pressed', option.on);
       // Ein Moment fasst eine Sprachnachricht.
-      if (option.on && !option.text)
+      if (option.on && !option.text && !option.spot)
         groups[i].options.forEach((o, k) => {
-          if (o === option || o.text || !o.on) return;
+          if (o === option || o.text || o.spot || !o.on) return;
           o.on = false;
           document.querySelector(`[data-q="${i},${k}"]`).setAttribute('aria-pressed', false);
         });
@@ -193,7 +194,7 @@ const insert = async ({ to, files }, groups) => {
     if (!picked.length) continue;
     const { fresh, ...m } = g.m;
     const next = { ...m, chat: [...(m.chat || []), ...picked.filter((o) => o.text).map((o) => ({ w: o.w, to, text: o.text }))] };
-    const voice = picked.find((o) => !o.text);
+    const voice = picked.find((o) => !o.text && !o.spot);
     if (voice)
       try {
         next.voice = await voiceFromFile(await files.find((f) => f.name === voice.file).bytes());

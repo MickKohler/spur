@@ -120,6 +120,8 @@ export const importPhotos = async (files) => {
     first ??= existing?.name;
   }
   hideToast();
-  toast([t('imported', made), bad && t('skipped', bad), known && t('known', known)].filter(Boolean).join(' '), { ms: 7000 });
+  toast([made && t('imported', made), bad && t('skipped', bad), known && t('known', known)].filter(Boolean).join(' '), {
+    ms: 7000,
+  });
   return { trip: first };
 };

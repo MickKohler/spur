@@ -1,5 +1,5 @@
 // Eine Reise ansehen: Zeitband, Kamerafahrt und die Seite zu jedem Moment.
-import { $, $$, esc, lightbox, panel, small, still, toast } from './dom.js';
+import { $, $$, esc, focusTitle, lightbox, panel, small, still, toast } from './dom.js';
 import { S, canWrite, point, trips, tripStats, utc } from './state.js';
 import {
   cam,
@@ -312,6 +312,7 @@ export const openTrip = (name, index = 0) => {
   drawBand();
   setPosition(Math.min(index, trip.ms.length - 1), true);
   flyTo({ lon: scene.at.ll[0], lat: scene.at.ll[1], k: scene.at.k }, same ? 700 : 1700);
+  if (!same) focusTitle();
   setTap((ll, hit) => {
     const i = hit(trip.ms);
     if (i >= 0) slideTo(i);

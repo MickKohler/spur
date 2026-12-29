@@ -157,11 +157,11 @@ const tests = {
     await page.waitForSelector('.pick2');
     await shot('auswahl');
     const list = await page.locator('#panel').innerText();
-    assert.match(list, /PARIS, 1. MAI/);
+    assert.match(list, /PARIS, 1. MAI[\s\S]*AUCKLAND, 9. MAI[\s\S]*Standort geteilt/);
     assert.doesNotMatch(list, /Seid ihr da|Büro/);
     await page.click('#c-ok');
     await page.waitForSelector('body.trip');
-    assert.equal(await page.locator('#ticks span').count(), 2);
+    assert.equal(await page.locator('#ticks span').count(), 3, 'der geteilte Standort Auckland kommt dazu');
     assert.match(await page.locator('.sent').first().innerText(), /Eiffelturm[\s\S]*an Anna/);
     assert.equal(await page.locator('.wave').count(), 1);
     await page.click('[data-a=name]');

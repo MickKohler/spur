@@ -6,6 +6,7 @@ import { DEMO, parse, score } from '../src/chat.js';
 import { matchMessages } from '../src/match.js';
 import { fillPlaces, toMoments, toTrips } from '../src/cluster.js';
 import { dictionaries } from '../src/i18n.js';
+import { readFileSync, readdirSync } from 'node:fs';
 import { CREDIT, sampleMoments } from '../src/sample.js';
 
 const wall = (y, m, d, h, i) => [y, m, d, h, i].join('-');
@@ -151,4 +152,10 @@ test('Jedes Beispielfoto nennt seinen Urheber', () => {
     sampleMoments('de').map((m) => m.id),
     sampleMoments('en').map((m) => m.id),
   );
+});
+
+test('Der Offline-Speicher kennt jedes Modul', () => {
+  const root = new URL('..', import.meta.url);
+  const worker = readFileSync(new URL('sw.js', root), 'utf8');
+  for (const file of readdirSync(new URL('src', root))) assert.ok(worker.includes(`'src/${file}'`), file);
 });
