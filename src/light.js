@@ -1,0 +1,55 @@
+// Sonnenstand und die Farben, die daraus folgen.
+import { RAD, distance, wrapLon } from './geo.js';
+
+/** Punkt [Länge, Breite], über dem die Sonne zur Zeit `ms` senkrecht steht. */
+export const sunAt = (ms) => {
+  const d = ms / 864e5 - 10957.5;
+  const g = (357.529 + 0.98560028 * d) * RAD;
+  const q = 280.459 + 0.98564736 * d;
+  const L = (q + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * RAD;
+  const tilt = 23.439 * RAD;
+  const ra = Math.atan2(Math.cos(tilt) * Math.sin(L), Math.cos(L)) / RAD;
+  const dec = Math.asin(Math.sin(tilt) * Math.sin(L)) / RAD;
+  const sidereal = (18.697374558 + 24.06570982441908 * d) * 15;
+  return [wrapLon(ra - sidereal), dec];
+};
+/** Sonnenhöhe in Grad am Ort. */
+export const altitude = (lonLat, sun) => 90 - distance(lonLat, sun) / RAD;
+
+const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+// Sonnenhöhe, Himmel, Meer, Land, Grenzen
+const STOPS = [
+  [-14, '#161d42', '#243a80', '#5f78b8', '#4a61a0'],
+  [-5, '#5d3b6e', '#2c4a86', '#a58bb0', '#8b719c'],
+  [1, '#fb8f72', '#35619b', '#ffd2a4', '#e9a981'],
+  [12, '#ffc56e', '#2b78b8', '#fff0cf', '#e6c596'],
+  [32, '#74c8f2', '#1c7bd2', '#fff6df', '#e3d3ae'],
+].map(([alt, ...colors]) => [alt, ...colors.map(hex)]);
+
+export const palette = (alt) => {
+  let i = 0;
+  while (i < STOPS.length - 2 && alt > STOPS[i + 1][0]) i++;
+  const [a, b] = [STOPS[i], STOPS[i + 1]];
+  const f = Math.max(0, Math.min(1, (alt - a[0]) / (b[0] - a[0])));
+  const [sky, sea, land, border] = [1, 2, 3, 4].map((k) => a[k].map((v, j) => v + (b[k][j] - v) * f));
+  return { sky, sea, land, border };
+};
+export const css = (rgb) => `rgb(${rgb.map(Math.round)})`;
+/** Relative Leuchtdichte nach WCAG, 0 bis 1. */
+const luminance = (rgb) => {
+  const [r, g, b] = rgb.map((v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+export const INK = '#0d2340';
+export const CREAM = '#fdf6e6';
+export const contrast = (a, b) => {
+  const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m);
+  return (x + 0.05) / (y + 0.05);
+};
+/** Lesbare Schriftfarbe auf diesem Grund. In der Dämmerung reichen die weichen Töne nicht, dann reines Schwarz oder Weiß. */
+export const inkOn = (rgb) => {
+  const best = (colors) => colors.reduce((a, b) => (contrast(rgb, hex(b)) > contrast(rgb, hex(a)) ? b : a));
+  const soft = best([INK, CREAM]);
+  return contrast(rgb, hex(soft)) >= 4.5 ? soft : best(['#000000', '#ffffff']);
+};
+export const isLight = (ink) => ink === CREAM || ink === '#ffffff';
