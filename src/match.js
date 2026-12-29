@@ -35,6 +35,8 @@ export const matchMessages = (messages, me, moments, shiftHours = 0) => {
     });
   }
   for (const g of groups) {
+    // Ein im Chat geteilter Standort ist selbst schon ein Eintrag.
+    const spot = g.m.fresh ? [{ spot: true, on: true, u: g.u, w: g.m.t.slice(11, 16) }] : [];
     const texts = g.options
       .filter((o) => o.text)
       .sort((a, b) => b.s - a.s)
@@ -42,7 +44,7 @@ export const matchMessages = (messages, me, moments, shiftHours = 0) => {
     texts.slice(0, 2).forEach((o) => (o.on = o.s > 1.6));
     const voices = g.m.voice ? [] : g.options.filter((o) => !o.text).slice(0, 3);
     if (voices[0]) voices[0].on = true;
-    g.options = [...texts, ...voices].sort((a, b) => a.u - b.u);
+    g.options = [...spot, ...[...texts, ...voices].sort((a, b) => a.u - b.u)];
   }
-  return groups.filter((g) => g.options.length || g.m.fresh);
+  return groups.filter((g) => g.options.length);
 };

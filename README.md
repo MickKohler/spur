@@ -1,37 +1,89 @@
 # Spur
 
-Ein Reisetagebuch auf einem Globus, das sich aus Fotos und Chats selbst zusammensetzt.
+**A travel journal on a globe that builds itself from your photos and chats.** In English and German.
 
-**Problem:** Fast alle wollen sich an Reisen erinnern, kaum jemand schreibt unterwegs Tagebuch. Die ehrlichsten Einträge gibt es aber schon: als Nachrichten an Freunde und Familie.
+![A trip through Japan at night, satellite view](docs/trip-night.jpg)
 
-**Hypothese:** Wer seine eigenen Fotos und Chats einliest, hat in unter zwei Minuten ein Tagebuch, das er sich wieder ansieht. (Noch nicht mit Nutzern geprüft.)
+## The problem
 
-**North Star:** Reisen, die nach mehr als sieben Tagen noch einmal geöffnet werden.
-**Leitplanken:** Zeit vom Import bis zur ersten fertigen Reise; Anteil vorgeschlagener Nachrichten, die jemand abwählt.
+Almost everyone wants to remember their trips. Almost nobody keeps a diary on the road. But the most honest entries already exist: they are the messages you sent to friends and family. They are just buried in a chat, without a place.
 
-## Entscheidungen
-- **Nur eigene Nachrichten.** Texte anderer werden nie vorgeschlagen oder gespeichert. Sie haben nicht zugestimmt.
-- **Privat ist Standard.** Jeder Moment wird einzeln freigegeben.
-- **Regeln statt KI bei der Auswahl.** Der Chat verlässt den Browser nicht, und jede Auswahl ist erklärbar (`chat.js`, `score`).
-- **Licht als Gestaltung.** Farben folgen dem berechneten Sonnenstand von Ort und Zeit.
+**The idea:** drop in your photos and a WhatsApp export. Photos know where and when. Messages know what it felt like. Spur puts both on the map, in the right spot, at the right hour.
 
-## Gestrichen
-- Automatisches GPS-Tracking: kostet Akku und Vertrauen, die Fotos kennen den Weg schon.
-- Likes und Follower: machen aus einem Tagebuch eine Bühne.
+|  |  |
+|---|---|
+| ![Start page](docs/home.jpg) | ![Choosing messages from a chat](docs/chat.jpg) |
+| ![A postcard made from a moment](docs/postcard.jpg) | ![Phone view](docs/phone.jpg) |
 
-## Gestaltung
-- Der Inhalt bestimmt das Layout: Mit Foto führt das Bild, ohne Foto wird der Text groß.
-- Ortsnamen füllen immer die ganze Spalte, wie auf Reiseplakaten. Einträge stehen als Logbuch mit Uhrzeit.
-- Schreiben ist ein Satz („Ich war in … am … auf der Reise …“), kein Formular.
-- Das Zeitband unten zeigt die berechneten Himmelsfarben der ganzen Reise.
+## What it does
 
-## Technik
-Statische Seite ohne Build. Auf claude.ai speichert sie in dessen Datenbank, überall sonst in IndexedDB im Browser (dann ohne Teilen).
-Start: `python3 -m http.server` im Ordner.
-`earth.js` zeichnet die Satellitenkugel in WebGL2: Grundbild plus Kacheln, rund 1,6 km pro Pixel.
+- **Read photos.** Place and time come from the files. They become moments, moments become trips.
+- **Read a chat.** Spur suggests what sounds like an experience and skips "ok", links and rent. You tick what stays. Voice notes and shared locations come along.
+- **Ride along.** Scrub the band at the bottom and fly the route. Globe and page take on the real daylight of that moment.
+- **Map or satellite.** A flat poster map, or a cloud-reduced image of the Earth built from Sentinel-2 data.
+- **Private by default.** Every moment is shared one by one, or never.
+- **Postcards.** Any moment becomes a poster image to send.
 
-## Quellen
-- Satellitenbild: enthält veränderte Copernicus-Sentinel-Daten 2019 (Sentinel-2 L2A 120m Mosaic, AWS Open Data). Aus mehreren Aufnahmen je Ort zusammengesetzt, um Wolken zu verringern. Polgebiete: NASA Blue Marble. Meeresboden und Grenzen: Natural Earth.
-- Nachtlichter: NASA-Nachtbild, geschärft mit berechneten Lichtpunkten aus GeoNames-Einwohnerzahlen. Keine Messung.
-- Beispielfotos: Flickr, CC BY 2.0, Urheber stehen unter jedem Bild und in `sample.js`.
-- Orte: GeoNames über all-the-cities.
+## Product decisions
+
+| Decision | Why |
+|---|---|
+| Only your own messages are ever suggested or stored | The other person never agreed to be in your diary. |
+| Rules instead of AI for picking messages | The chat never leaves the browser, and every pick can be explained (`src/chat.js`, `score`). |
+| No GPS tracking | It costs battery and trust. The photos already know the way. |
+| No likes, no followers | They turn a diary into a stage. |
+| Deleting waits seven seconds | A memory cannot be re-created, so there is an undo instead of an "Are you sure?" |
+
+**Hypothesis, not yet tested with users:** someone with photos and a chat export has a journal they want to look at again in under two minutes.
+**North star:** trips opened again more than seven days after they were made.
+**Guardrails:** time from import to first finished trip; share of suggested messages that people untick.
+
+## Design
+
+- Content decides the layout. With a photo, the picture leads. Without one, the text becomes the picture.
+- Place names always fill the column, like on travel posters. Entries read like a logbook.
+- Writing is a sentence ("I was in … on … on the trip …"), not a form.
+- All colours follow the calculated height of the sun. A unit test checks that text stays readable (WCAG AA) at every one of them.
+
+## Run it
+
+No build step, no account, no tracking.
+
+```bash
+npm start
+```
+
+Then open <http://localhost:8123>. A self-hosted copy keeps everything in your browser (IndexedDB), works offline and can save backups. Sharing with other people currently only works in the version on claude.ai.
+
+```bash
+npm install
+npm test
+npm run e2e
+```
+
+## Code
+
+| File | Job |
+|---|---|
+| `src/state.js` | Data model and what is visible to whom |
+| `src/storage.js` | claude.ai database or IndexedDB, undo, backups |
+| `src/globe.js`, `src/earth.js` | Camera and drawing, satellite globe in WebGL2 |
+| `src/light.js`, `src/geo.js` | Sun, colours, distances, time zones |
+| `src/chat.js`, `src/match.js`, `src/cluster.js` | WhatsApp parser, matching, photos to trips |
+| `src/home.js`, `src/trip.js`, `src/write.js`, `src/chatimport.js`, `src/postcard.js` | The views |
+
+## Known limits
+
+- Satellite detail ends at about 1.6 km per pixel: fjords yes, streets no.
+- WhatsApp export formats differ by phone and language. German, English, iOS and US styles are covered by tests with made-up data.
+- Photos sent through messengers usually lose their location. Use the originals.
+- Voice notes are limited to about one minute.
+
+## Credits
+
+- Satellite image: contains modified Copernicus Sentinel data 2019 (Sentinel-2 L2A 120m Mosaic, AWS Open Data), combined from several dates to reduce clouds. Polar regions: NASA Blue Marble. Sea floor and borders: Natural Earth.
+- City lights at night: NASA image, sharpened with points calculated from GeoNames population figures. Not a measurement.
+- Example photos: Flickr, CC BY 2.0, authors named under each photo and in `src/sample.js`. The example trips are made up.
+- Places: GeoNames (CC BY 4.0). Fonts: Sofia Sans (OFL). Libraries: d3-geo, topojson-client, exifr.
+
+Built with Claude Code. Code licensed under [MIT](LICENSE); data, photos and fonts keep their own licences.

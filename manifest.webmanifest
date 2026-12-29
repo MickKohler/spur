@@ -1,0 +1,13 @@
+{
+  "name": "Spur",
+  "short_name": "Spur",
+  "description": "A travel journal on a globe that builds itself from your photos and chats.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#74c8f2",
+  "theme_color": "#74c8f2",
+  "icons": [
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

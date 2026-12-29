@@ -36,6 +36,13 @@ export const panel = (html) => {
   p.scrollTop = 0;
   return p;
 };
+/** Nach einem Seitenwechsel steht der Fokus auf der neuen Überschrift, damit Screenreader sie vorlesen. */
+export const focusTitle = () => {
+  const h = $('panel').querySelector('h1');
+  if (!h) return;
+  h.tabIndex = -1;
+  h.focus({ preventScroll: true });
+};
 
 let picked;
 export const pickFiles = (id, then) => {

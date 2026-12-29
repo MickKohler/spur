@@ -1,5 +1,5 @@
 // Startseite: alle Reisen.
-import { $, $$, esc, panel, pickFiles, toast } from './dom.js';
+import { $, $$, esc, focusTitle, panel, pickFiles, toast } from './dom.js';
 import { S, canWrite, demoOn, point, setFlag, trips } from './state.js';
 import { cam, centre, flyTo, hoverStop, layout, scene, setPrints, setTap } from './globe.js';
 import { downloads, loadBackup, makeBackup, photoSrc } from './storage.js';
@@ -109,6 +109,7 @@ export const showHome = () => {
     }
   });
   showPrints(list);
+  if (before !== 'home') focusTitle();
   if (before !== 'home' || cam.k > 2) {
     const c = list[0] ? centre(list[0].ms) : [12, 34];
     flyTo({ lon: c[0], lat: Math.max(-40, Math.min(45, c[1])), k: 1 });
