@@ -23,7 +23,7 @@ export const S = {
   owner: true,
   guest: false,
   live: false, // Datenbank von claude.ai verbunden
-  solo: true, // eigene Webadresse, alles bleibt im Browser
+  solo: !globalThis.claude?.use, // eigene Webadresse, alles bleibt im Browser
   mine: [],
   shared: [],
   local: [],
