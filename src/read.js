@@ -12,7 +12,7 @@ import { assemble } from './assemble.js';
 import { judge } from './story.js';
 import { asMoments, fromChat, fromPhotos, keepTrips } from './drafts.js';
 import { bindPlaceField, placeField } from './placefield.js';
-import { isImage, readPhoto } from './photos.js';
+import { isImage, preview, readPhoto } from './photos.js';
 import { dissolve } from './fx.js';
 import { runRiver, skip } from './river.js';
 import { hush } from './audio.js';
@@ -199,21 +199,23 @@ const look = () => {
   job.trips = fromChat(result, files);
   if (sample && job.trips[0]) job.trips[0].name = demoMoments().find((m) => m.id === 'demo-j1').trip;
 };
-/** Photos from the export become visible while the messages run by. */
-const loadPictures = async (mine) => {
-  const wanted = mine.trips.flatMap((x) => x.moments.flatMap((m) => m.photos)).filter((p) => !p.url);
+/** Small previews of all photos. The first ones are waited for, the others appear one after the other. */
+const loadPictures = async (mine, first = 6) => {
+  const asked = (mine.questions || []).flatMap((q) => q.slice(0, 6)).map((p) => Object.assign(p, { blob: async () => p.file }));
+  const wanted = [...asked, ...mine.trips.flatMap((x) => x.moments.flatMap((m) => m.photos))].filter((p) => !p.url && !p.gone);
   const load = async (p) => {
     try {
-      p.url = URL.createObjectURL(await p.blob());
+      p.url = await preview(await p.blob());
     } catch {
       p.gone = true;
     }
   };
-  // The first ones are needed right away, the rest can follow.
-  await Promise.all(wanted.slice(0, 6).map(load));
+  await Promise.all(wanted.slice(0, first).map(load));
   (async () => {
-    for (const p of wanted.slice(6)) if (mine === job) await load(p);
-    if (wanted.length > 6 && mine === job) redrawPictures();
+    for (let i = first; i < wanted.length && mine === job; i++) {
+      await load(wanted[i]);
+      if (i % 4 === 0 || i === wanted.length - 1) redrawPictures();
+    }
   })();
 };
 
@@ -283,22 +285,24 @@ const momentCard = (m, id) => {
     <div class="body"><div class="title"><h2><button class="place" data-place="${id}" aria-label="${t('changePlace', esc(m.place))}">${esc(m.place)}</button></h2><button class="out" data-off="${id}">${t(m.off ? 'takeBack' : 'leaveOut')}</button></div>
     <p class="when">${esc(date(m.t, { weekday: 'long', day: 'numeric', month: 'long' }))}, ${esc(t('clock', m.t.slice(11, 16)))}</p>${clue}
     <div class="move" hidden></div>
-    ${m.photos.length ? `<div class="strip">${pictures(m)}</div>` : ''}${quote}
+    ${m.photos.length ? `<div class="strip">${strip(m.photos)}</div>` : ''}${quote}
     ${on[0] ? `<p class="because">${t('whyThis')} ${esc(upper(reasons(on[0])))}.</p>` : ''}
     ${m.voice ? `<p class="because">${t('withVoice')}</p>` : ''}
     ${others > 1 || (others && !on.length) ? `<button class="t" data-more="${id}" aria-expanded="false">${t('otherMessages', others)}</button><div class="picks" hidden></div>` : ''}</div></article>`;
 };
-const pictures = (m) =>
-  m.photos
-    .filter((p) => !p.gone)
-    .slice(0, 6)
-    .map((p) => `<img alt="" src="${esc(p.url || 'data:,')}">`)
-    .join('') + (m.photos.length > 6 ? `<i>+${m.photos.length - 6}</i>` : '');
-const redrawPictures = () =>
+const strip = (photos) => {
+  const good = photos.filter((p) => !p.gone);
+  const more = good.length > 6 ? `<i>+${good.length - 6}</i>` : '';
+  const images = good.slice(0, 6).map((p) => `<img alt="" src="${esc(p.url || 'data:,')}">`);
+  return images.join('') + more;
+};
+const redrawPictures = () => {
   $$('.found').forEach((card) => {
-    const strip = card.querySelector('.strip');
-    if (strip) strip.innerHTML = pictures(momentOf(card.dataset.m));
+    const box = card.querySelector('.strip');
+    if (box) box.innerHTML = strip(momentOf(card.dataset.m).photos);
   });
+  $$('.question').forEach((card, i) => (card.querySelector('.strip').innerHTML = strip(job.questions[i])));
+};
 const momentOf = (id) => {
   const [i, j] = id.split(':').map(Number);
   return job.trips[i].moments[j];
@@ -437,10 +441,7 @@ const bindCard = (card) => {
 const questionCard = (photos) => {
   const from = date(photos[0].t, { day: 'numeric', month: 'long', year: 'numeric' });
   return `<article class="question"><h2>${t('whereWasThis')}</h2><p class="when">${esc(from)}, ${t('photosN', photos.length)}</p>
-    <div class="strip">${photos
-      .slice(0, 6)
-      .map((p) => `<img alt="" src="${esc((p.url ??= URL.createObjectURL(p.file)))}">`)
-      .join('')}${photos.length > 6 ? `<i>+${photos.length - 6}</i>` : ''}</div>${placeField('', 'where')}</article>`;
+    <div class="strip">${strip(photos)}</div>${placeField('', 'where')}</article>`;
 };
 const bindQuestion = (box, photos) =>
   bindPlaceField(box, {
@@ -450,6 +451,7 @@ const bindQuestion = (box, photos) =>
       const { trips } = await fromPhotos(job.placed);
       Object.assign(job, { trips });
       showFound();
+      loadPictures(job, 0);
     },
   });
 
@@ -577,6 +579,8 @@ const readPhotos = async (files) => {
   Object.assign(job, { trips, questions, placed: photos.filter((p) => p.t && p.lat !== null) });
   // Nothing to sort by: let them set place and time by hand.
   if (!trips.length && !questions.length) return go.write({ files });
+  await loadPictures(mine, 12);
+  if (mine !== job) return;
   showFound();
   if (dateless) toast(t('dateless', dateless));
 };
