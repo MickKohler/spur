@@ -139,6 +139,8 @@ test('WhatsApp: the many ways phones write a date', () => {
     // copied from WhatsApp Web
     '[23:10, 13.4.2026] Mia: hi',
     '[11:10 PM, 4/13/2026] Mia: hi',
+    '[11:10 pm, 13/04/2026] Mia: hi',
+    '[23.10, 13.4.2026] Mia: hi',
   ]) {
     const [m, ...rest] = parse(line, wall);
     assert.deepEqual([m?.u, m?.who, m?.text, rest.length], [april, 'Mia', 'hi', 0], line);
@@ -333,6 +335,47 @@ test('Places: where nobody was', () => {
   ])
     assert.equal(where(text), null, text);
 });
+test('Places: German words that are also villages, and regions with their article', () => {
+  const strong = (text) => mentionsIn(text, index).filter((m) => !m.weak);
+  for (const text of [
+    'Ich bin an Corona erkrankt',
+    'Bin mit Corona im Bett',
+    'Der Dritte im Bunde ist auch da',
+    'Die Frau in Rot sitzt immer noch da',
+    'Wir sitzen auf Matten und trinken Tee',
+    'Stehe gerade in Schlangen an',
+    'Ich hab das in Java geschrieben',
+    'Es ist heiß wie in der Sahara',
+    'Mein Porte\u00admon\u00adnaie liegt im Porte\u00admon\u00adnaie',
+    'Der Verein hat seinen Sitz im Salto',
+    'Asbest ist gefährlich',
+  ])
+    assert.deepEqual(
+      strong(text).map((m) => m.key),
+      [],
+      text,
+    );
+  const where = (text) => {
+    const [m] = strong(text);
+    const place = m && whichOne(m.options, [], [8.4, 49], m.ground);
+    return place && `${m.kind} ${place.de || place.name}`;
+  };
+  for (const [text, expected] of [
+    ['Sind an der Ostsee angekommen', 'here Ostsee'],
+    ['Wir sind gerade am Chiemsee', 'here Chiemsee'],
+    ['Heute im Elsass, morgen wieder arbeiten', 'here Elsass'],
+    ['Wir sind in den Alpen', 'here Alpen'],
+    ['Sitzen hier in Bayern im Biergarten', 'here Bayern'],
+    ['Sind auf Langeoog angekommen', 'here Langeoog'],
+    ['Endlich in Sachsen', 'here Sachsen'],
+    ['Auf dem Weg in die Toskana', 'heading Toskana'],
+    ['Wir fahren an die Nordsee', 'heading Nordsee'],
+    ['Landed in Lebanon', 'here Libanon'],
+    ['We are in Utah now', 'here Utah'],
+  ])
+    assert.equal(where(text), expected, text);
+});
+
 test('Places: every other spelling belongs to a place in the list', () => {
   assert.deepEqual([...cityNames.keys()], [], 'names without a city');
   assert.ok(listed.size > 80);

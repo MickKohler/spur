@@ -93,7 +93,7 @@ const SPOT = /(?:maps\.google\.com\/\?q=|google\.com\/maps[^ ]*?[?@=]|maps\.appl
 export const parse = (txt, toUtc = (y, m, d, h, i) => new Date(y, m - 1, d, h, i).getTime(), now = Date.now()) => {
   const raw = [];
   for (const l of txt
-    .replace(/[\u200e\u200f\u202a-\u202e\ufeff]/g, '')
+    .replace(/[\u00ad\u200e\u200f\u202a-\u202e\ufeff]/g, '')
     .replace(/[\u202f\u00a0]/g, ' ')
     .split(/\r?\n/)) {
     const m = split(l);

@@ -476,7 +476,8 @@ const tests = {
       );
     assert.deepEqual(await visible(), ['.front']);
     await page.fill('#s-from', 'Mick');
-    await page.waitForTimeout(2600);
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('#send .rear')).visibility === 'visible');
+    await page.waitForTimeout(900);
     assert.deepEqual(await visible(), ['.rear']);
     await shot('postkarte');
     assert.match(await text(page, '#s-why'), /5 Orten/);

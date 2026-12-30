@@ -18,7 +18,7 @@ Out of eight hundred photos you sent maybe eleven, and a few sentences with them
 
 |  |  |
 |---|---|
-| ![What was found, with a reason for each message](docs/found.jpg) | **1. Open a chat.** Spur reads the export in your browser and looks at your own messages only. It works out where you were ("On the train, we are almost in Shizuoka"), when you were back home, and which messages tell something. Every suggestion comes with its reason. |
+| ![What was found, with a reason for each message](docs/found.jpg) | **1. Open a chat.** Export it from your phone, or simply copy the messages from WhatsApp Web and paste them. Spur reads them in your browser and looks at your own messages only. It works out where you were ("On the train, we are almost in Shizuoka"), when you were back home, and which messages tell something. Every suggestion comes with its reason. |
 | ![A trip on the globe](docs/trip.jpg) | **2. Ride along.** One scroll moves the camera, the clock and the light. The colours come from the real height of the sun at that hour, so Kyoto at 05:48 looks like dawn. |
 | ![A postcard whose stamp holds the whole trip](docs/stamp.jpg) | **3. Send it.** The stamp on the postcard *is* the trip: a code with every stop and every word, 282 bytes for the example. Scan it, and the trip opens. There is no server in between. Or send a link, or a film made on your device. |
 | ![A year ago today in Naples](docs/home.jpg) | **4. Come back.** The home page reminds you of an anniversary, or of the place where it is as late right now as it was back then. |
@@ -31,12 +31,13 @@ Photos join in as well, dropped together with the chat or later. Phones remove t
 
 | Question | Result |
 |---|---|
-| Does it find a trip among everyday messages? | 72 of 72 hidden trips, 98 % of their stops, 80 % of their stories |
-| Does it invent trips? | 9 reported in 849 months of everyday life with nothing hidden. At least one was real: somebody actually went to Japan. |
+| Does it find a trip among everyday messages? | 72 of 72 hidden trips, 215 of 216 stops, 81 % of their stories |
+| Does it invent trips? | 8 reported in 849 months of everyday life with nothing hidden. At least one was real: somebody actually went to Japan. |
+| Does it take German words for places? | In 39,447 spoken German sentences it is sure about a place 238 times, and all 238 are names of places. The first run still turned "an Corona erkrankt" (down with Covid) into a trip to Corona, California. |
 | How long does it take? | About 0.1 s for a chat with a few thousand messages |
 | Does anything leave the browser? | No. A content security policy forbids it, and every click test fails on any request that is not for Spur's own files. |
 
-Everyday life is the [NUS SMS Corpus](https://github.com/kite1988/nus-sms-corpus) (Chen and Kan, 2013), real text messages from 46 people. The hidden trips are written by hand, so with real travellers Spur will miss more than this suggests. Repeat it with `node tools/measure.mjs`.
+Everyday life is the [NUS SMS Corpus](https://github.com/kite1988/nus-sms-corpus) (Chen and Kan, 2013), real text messages from 46 people. The hidden trips are written by hand, so with real travellers Spur will miss more than this suggests. The German sentences come from [Common Voice](https://github.com/common-voice/common-voice), all 238 finds were checked by reading them. Repeat both with `node tools/measure.mjs` and `node tools/places.mjs`.
 
 ## Decisions, and what they cost
 
@@ -55,7 +56,7 @@ Nobody outside the project has tested Spur. These are the assumptions, riskiest 
 
 1. **Trust.** Does anybody export a private chat because a page says that it stays in the browser? The page offers proof: switch off the internet, it still works.
 2. **Value.** Does somebody keep their first trip and open it again a week later? If fewer than three in ten do, the idea is wrong.
-3. **Access.** WhatsApp can change its export at any time. With advanced chat privacy switched on, it is already gone.
+3. **Access.** WhatsApp can change its export at any time. With advanced chat privacy switched on, it is already gone. Pasting from WhatsApp Web is the second way in, but only brings along what somebody selects.
 
 The next step is five people, one chat each, and watching without helping. For that, the page ["Behind Spur"](https://mickkohler.github.io/spur/) (in the menu) counts five steps in the browser of whoever tests. They can copy them and send them by hand. Nothing is collected.
 
@@ -98,6 +99,7 @@ npm run e2e
 ## Known limits
 
 - Exports differ by phone and language. German, English, iOS and US styles of WhatsApp are covered by tests with made-up data, Telegram, Instagram and Messenger only after their documented formats.
+- Messages pasted from WhatsApp Web are read in the format that public tools describe. Nobody has tried it with a real account yet.
 - iMessage and Signal have no export that Spur could read.
 - Spur understands German and English messages.
 - Safari deletes what a page has stored after seven days without a visit, unless the page is on the home screen. Spur says so and offers a backup.

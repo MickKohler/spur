@@ -32,14 +32,18 @@ export const about = {
     numbers: [
       ['72 von 72', 'erfundenen Reisen hat Spur wiedergefunden, versteckt in echten Alltagsnachrichten von 24 Menschen.'],
       [
-        '9 Reisen',
+        '8 Reisen',
         'meldet es in 849 Monaten Alltag, in denen keine versteckt war. Mindestens eine davon war echt: Jemand war wirklich in Japan.',
+      ],
+      [
+        '238 von 238',
+        'Orten, bei denen es sich in 39.447 gesprochenen deutschen Sätzen sicher ist, gibt es wirklich. Im ersten Versuch wurde aus „an Corona erkrankt“ noch eine Reise nach Corona in Kalifornien.',
       ],
       ['292 Byte', 'braucht eine Reise mit fünf Halten und allen Worten. So viel passt in gut zwei SMS.'],
       ['0', 'Nachrichten verlassen dabei deinen Browser.'],
     ],
     numbersNote:
-      'Der Alltag stammt aus dem <a href="https://github.com/kite1988/nus-sms-corpus">NUS SMS Corpus</a> (Chen und Kan, 2013), einer öffentlichen Sammlung echter Kurznachrichten. Die Reisen darin sind selbst geschrieben. Bei echten Reisenden wird Spur also mehr übersehen, als diese Zahlen vermuten lassen.',
+      'Der Alltag stammt aus dem <a href="https://github.com/kite1988/nus-sms-corpus">NUS SMS Corpus</a> (Chen und Kan, 2013), einer öffentlichen Sammlung echter Kurznachrichten, die deutschen Sätze aus <a href="https://github.com/common-voice/common-voice">Common Voice</a>. Die Reisen darin sind selbst geschrieben. Bei echten Reisenden wird Spur also mehr übersehen, als diese Zahlen vermuten lassen.',
     choicesTitle: 'Was gewonnen hat, und was es kostet',
     choices: [
       [
@@ -80,7 +84,7 @@ export const about = {
       ],
       [
         'Zugang',
-        'WhatsApp kann den Export jederzeit ändern. Ist in einem Chat der erweiterte Datenschutz an, geht er schon heute nicht.',
+        'WhatsApp kann den Export jederzeit ändern. Ist in einem Chat der erweiterte Datenschutz an, geht er schon heute nicht. Der zweite Weg ist Kopieren aus WhatsApp Web, aber dann kommt nur mit, was jemand markiert.',
       ],
     ],
     openNote:
@@ -134,14 +138,18 @@ export const about = {
     numbers: [
       ['72 of 72', 'made-up trips were found again, hidden among real everyday messages from 24 people.'],
       [
-        '9 trips',
+        '8 trips',
         'is what it reports in 849 months of everyday life with nothing hidden. At least one of them was real: somebody actually went to Japan.',
+      ],
+      [
+        '238 of 238',
+        'places it is sure about in 39,447 spoken German sentences really are places. The first run still turned “an Corona erkrankt” (down with Covid) into a trip to Corona, California.',
       ],
       ['282 bytes', 'hold a trip with five stops and every word. That is about two text messages.'],
       ['0', 'messages leave your browser on the way.'],
     ],
     numbersNote:
-      'Everyday life comes from the <a href="https://github.com/kite1988/nus-sms-corpus">NUS SMS Corpus</a> (Chen and Kan, 2013), a public collection of real text messages. The trips in it are written by hand, so with real travellers Spur will miss more than these numbers suggest.',
+      'Everyday life comes from the <a href="https://github.com/kite1988/nus-sms-corpus">NUS SMS Corpus</a> (Chen and Kan, 2013), a public collection of real text messages, the German sentences from <a href="https://github.com/common-voice/common-voice">Common Voice</a>. The trips in it are written by hand, so with real travellers Spur will miss more than these numbers suggest.',
     choicesTitle: 'What won, and what it costs',
     choices: [
       [
@@ -180,7 +188,10 @@ export const about = {
         'Value',
         'Does somebody keep their first trip and open it again a week later? If fewer than three in ten do, the idea is wrong.',
       ],
-      ['Access', 'WhatsApp can change its export at any time. Where advanced chat privacy is switched on, it is already gone.'],
+      [
+        'Access',
+        'WhatsApp can change its export at any time. Where advanced chat privacy is switched on, it is already gone. The second way in is copying from WhatsApp Web, but that only brings along what somebody selects.',
+      ],
     ],
     openNote:
       'So far nobody outside the project has tested Spur. The next step is five people, one chat each, and watching without helping.',
