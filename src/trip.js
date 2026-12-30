@@ -372,6 +372,7 @@ export const resizeTrip = () => {
 };
 // The same moment can arrive with its fields in another order.
 const signature = (ms) => JSON.stringify(ms.map((m) => Object.entries(m).sort(([a], [b]) => (a < b ? -1 : 1))));
+let later;
 /** The data changed (another tab or device): update the view without getting in the way. */
 export const refreshTrip = () => {
   if (!trip || trip.ms[0].demo || trip.ms[0].sent || renaming) return;
@@ -379,6 +380,12 @@ export const refreshTrip = () => {
   const now = trips().find((x) => x.name === trip.name);
   if (!now) return go.home();
   if (signature(now.ms) === signature(trip.ms)) return;
+  // Nobody likes a menu that closes by itself.
+  clearTimeout(later);
+  if (document.querySelector('details[open], dialog[open]')) {
+    later = setTimeout(refreshTrip, 400);
+    return;
+  }
   openTrip(
     trip.name,
     Math.max(
