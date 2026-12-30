@@ -5,7 +5,8 @@ import { curveThrough } from './globe.js';
 import { decodeTrip, encodeTrip } from './link.js';
 import { qrCode } from './qr.js';
 import { drawBack, drawFront, toJpeg, toPdf } from './postcard.js';
-import { canSave, saveFile } from './files.js';
+import { canSave, saveFile, sendFile } from './files.js';
+import { filmType, recordFilm } from './film.js';
 import { openTrip } from './trip.js';
 import { step } from './steps.js';
 import { t } from './i18n.js';
@@ -72,6 +73,53 @@ export const openLink = async (hash) => {
   return true;
 };
 
+/** Records the film in front of the person's eyes, then offers it. */
+const showFilm = async (box, trip, back) => {
+  const stop = new AbortController();
+  const name = `spur-${trip.name.replace(/[^\p{L}\p{N}]+/gu, '-').toLowerCase()}`;
+  const touch = matchMedia('(pointer:coarse)').matches;
+  box.querySelector('.stagecard').innerHTML = `<div class="film"><canvas aria-label="${t('makeFilm')}"></canvas><i></i></div>`;
+  box.querySelector('.sendbox').innerHTML =
+    `<h2>${esc(trip.name)}</h2><p role="status">${t('filming')}</p><div class="ways"><button class="soft" id="s-back">${t('backToCard')}</button></div>`;
+  const leave = () => {
+    stop.abort();
+    if (box.open) back();
+  };
+  $('s-back').onclick = leave;
+  box.addEventListener('close', () => stop.abort(), { once: true });
+  const bar = box.querySelector('.film i');
+  let film = null;
+  try {
+    film = await recordFilm(box.querySelector('canvas'), trip, {
+      signal: stop.signal,
+      onTime: (f) => (bar.style.transform = `scaleX(${f})`),
+    });
+  } catch (e) {
+    console.error(e);
+    if (box.open) toast(t('filmBad'));
+    return leave();
+  }
+  if (!film || !box.open) return;
+  step('send');
+  const video = Object.assign(document.createElement('video'), {
+    src: URL.createObjectURL(film),
+    controls: true,
+    loop: true,
+    playsInline: true,
+  });
+  video.ariaLabel = t('makeFilm');
+  box.addEventListener('close', () => URL.revokeObjectURL(video.src), { once: true });
+  box.querySelector('.film').replaceChildren(video);
+  box.querySelector('[role=status]').textContent = t('filmReady');
+  const button = Object.assign(document.createElement('button'), {
+    className: 'go',
+    textContent: t(touch ? 'sendFilm' : 'saveFilm'),
+  });
+  button.onclick = () => sendFile(film, `${name}.${/mp4/.test(film.type) ? 'mp4' : 'webm'}`);
+  box.querySelector('.ways').prepend(button);
+  button.focus({ preventScroll: true });
+};
+
 export const showSend = (trip, start = 0) => {
   const box = $('send');
   const back = document.activeElement;
@@ -86,7 +134,7 @@ export const showSend = (trip, start = 0) => {
       ${ms.length > 1 ? `<div class="pickside"><button class="round" data-by="-1" aria-label="${t('before')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button><output></output><button class="round" data-by="1" aria-label="${t('after')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></button></div>` : ''}</div>
     <div class="sendbox"><h2>${t('sendTitle')}</h2><p id="s-why"></p>
       <input id="s-from" maxlength="40" placeholder="${t('sender')}" aria-label="${t('sender')}" value="${esc(from)}" autocomplete="given-name">
-      <div class="ways"><button class="go" id="s-link">${t(navigator.share && matchMedia('(pointer:coarse)').matches ? 'shareLink' : 'copyLink')}</button>${canSave() ? `<button class="soft" id="s-card">${t('saveCard')}</button>` : ''}</div>
+      <div class="ways"><button class="go" id="s-link">${t(navigator.share && matchMedia('(pointer:coarse)').matches ? 'shareLink' : 'copyLink')}</button>${canSave() ? `<button class="soft" id="s-card">${t('saveCard')}</button>${filmType() ? `<button class="soft" id="s-film">${t('makeFilm')}</button>` : ''}` : ''}</div>
       <p class="note">${t('sendPhotos')}</p></div><button class="round" id="s-close" aria-label="${t('postcardClose')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6.5 6.5 11 11m0-11-11 11"/></svg></button>`;
   const encode = () => {
     const e = encodeTrip(forLink(trip, from.trim()));
@@ -107,6 +155,7 @@ export const showSend = (trip, start = 0) => {
       ];
       if (mine !== drawing || !box.open) return;
       sides = next;
+      if (!box.querySelector('.front')) return;
       box.querySelector('.front').replaceChildren(sides[0]);
       box.querySelector('.rear').replaceChildren(sides[1]);
       const place = box.querySelector('output');
@@ -117,10 +166,12 @@ export const showSend = (trip, start = 0) => {
     }
   };
   const flip = (to) => {
+    const card = box.querySelector('.card3d');
+    if (!card) return; // the film has taken its place
     turn = to;
-    box.querySelector('.card3d').style.transform = `rotateY(${turn * 180}deg)`;
+    card.style.transform = `rotateY(${turn * 180}deg)`;
   };
-  box.showModal();
+  if (!box.open) box.showModal();
   draw(true).then(() => box.open && setTimeout(() => turn === 0 && flip(1), 1100));
   box.querySelector('.flip').onclick = () => flip(turn + 1);
   box.querySelectorAll('[data-by]').forEach((b) => {
@@ -172,6 +223,7 @@ export const showSend = (trip, start = 0) => {
         if (e.name !== 'AbortError') toast(t('cardBad'));
       }
     };
+  if ($('s-film')) $('s-film').onclick = () => showFilm(box, trip, () => showSend(trip, index));
   $('s-close').onclick = () => box.close();
   box.onclick = (e) => {
     if (e.target === box) box.close();

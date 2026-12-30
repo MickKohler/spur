@@ -1125,7 +1125,7 @@ claude-share {
 .trial.off .card .out {
   visibility: hidden;
 }
-.found h3 {
+.found h2 {
   font-size: 30px;
 }
 .found .place {
@@ -1750,6 +1750,29 @@ dialog::backdrop {
   min-width: 9em;
   text-align: center;
 }
+.film {
+  position: relative;
+  width: fit-content;
+  margin: 0 auto;
+  border-radius: 30px;
+  overflow: hidden;
+  box-shadow: 0 34px 70px -34px rgb(10 14 70/0.7);
+}
+.film canvas,
+.film video {
+  display: block;
+  height: min(74dvh, 700px);
+  aspect-ratio: 9/16;
+  background: #2b2a6e;
+}
+.film i {
+  position: absolute;
+  inset: auto 0 0;
+  height: 5px;
+  background: linear-gradient(90deg, #ff5a6a, #d6297f);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}
 .sendbox h2 {
   font-size: 40px;
   padding-right: 30px;
@@ -1843,7 +1866,7 @@ dialog::backdrop {
   color: #ffc2b5;
   flex: none;
 }
-.trip #toast {
+:is(.trip, .result-view) #toast {
   bottom: 104px;
 }
 /* At home the trips are at the bottom, so messages keep to the corner. */
@@ -2131,6 +2154,9 @@ dialog::backdrop {
   .trip #toast {
     bottom: 84px;
   }
+  .result-view #toast {
+    bottom: 96px;
+  }
   .home #toast {
     inset: auto auto calc(clamp(84px, 14dvh, 126px) + 44px) 50%;
     translate: -50% 0;
@@ -2151,6 +2177,10 @@ dialog::backdrop {
     top: 13px;
     width: 42px;
     height: 42px;
+  }
+  .film canvas,
+  .film video {
+    height: min(60dvh, 560px);
   }
   .pickside {
     margin-top: 12px;

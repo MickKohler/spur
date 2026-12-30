@@ -9,16 +9,41 @@ const { geoOrthographic, geoPath } = globalThis.d3;
 export const CORAL = '#ff4d5e';
 export const STEPS = 32; // points of the route from one stop to the next
 
+export const toVector = ([lon, lat]) => [
+  Math.cos(lat * RAD) * Math.cos(lon * RAD),
+  Math.cos(lat * RAD) * Math.sin(lon * RAD),
+  Math.sin(lat * RAD),
+];
+
 /* ---------- The world ---------- */
 const maps = {};
 let lights = [];
 const loadMap = async (url, key) => {
   const world = await (await fetch(url)).json();
   const { countries } = world.objects;
+  const land = globalThis.topojson.merge(world, countries.geometries);
+  const borders = globalThis.topojson.mesh(world, countries, (a, b) => a !== b);
   maps[key] = {
-    land: globalThis.topojson.merge(world, countries.geometries),
-    borders: globalThis.topojson.mesh(world, countries, (a, b) => a !== b),
+    land,
+    borders,
+    rings: land.coordinates.map((polygon) => polygon.map(measure)),
+    lines: borders.coordinates.map(measure),
   };
+};
+/** A line of the map with everything that decides quickly whether it is in view: its points as vectors, its middle, its reach. */
+const measure = (points) => {
+  const vectors = new Float32Array(points.length * 3);
+  const middle = [0, 0, 0];
+  points.forEach((ll, i) => {
+    const v = toVector(ll);
+    vectors.set(v, i * 3);
+    for (let k = 0; k < 3; k++) middle[k] += v[k];
+  });
+  const length = Math.hypot(...middle) || 1;
+  const [x, y, z] = middle.map((m) => m / length);
+  let least = 1;
+  for (let i = 0; i < vectors.length; i += 3) least = Math.min(least, vectors[i] * x + vectors[i + 1] * y + vectors[i + 2] * z);
+  return { points, vectors, middle: [x, y, z], reach: Math.acos(Math.max(-1, least)) };
 };
 /** Loads a rough map first, then a fine one and the city lights. `changed` runs after each. */
 export const loadWorld = async (changed) => {
@@ -36,12 +61,6 @@ export const loadWorld = async (changed) => {
   return !!(maps.coarse || maps.fine);
 };
 export const mapThere = () => !!(maps.coarse || maps.fine);
-
-export const toVector = ([lon, lat]) => [
-  Math.cos(lat * RAD) * Math.cos(lon * RAD),
-  Math.cos(lat * RAD) * Math.sin(lon * RAD),
-  Math.sin(lat * RAD),
-];
 
 // Colours are fixed to the ground, so each part of the world keeps its own.
 const PAINT = [
@@ -160,6 +179,9 @@ export const Painter = (canvas) => {
   const proj = geoOrthographic().precision(0.4);
   const path = geoPath(proj, cx);
   const outline = geoPath(proj);
+  // The points of a coast are so close together that straight lines between them are enough.
+  const flat = geoOrthographic().precision(0);
+  const flatPath = geoPath(flat);
   const sizes = new Map(); // current radius of each bubble, so that it can grow and shrink softly
   let W = 0;
   let H = 0;
@@ -180,49 +202,70 @@ export const Painter = (canvas) => {
   const aim = (camera, at) => {
     cam = camera;
     stage = at;
-    proj
-      .translate([stage.x, stage.y])
-      .scale(cam.k * stage.r)
-      .rotate([-cam.lon, -cam.lat])
-      .clipAngle(90)
-      .clipExtent([
-        [-20, -20],
-        [W + 20, H + 20],
-      ]);
+    for (const p of [proj, flat])
+      p.translate([stage.x, stage.y])
+        .scale(cam.k * stage.r)
+        .rotate([-cam.lon, -cam.lat])
+        .clipAngle(90)
+        .clipExtent([
+          [-20, -20],
+          [W + 20, H + 20],
+        ]);
   };
   const visible = (ll) => distance(ll, [cam.lon, cam.lat]) < 1.5;
 
-  // Up close only a small part of the coast is in view. Points far outside it are thinned out,
-  // and that thinned map is reused until the camera has moved on.
+  // Of fifty thousand points along the coast only a few matter for one picture: those in view, and of these not more than
+  // a pixel can show. What lies outside is thinned out. The result is kept until the camera has moved on.
+  const LONG = 220; // shorter lines are kept whole or left out, see below
   let local = null;
   const mapInView = () => {
     if (cam.k < 2.4 || !maps.fine) return maps.coarse || maps.fine;
     const here = [cam.lon, cam.lat];
-    const view = Math.asin(Math.min(1, Math.hypot(W, H) / 2 / (cam.k * stage.r)));
-    if (local && distance(here, local.at) + view < local.radius && local.radius < view * 6) return local;
-    const radius = Math.min(3.2, view * 2.6);
+    const size = cam.k * stage.r;
+    const view = Math.asin(Math.min(1, Math.hypot(W, H) / 2 / size));
+    if (local && distance(here, local.at) + view < local.radius && Math.abs(Math.log(cam.k / local.k)) < 0.2) return local;
+    const radius = Math.min(3.2, view * 1.35 + 0.02);
     const near = Math.cos(radius);
-    const c = toVector(here);
-    const inside = (ll) => {
-      const v = toVector(ll);
-      return v[0] * c[0] + v[1] * c[1] + v[2] * c[2] > near;
+    const same = Math.cos(0.8 / size); // closer than this is the same pixel
+    const [x, y, z] = toVector(here);
+    const seen = ({ middle: [a, b, c], reach }) => Math.acos(Math.min(1, a * x + b * y + c * z)) < reach + radius;
+    const thin = ({ points, vectors: v }) => {
+      if (points.length < LONG) return points;
+      let last = -1;
+      return points.filter((_, i) => {
+        const j = i * 3;
+        const inside = v[j] * x + v[j + 1] * y + v[j + 2] * z > near;
+        const close = last >= 0 && v[j] * v[last] + v[j + 1] * v[last + 1] + v[j + 2] * v[last + 2] > same;
+        const keep = i === 0 || i === points.length - 1 || (inside ? !close : i % 14 === 0);
+        if (keep) last = j;
+        return keep;
+      });
     };
-    // Only long coastlines are thinned. A small island reduced to three points in a row would turn inside out
-    // and flood the whole map with land, so small ones are kept whole or left out.
-    const LONG = 220;
-    const thin = (ring) =>
-      ring.length < LONG ? ring : ring.filter((ll, i) => i === 0 || i === ring.length - 1 || i % 14 === 0 || inside(ll));
-    const wanted = (polygon) => polygon[0].length >= LONG || polygon[0].some(inside);
+    // A small island reduced to three points in a row would turn inside out and flood the whole map with land.
+    // So small ones are never thinned: they are in view and large enough to be seen, or they are left out.
+    const wanted = ([outer]) => outer.points.length >= LONG || (seen(outer) && outer.reach * size > 0.9);
     local = {
       at: here,
+      k: cam.k,
       radius,
-      land: {
-        type: 'MultiPolygon',
-        coordinates: maps.fine.land.coordinates.filter(wanted).map((p) => p.map(thin)),
-      },
-      borders: { type: 'MultiLineString', coordinates: maps.fine.borders.coordinates.filter((l) => l.some(inside)) },
+      land: { type: 'MultiPolygon', coordinates: maps.fine.rings.filter(wanted).map((polygon) => polygon.map(thin)) },
+      borders: { type: 'MultiLineString', coordinates: maps.fine.lines.filter(seen).map((l) => l.points) },
     };
     return local;
+  };
+  // While the camera rests, the outline stays the same, however much the light changes.
+  let drawn = null;
+  const outlines = () => {
+    const map = mapInView();
+    if (!map) return null;
+    const { x, y, r } = stage;
+    const key = [cam.lon, cam.lat, cam.k, x, y, r, W, H].join();
+    if (drawn?.key === key && drawn.map === map) return drawn;
+    const coast = new Path2D();
+    flatPath.context(coast)(map.land);
+    const borders = new Path2D();
+    outline.context(borders)(map.borders);
+    return (drawn = { key, map, coast, borders });
   };
 
   /** Direction from the centre of the view to a point, as [right, up]. */
@@ -279,10 +322,9 @@ export const Painter = (canvas) => {
     circle(cx, x, y, r);
     cx.fillStyle = sea;
     cx.fill();
-    const map = mapInView();
-    if (map) {
-      const coast = new Path2D();
-      outline.context(coast)(map.land);
+    const lines = outlines();
+    if (lines) {
+      const { coast, borders } = lines;
       lx.setTransform(dpr, 0, 0, dpr, 0, 0);
       lx.clearRect(0, 0, W, H);
       lx.globalCompositeOperation = 'source-over';
@@ -296,13 +338,12 @@ export const Painter = (canvas) => {
         // behind the horizon the anchor slides along the edge
         const a = Math.atan2(...screenDirection(ll));
         const s = Math.sin(Math.min(d, Math.PI / 2)) * r;
-        glowAt(lx, x + Math.sin(a) * s, y - Math.cos(a) * s, r * 0.62, lit(rgb), 0.92);
+        const [px, py, reach] = [x + Math.sin(a) * s, y - Math.cos(a) * s, r * 0.62];
+        if (px + reach > 0 && px - reach < W && py + reach > 0 && py - reach < H) glowAt(lx, px, py, reach, lit(rgb), 0.92);
       }
-      lx.beginPath();
-      outline.context(lx)(map.borders);
       lx.strokeStyle = 'rgba(255,255,255,.38)';
       lx.lineWidth = Math.min(1.6, 0.6 + cam.k * 0.07);
-      lx.stroke();
+      lx.stroke(borders);
       // a little depth: the lower left lies in shade, the upper right in light
       const light = lx.createLinearGradient(0, H, W, 0);
       light.addColorStop(0, 'rgba(120,40,190,.24)');
@@ -467,6 +508,7 @@ export const Painter = (canvas) => {
     project: (ll) => (visible(ll) ? proj(ll) : null),
     unproject: (xy) => proj.invert(xy),
     radius: (id) => sizes.get(id) || 0,
+    outlines,
     /**
      * One picture. scene: { clock, trips, active, trip, at, index, shown, pin, photo }, air: colours of the light.
      * `picture(sun, close)` may paint the ball itself, for the satellite view. Returns true while something still grows.

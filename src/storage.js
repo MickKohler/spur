@@ -53,7 +53,6 @@ const loadLocal = async () => {
     const [keys, blobs] = await Promise.all([local('photos', (s) => s.getAllKeys()), local('photos', (s) => s.getAll())]);
     keys.forEach((k, i) => urls.set(k, URL.createObjectURL(blobs[i])));
     S.local = await local('moments', (s) => s.getAll());
-    navigator.storage?.persist?.().catch(() => {});
   } catch {}
   S.loading = false;
   changed();
@@ -124,6 +123,8 @@ export const save = async (moment, old = null) => {
       return null;
     }
   } else if (S.solo) {
+    // Firefox asks the person about this, so it waits until there is something worth keeping.
+    if (!S.local.length) navigator.storage?.persist?.().catch(() => {});
     try {
       await local('moments', (s) => s.put({ ...clean(m), id: m.id }, m.id));
       const b64 = m.voice && audioCache.get(m.voice.id);

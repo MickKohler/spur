@@ -34,19 +34,10 @@ await new Promise((ok) => server.listen(0, ok));
 const url = `http://localhost:${server.address().port}/`;
 const shots = process.argv[2];
 
-const browser = await playwright[kindOfBrowser].launch(
-  kindOfBrowser === 'chromium'
-    ? {
-        args: [
-          '--use-gl=angle',
-          '--use-angle=swiftshader',
-          '--enable-unsafe-swiftshader',
-          '--use-fake-ui-for-media-stream',
-          '--use-fake-device-for-media-stream',
-        ],
-      }
-    : {},
-);
+const media = ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'];
+// Without a graphics card, imitating one takes minutes. So the satellite view is only drawn on real machines.
+const graphics = process.env.CI ? [] : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
+const browser = await playwright[kindOfBrowser].launch(kindOfBrowser === 'chromium' ? { args: [...graphics, ...media] } : {});
 const phone = { width: 390, height: 800 };
 const desk = { width: 1440, height: 860 };
 
@@ -313,6 +304,52 @@ const tests = {
     }
   },
 
+  async 'The fast map is the same map'(page) {
+    // Up close only the coast in view is drawn. Compared with the complete map, pixel by pixel.
+    const worst = await page.evaluate(async () => {
+      const { Painter } = await import('/src/paint.js');
+      const world = await (await fetch('world.json')).json();
+      const land = topojson.merge(world, world.objects.countries.geometries);
+      const [W, H] = [500, 400];
+      const sheet = () => Object.assign(document.createElement('canvas'), { width: W, height: H });
+      const painter = Painter(sheet());
+      painter.size(W, H, 1);
+      const off = [];
+      for (const [lon, lat, k] of [
+        [-150, 0, 2.5],
+        [-19, 65, 3.1],
+        [179, -17, 3.6],
+        [16, 78, 5],
+        [-178, 62, 2.5],
+        [25, 35, 8],
+        [0, -75, 3.1],
+        [135, 35, 3.6],
+        [15, 68, 14],
+        [-60, -52, 5],
+      ]) {
+        painter.aim({ lon, lat, k }, { x: W / 2, y: H / 2, r: 220 });
+        const [a, b] = [sheet(), sheet()].map((c) => c.getContext('2d', { willReadFrequently: true }));
+        a.fill(painter.outlines().coast);
+        const full = d3
+          .geoOrthographic()
+          .precision(0.2)
+          .translate([W / 2, H / 2])
+          .scale(k * 220)
+          .rotate([-lon, -lat])
+          .clipAngle(90);
+        b.beginPath();
+        d3.geoPath(full, b)(land);
+        b.fill();
+        const [x, y] = [a, b].map((g) => g.getImageData(0, 0, W, H).data);
+        let wrong = 0;
+        for (let i = 3; i < x.length; i += 4) if (x[i] > 127 !== y[i] > 127) wrong++;
+        off.push(wrong / (W * H));
+      }
+      return Math.max(...off);
+    });
+    assert.ok(worst < 0.004, `${(worst * 100).toFixed(2)} % of the picture differ`);
+  },
+
   async 'A trip travels in a link'(page, shot) {
     await openTrip(page);
     await page.click('#t-send');
@@ -342,6 +379,28 @@ const tests = {
     await other.goto(link.slice(0, 90));
     await said(other, 'beschädigt');
     await other.close();
+  },
+
+  async 'A trip becomes a film'(page, shot) {
+    await openTrip(page);
+    await page.click('#t-send');
+    await page.waitForSelector('#send .rear canvas');
+    if (!(await page.locator('#s-film').count())) return; // this browser cannot record
+    await page.click('#s-film');
+    await page.waitForTimeout(3500);
+    await shot('film');
+    await page.click('#s-back');
+    await page.waitForSelector('#send .front canvas');
+    // One stop is enough to see that a file comes out.
+    const film = await page.evaluate(async () => {
+      const { recordFilm } = await import('/src/film.js');
+      const { trips } = await import('/src/state.js');
+      const [trip] = trips();
+      const blob = await recordFilm(document.createElement('canvas'), { ...trip, ms: trip.ms.slice(0, 1) });
+      return [blob.size, blob.type];
+    });
+    assert.ok(film[0] > 40000, `${film[0]} bytes`);
+    assert.match(film[1], /^video\/(mp4|webm)$/);
   },
 
   async 'The back button stays inside Spur'(page) {

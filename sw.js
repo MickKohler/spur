@@ -2,7 +2,7 @@
 // a new version installs in the background and takes over with the next visit.
 // The block below is written by tools/stamp.mjs, a test makes sure it is current.
 /* stamp */
-const VERSION = 'd4c10819d8';
+const VERSION = '1f8a07dec0';
 const SHELL = [
   'index.html',
   'app.css',
@@ -18,6 +18,7 @@ const SHELL = [
   'src/drafts.js',
   'src/earth.js',
   'src/files.js',
+  'src/film.js',
   'src/fx.js',
   'src/geo.js',
   'src/globe.js',
