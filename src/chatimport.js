@@ -2,7 +2,7 @@
 import { $, $$, esc, focusTitle, panel, pickFiles, toast } from './dom.js';
 import { S, demoMoments, demoOn, ownMoments, utc } from './state.js';
 import { HOUR, kilometres } from './geo.js';
-import { cam, flyTo, layout, scene, setPrints, setTap } from './globe.js';
+import { cam, flyTo, layout, scene, setFollow, setTap } from './globe.js';
 import { DEMO, parse, unzip } from './chat.js';
 import { matchMessages } from './match.js';
 import { hush, voiceFromFile } from './audio.js';
@@ -15,8 +15,9 @@ const form = (html) => {
   hush();
   S.view = 'write';
   document.body.className = 'write';
-  $('strip').hidden = true;
-  setPrints([]);
+  $('dial').hidden = true;
+  $('plus').hidden = true;
+  setFollow(null);
   setTap(() => {});
   scene.trip = scene.at = null;
   panel(`<form id="form">${html}</form>`);

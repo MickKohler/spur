@@ -53,3 +53,36 @@ export const inkOn = (rgb) => {
   return contrast(rgb, hex(soft)) >= 4.5 ? soft : best(['#000000', '#ffffff']);
 };
 export const isLight = (ink) => ink === CREAM || ink === '#ffffff';
+
+/* ---------- Atmosphere ---------- */
+// height of the sun, top of the sky, middle, horizon, glow, sea, deep sea, tint of the land
+const AIR = [
+  [-14, '#0c1140', '#232a82', '#4a3fa6', '#1f9fb8', '#2b46b8', '#0f1b62', '#6f7ae0'],
+  [-5, '#2b1f73', '#7a4aa8', '#f0728c', '#ffa27a', '#3a58c4', '#1b2878', '#b79ae0'],
+  [1, '#6577e0', '#f792a6', '#ffc890', '#ffe39a', '#4488e0', '#2a4fae', '#ffd8cc'],
+  [12, '#46a3f2', '#a5d9f5', '#ffe0ae', '#ffbd86', '#3399f0', '#1d66cc', '#fff2dd'],
+  [32, '#2e9cff', '#7fd2ff', '#dcf6ff', '#c4f7d9', '#38a9ff', '#176ae6', '#ffffff'],
+].map(([alt, ...colors]) => [alt, ...colors.map(hex)]);
+
+export const mix = (a, b, f) => a.map((v, i) => v + (b[i] - v) * f);
+/** The colours of the air at a height of the sun: a gradient from top to horizon, a glow, and the light on sea and land. */
+export const atmosphere = (alt) => {
+  let i = 0;
+  while (i < AIR.length - 2 && alt > AIR[i + 1][0]) i++;
+  const [a, b] = [AIR[i], AIR[i + 1]];
+  const f = Math.max(0, Math.min(1, (alt - a[0]) / (b[0] - a[0])));
+  const [top, middle, low, glow, sea, deep, tint] = a.slice(1).map((c, k) => mix(c, b[k + 1], f));
+  return { top, middle, low, glow, sea, deep, tint };
+};
+/** Ground and text colour for a card, in the light of its moment. */
+export const cardColors = (alt) => {
+  const air = atmosphere(alt);
+  if (alt < -4)
+    return { from: css(mix(air.middle, air.top, 0.35)), to: css(mix(air.low, air.top, 0.55)), ink: '#ffffff', accent: '#ffb0a0' };
+  return {
+    from: css(mix(air.middle, [255, 255, 255], 0.8)),
+    to: css(mix(air.low, [255, 255, 255], 0.55)),
+    ink: '#14204a',
+    accent: '#d6294b',
+  };
+};

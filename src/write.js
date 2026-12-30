@@ -1,7 +1,7 @@
 // Write or edit a moment. The draft survives closing the page by accident.
 import { $, esc, panel, pickFiles, small, toast } from './dom.js';
 import { S, ownTrips, trips, utc } from './state.js';
-import { cam, flyTo, layout, scene, setPrints, setTap, stopFlight } from './globe.js';
+import { cam, flyTo, layout, scene, setFollow, setTap, stopFlight } from './globe.js';
 import { clock, hush, playVoice, startRecording, waveform } from './audio.js';
 import { countryName, label, nameNear, search, utcOffset, warmUp } from './places.js';
 import { isImage, readPhoto, shrink } from './photos.js';
@@ -79,8 +79,9 @@ export const showWrite = ({ moment = null, files = null, restore = null } = {}) 
   };
   S.view = 'write';
   document.body.className = 'write pick';
-  $('strip').hidden = true;
-  setPrints([]);
+  $('dial').hidden = true;
+  $('plus').hidden = true;
+  setFollow(null);
   scene.trip = scene.at = null;
   scene.trips = trips();
   scene.clock = Date.now();

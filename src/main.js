@@ -1,10 +1,10 @@
 // Entry point: connects the views, the header and the storage.
 import { $, $$, toast } from './dom.js';
 import { S, canWrite, trips } from './state.js';
-import { cam, centre, layout, redraw, setSatellite, startGlobe } from './globe.js';
-import { connect, onChange } from './storage.js';
-import { bulkImport, showHome } from './home.js';
-import { current, fitName, openTrip, refreshTrip, resizeTrip, stopPlaying } from './trip.js';
+import { cam, layout, redraw, scene, setSatellite, startGlobe } from './globe.js';
+import { connect, onChange, photoSrc } from './storage.js';
+import { bulkImport, showAdd, showHome } from './home.js';
+import { current, openTrip, refreshTrip, resizeTrip, stopPlaying } from './trip.js';
 import { addPhotos, draftSnapshot, leaveWrite, showWrite } from './write.js';
 import { chatIntro, readChat } from './chatimport.js';
 import { lang, rememberLang, t } from './i18n.js';
@@ -38,6 +38,7 @@ const labels = () => {
   $$('[data-l]').forEach((e) => e.setAttribute('aria-label', t(e.dataset.l)));
   $('lang').lang = lang === 'de' ? 'en' : 'de';
 };
+$('plus').onclick = showAdd;
 $('home').onclick = () => go.home();
 $('v-map').onclick = () => setSatellite(false);
 $('v-sat').onclick = () => setSatellite(true);
@@ -101,21 +102,16 @@ new ResizeObserver(() => {
 const start = (kept) => {
   labels();
   $('asguest').hidden = true;
+  scene.photo = photoSrc;
   startGlobe();
   setSatellite(S.satellite);
   showHome();
-  const list = trips();
-  if (list.length) {
-    // Turn the globe so that as many trips as possible face the viewer.
-    const c = centre(list.map((x) => x.ms[0]));
-    Object.assign(cam, { lon: c[0], lat: 28, k: 1 });
-  }
+  Object.assign(cam, { lon: -40, lat: 20, k: 0.9 });
   if (kept?.draft) showWrite({ restore: kept.draft });
   else if (kept?.trip) openTrip(kept.trip, kept.index);
   connect();
-  document.fonts?.load('900 40px "Spur Big"').then(() => {
+  document.fonts?.load('700 40px "Spur Display"').then(() => {
     redraw();
-    fitName();
   });
 };
 const hot = globalThis.claude?.hot;

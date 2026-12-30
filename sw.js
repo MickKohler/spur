@@ -1,5 +1,5 @@
 // Offline use on your own web address: serve from the cache at once, refresh in the background.
-const CACHE = 'spur-1';
+const CACHE = 'spur-2';
 const SHELL = [
   './',
   'app.css',
@@ -16,6 +16,7 @@ const SHELL = [
   'src/light.js',
   'src/main.js',
   'src/match.js',
+  'src/motion.js',
   'src/photos.js',
   'src/places.js',
   'src/postcard.js',
@@ -33,10 +34,10 @@ const SHELL = [
   'world.json',
   'lights.json',
   'cities.csv',
-  'fonts/big-latin-ext.woff2',
-  'fonts/big-latin.woff2',
-  'fonts/text-latin-ext.woff2',
-  'fonts/text-latin.woff2',
+  'fonts/display-latin-ext.woff2',
+  'fonts/display-latin.woff2',
+  'fonts/sans-latin-ext.woff2',
+  'fonts/sans-latin.woff2',
 ];
 self.addEventListener('install', (e) =>
   e.waitUntil(
