@@ -1,9 +1,9 @@
-// Aus Fotos mit Ort und Zeit werden Momente, aus Momenten Reisen. Reine Funktionen, siehe tests/.
+// Photos with place and time become moments, moments become trips. Pure functions, see tests/.
 import { HOUR, kilometres } from './geo.js';
 
 const time = (p) => Date.parse(p.t + ':00Z');
 
-/** Fotos ohne Ort übernehmen ihn vom zeitlich nächsten Foto, höchstens 12 Stunden entfernt. */
+/** Photos without a place take it from the photo nearest in time, at most 12 hours away. */
 export const fillPlaces = (photos) => {
   const fixed = photos.filter((p) => p.t && p.lat !== null);
   return photos
@@ -17,7 +17,7 @@ export const fillPlaces = (photos) => {
     .sort((a, b) => time(a) - time(b));
 };
 
-/** Ein neuer Moment beginnt nach 4 Stunden Pause oder 20 km Entfernung. */
+/** A new moment starts after a 4 hour break or 20 km. */
 export const toMoments = (photos) => {
   const groups = [];
   for (const p of photos) {
@@ -29,7 +29,7 @@ export const toMoments = (photos) => {
   return groups;
 };
 
-/** Eine neue Reise beginnt nach 10 Tagen ohne Foto. */
+/** A new trip starts after 10 days without a photo. */
 export const toTrips = (groups) => {
   const trips = [];
   for (const g of groups) {

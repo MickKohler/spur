@@ -1,4 +1,4 @@
-// Alle sichtbaren Texte in Deutsch und Englisch.
+// All visible text in German and English.
 const de = {
   home: 'Wohin zurück?',
   homeEmpty: 'Wo fing es an?',

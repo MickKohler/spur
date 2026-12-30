@@ -10,16 +10,16 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { CREDIT, sampleMoments } from '../src/sample.js';
 
 const wall = (y, m, d, h, i) => [y, m, d, h, i].join('-');
-const close = (a, b, eps) => assert.ok(Math.abs(a - b) < eps, `${a} statt ${b}`);
+const close = (a, b, eps) => assert.ok(Math.abs(a - b) < eps, `${a} instead of ${b}`);
 
-test('Entfernungen', () => {
-  close(kilometres([13.405, 52.52], [2.3522, 48.8566]), 878, 5); // Berlin, Paris
+test('Distances', () => {
+  close(kilometres([13.405, 52.52], [2.3522, 48.8566]), 878, 5); // Berlin to Paris
   close(distance([0, 0], [180, 0]), Math.PI, 1e-9);
   assert.equal(wrapLon(190), -170);
   assert.equal(wrapLon(-540), -180);
 });
 
-test('Zeitzonen mit Sommerzeit', () => {
+test('Time zones with daylight saving', () => {
   assert.equal(offsetFor(zoneOf('FR'), '2025-05-01T10:00', 2), 2);
   assert.equal(offsetFor(zoneOf('FR'), '2025-01-01T10:00', 2), 1);
   assert.equal(offsetFor(zoneOf('IN'), '2025-01-01T10:00', 77), 5.5);
@@ -27,26 +27,26 @@ test('Zeitzonen mit Sommerzeit', () => {
   assert.equal(offsetFor(undefined, '2025-01-01T10:00', -75), -5);
 });
 
-test('Sonnenstand', () => {
+test('Height of the sun', () => {
   const june = sunAt(Date.UTC(2025, 5, 21, 12));
   close(june[1], 23.44, 0.05);
   close(june[0], 0, 1.5);
-  close(sunAt(Date.UTC(2025, 2, 20, 9, 1))[1], 0, 0.1); // Tagundnachtgleiche
-  // Mitternachtssonne im Raftsund, tiefe Nacht in Tokio
+  close(sunAt(Date.UTC(2025, 2, 20, 9, 1))[1], 0, 0.1); // equinox
+  // Midnight sun in Raftsund, deep night in Tokyo
   assert.ok(altitude([14.98, 68.38], sunAt(Date.UTC(2025, 5, 23, 21, 52))) > 0);
   assert.ok(altitude([139.7, 35.69], sunAt(Date.UTC(2026, 3, 2, 14, 10))) < -30);
 });
 
-test('Schrift bleibt bei jedem Sonnenstand lesbar', () => {
+test('Text stays readable at every height of the sun', () => {
   const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
   for (let alt = -40; alt <= 80; alt += 0.5) {
     const { sky } = palette(alt);
     const c = contrast(sky, rgb(inkOn(sky)));
-    assert.ok(c >= 4.5, `Kontrast ${c.toFixed(2)} bei ${alt} Grad`);
+    assert.ok(c >= 4.5, `contrast ${c.toFixed(2)} at ${alt} degrees`);
   }
 });
 
-test('WhatsApp: deutsche, iOS-, US- und ISO-Zeilen', () => {
+test('WhatsApp: German, iOS, US and ISO lines', () => {
   assert.deepEqual(
     parse('12.04.26, 08:15 - Mia K: Hallo\nzweite Zeile\n12.04.26, 08:16 - Nachrichten sind verschlüsselt.', wall),
     [{ u: '2026-4-12-8-15', who: 'Mia K', text: 'Hallo\nzweite Zeile', file: null, at: null }],
@@ -68,7 +68,7 @@ test('WhatsApp: deutsche, iOS-, US- und ISO-Zeilen', () => {
   assert.deepEqual(parse('kein Chat', wall), []);
 });
 
-test('Auswahl: Erlebnisse vor Alltag', () => {
+test('Picking: stories before chores', () => {
   for (const good of [
     'Bin um FÜNF aufgestanden. Hier ist noch kein Mensch',
     'We just missed the last ferry and slept on the beach!!',
@@ -85,7 +85,7 @@ test('Auswahl: Erlebnisse vor Alltag', () => {
     assert.ok(score(bad) < 1.6, bad);
 });
 
-test('Nachrichten landen beim nächsten Moment, fremde nie', () => {
+test("Messages go to the nearest moment, other people's never do", () => {
   const moment = (id, day) => ({ m: { id, place: 'X', o: 9, chat: [] }, u: Date.UTC(2026, 3, day, 3) });
   const say = (who, day, h, text) => ({ who, u: Date.UTC(2026, 3, day, h), text, file: null });
   const text = 'Ich habe heute zum ersten Mal Schnee am Meer gesehen';
@@ -99,13 +99,13 @@ test('Nachrichten landen beim nächsten Moment, fremde nie', () => {
     groups[0].options.map((o) => [o.text, o.w, o.on]),
     [[text, '14:00', true]],
   );
-  // Beim zweiten Einlesen kommt nichts doppelt.
+  // Reading the same chat again adds nothing twice.
   const again = { ...moment('a', 2) };
   again.m = { ...again.m, chat: [{ text }] };
   assert.equal(matchMessages([say('Ich', 2, 5, text)], 'Ich', [again]).length, 0);
 });
 
-test('Das Chat-Beispiel funktioniert in beiden Sprachen', () => {
+test('The chat example works in both languages', () => {
   for (const lang of ['de', 'en']) {
     const { me, text } = DEMO[lang];
     const messages = parse(text, (y, m, d, h, i) => Date.UTC(y, m - 1, d, h - 2, i));
@@ -121,7 +121,7 @@ test('Das Chat-Beispiel funktioniert in beiden Sprachen', () => {
   }
 });
 
-test('Fotos werden zu Momenten und Reisen', () => {
+test('Photos become moments and trips', () => {
   const p = (t, lat = null, lon = null) => ({ t, lat, lon });
   const placed = fillPlaces([
     p('2025-05-01T11:30', 48.86, 2.34),
@@ -131,7 +131,7 @@ test('Fotos werden zu Momenten und Reisen', () => {
     p('2025-06-15T12:00'),
     p(null),
   ]);
-  assert.equal(placed.length, 4); // eines ohne Zeit, eines zu weit weg von jedem Ort
+  assert.equal(placed.length, 4); // one has no time, one is too far from any place
   const moments = toMoments(placed);
   assert.deepEqual(
     moments.map((g) => g.length),
@@ -141,12 +141,12 @@ test('Fotos werden zu Momenten und Reisen', () => {
   assert.equal(toMoments([p('2025-05-01T10:00', 48, 2), p('2025-05-01T15:00', 48, 2)]).length, 2);
 });
 
-test('Beide Sprachen haben dieselben Texte', () => {
+test('Both languages have the same texts', () => {
   assert.deepEqual(Object.keys(dictionaries.de).sort(), Object.keys(dictionaries.en).sort());
   for (const key of Object.keys(dictionaries.de)) assert.equal(typeof dictionaries.de[key], typeof dictionaries.en[key], key);
 });
 
-test('Jedes Beispielfoto nennt seinen Urheber', () => {
+test('Every example photo names its author', () => {
   for (const m of sampleMoments('de')) for (const photo of m.photos) assert.ok(CREDIT[photo], photo);
   assert.deepEqual(
     sampleMoments('de').map((m) => m.id),
@@ -154,7 +154,7 @@ test('Jedes Beispielfoto nennt seinen Urheber', () => {
   );
 });
 
-test('Der Offline-Speicher kennt jedes Modul', () => {
+test('The offline cache knows every module', () => {
   const root = new URL('..', import.meta.url);
   const worker = readFileSync(new URL('sw.js', root), 'utf8');
   for (const file of readdirSync(new URL('src', root))) assert.ok(worker.includes(`'src/${file}'`), file);

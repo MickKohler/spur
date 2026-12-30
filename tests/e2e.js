@@ -1,4 +1,4 @@
-// Klickt sich durch die ganze App: node tests/e2e.js [ordner-für-bilder]
+// Clicks through the whole app: node tests/e2e.js [folder-for-screenshots]
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
@@ -20,7 +20,7 @@ const types = {
 const server = createServer(async (req, res) => {
   try {
     const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^\/$/, '/index.html');
-    const blob = path.startsWith('/_blob/'); // hochgeladene Fotos auf claude.ai
+    const blob = path.startsWith('/_blob/'); // uploaded photos on claude.ai
     const body = await readFile(blob ? fixture('0.jpg') : join(root, path));
     res.writeHead(200, { 'content-type': types[extname(path)] || 'application/octet-stream' }).end(body);
   } catch {
@@ -43,7 +43,7 @@ const browser = await chromium.launch({
 const phone = { width: 390, height: 800 };
 const desk = { width: 1440, height: 860 };
 
-/** Nachgebaute Datenbank von claude.ai, um den Privatmodus zu prüfen. */
+/** A stand-in for the claude.ai database, to check private mode. */
 const fakeClaude = () => {
   const store = (window.STORE = {});
   const listeners = [];
@@ -71,7 +71,7 @@ const fakeClaude = () => {
 };
 
 const tests = {
-  async 'Beispielreise ansehen, umschalten, Postkarte'(page, shot) {
+  async 'View an example trip, switch views, postcard'(page, shot) {
     await page.locator('.trips button').first().click();
     await page.waitForTimeout(1900);
     assert.equal(await page.locator('h1').innerText(), 'TOKIO');
@@ -86,19 +86,19 @@ const tests = {
     await page.waitForTimeout(200);
     await shot('postkarte');
     await page.keyboard.press('Escape');
-    assert.equal(await page.locator('body.trip').count(), 1, 'Escape schließt nur die Postkarte');
+    assert.equal(await page.locator('body.trip').count(), 1, 'Escape closes only the postcard');
     await page.click('#lang');
     assert.equal(await page.locator('h1').innerText(), 'SHIZUOKA');
     assert.match(await page.locator('.when').innerText(), /April 2026[\s\S]*Japan, first attempt/);
   },
 
-  async 'Moment schreiben, Entwurf, Aufnahme, Rückgängig'(page, shot) {
+  async 'Write a moment, draft, recording, undo'(page, shot) {
     await page.click('#new');
     await page.fill('#f-text', 'Der Bäcker <b>kennt</b> meinen Namen.');
     await page.waitForTimeout(450);
     await page.reload();
     await page.click('#new');
-    assert.match(await page.inputValue('#f-text'), /Bäcker/, 'Entwurf überlebt das Neuladen');
+    assert.match(await page.inputValue('#f-text'), /Bäcker/, 'the draft survives a reload');
     await page.click('#f-rec');
     await page.waitForTimeout(1200);
     await page.click('#f-rec');
@@ -124,7 +124,7 @@ const tests = {
               (e.target.result.transaction('moments').objectStore('moments').getAll().onsuccess = (x) => ok(x.target.result))),
         ),
     );
-    assert.equal(saved[0].o, 2, 'Sommerzeit in Karlsruhe');
+    assert.equal(saved[0].o, 2, 'daylight saving in Karlsruhe');
     await page.click('[data-a=del]');
     await page.waitForSelector('body.home');
     await page.click('#toast button');
@@ -136,7 +136,7 @@ const tests = {
     assert.doesNotMatch(await page.locator('#panel').innerText(), /Zuhause/);
   },
 
-  async 'Fotos und Chat einlesen, umbenennen, neu laden'(page, shot) {
+  async 'Read photos and a chat, rename, reload'(page, shot) {
     const choose = async (selector, files) => {
       const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click(selector)]);
       await chooser.setFiles(files);
@@ -161,7 +161,7 @@ const tests = {
     assert.doesNotMatch(list, /Seid ihr da|Büro/);
     await page.click('#c-ok');
     await page.waitForSelector('body.trip');
-    assert.equal(await page.locator('#ticks span').count(), 3, 'der geteilte Standort Auckland kommt dazu');
+    assert.equal(await page.locator('#ticks span').count(), 3, 'the shared location in Auckland is added');
     assert.match(await page.locator('.sent').first().innerText(), /Eiffelturm[\s\S]*an Anna/);
     assert.equal(await page.locator('.wave').count(), 1);
     await page.click('[data-a=name]');
@@ -174,7 +174,7 @@ const tests = {
     assert.match(await page.locator('.when').innerText(), /Einmal um die Welt/);
   },
 
-  async 'Privat bleibt privat'(page) {
+  async 'Private stays private'(page) {
     const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('#bulk')]);
     await chooser.setFiles([0, 1, 2, 3].map((i) => fixture(i + '.jpg')));
     await page.waitForSelector('body.trip');
@@ -191,7 +191,7 @@ const tests = {
     await page.click('#home');
     await page.click('#asguest');
     await page.locator('.trips button').first().click();
-    assert.equal(await page.locator('#ticks span').count(), 1, 'Gäste sehen nur den geteilten Moment');
+    assert.equal(await page.locator('#ticks span').count(), 1, 'guests only see the shared moment');
     assert.equal(await page.locator('[data-a=edit]').count(), 0);
     await page.click('#asguest');
     await page.click('[data-a=see]');
@@ -201,7 +201,7 @@ const tests = {
     assert.equal(await page.locator('h1').innerText(), 'NOCH NICHTS GETEILT');
   },
 
-  async 'Viele Reisen, viele Momente'(page, shot) {
+  async 'Many trips, many moments'(page, shot) {
     await page.evaluate(
       () =>
         new Promise((ok) => {
@@ -238,14 +238,14 @@ const tests = {
     await page.waitForTimeout(900);
     await shot('viele');
     const top = await page.evaluate(() => document.querySelector('h1').getBoundingClientRect().top);
-    assert.ok(top >= 40, 'Überschrift bleibt sichtbar');
+    assert.ok(top >= 40, 'the heading stays visible');
     await page.locator('.trips button').last().click();
     await page.waitForTimeout(1900);
     await shot('dicht');
     const wide = await page.evaluate(
       () => document.querySelector('h1').scrollWidth <= document.querySelector('#panel').clientWidth,
     );
-    assert.ok(wide, 'Lange Ortsnamen passen in die Spalte');
+    assert.ok(wide, 'long place names fit the column');
   },
 };
 
@@ -256,7 +256,7 @@ await Promise.all(
     for (let job; (job = jobs.shift());) {
       const { name, run, viewport } = job;
       const kind = viewport === desk ? 'desk' : 'phone';
-      if (name.startsWith('Privat') && kind === 'phone') continue; // Die Gastansicht gibt es nur auf großen Bildschirmen.
+      if (name.startsWith('Private') && kind === 'phone') continue; // The guest view only exists on large screens.
       const context = await browser.newContext({ viewport, locale: 'de-DE', timezoneId: 'Europe/Berlin' });
       const page = await context.newPage();
       page.setDefaultTimeout(15000);
@@ -266,24 +266,24 @@ await Promise.all(
       page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
       const shot = (n) => shots && page.screenshot({ path: join(shots, `${kind}-${n}.png`) });
       try {
-        if (name.startsWith('Privat')) await page.addInitScript(fakeClaude);
+        if (name.startsWith('Private')) await page.addInitScript(fakeClaude);
         await page.goto(url);
         await page.waitForTimeout(700);
         await run(page, shot);
         assert.equal(
           await page.evaluate(() => document.documentElement.scrollWidth > innerWidth),
           false,
-          'nichts ragt seitlich heraus',
+          'nothing sticks out sideways',
         );
         assert.deepEqual(errors, []);
         console.log(`ok    ${kind.padEnd(5)} ${name}`);
       } catch (e) {
         failed++;
         console.log(
-          `FEHLT ${kind.padEnd(5)} ${name}\n      ${String(e.message).split('\n').slice(0, 6).join('\n      ')}`,
+          `FAIL  ${kind.padEnd(5)} ${name}\n      ${String(e.message).split('\n').slice(0, 6).join('\n      ')}`,
           errors,
         );
-        await page.screenshot({ path: join(shots || '/tmp', `${kind}-fehler.png`) }).catch(() => {});
+        await page.screenshot({ path: join(shots || '/tmp', `${kind}-error.png`) }).catch(() => {});
       }
       await context.close();
     }

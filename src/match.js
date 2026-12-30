@@ -1,4 +1,4 @@
-// Ordnet Chat-Nachrichten Momenten zu. Reine Funktion, siehe tests/.
+// Assigns chat messages to moments. Pure function, see tests/.
 import { HOUR } from './geo.js';
 import { score } from './chat.js';
 
@@ -6,9 +6,9 @@ const WINDOW = 18 * HOUR;
 const isVoice = (name) => /\.(opus|m4a|ogg|mp3)$/i.test(name || '');
 
 /**
- * messages: Ergebnis von chat.parse, me: eigener Name, moments: [{ m, u }] mit u = UTC in ms.
- * Jede eigene Nachricht geht zum zeitlich nächsten Moment. Pro Moment bleiben die acht besten,
- * die zwei stärksten sind vorausgewählt.
+ * messages: result of chat.parse, me: your own name, moments: [{ m, u }] with u = UTC in ms.
+ * Each of your messages goes to the moment nearest in time. A moment keeps its eight best,
+ * and the two strongest are ticked in advance.
  */
 export const matchMessages = (messages, me, moments, shiftHours = 0) => {
   const groups = moments.map(({ m, u }) => ({ m, u, options: [] })).sort((a, b) => a.u - b.u);
@@ -35,7 +35,7 @@ export const matchMessages = (messages, me, moments, shiftHours = 0) => {
     });
   }
   for (const g of groups) {
-    // Ein im Chat geteilter Standort ist selbst schon ein Eintrag.
+    // A location shared in the chat is an entry in its own right.
     const spot = g.m.fresh ? [{ spot: true, on: true, u: g.u, w: g.m.t.slice(11, 16) }] : [];
     const texts = g.options
       .filter((o) => o.text)

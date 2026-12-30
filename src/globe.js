@@ -1,4 +1,4 @@
-// Der Globus: Kamera, Zeichnen, Drehen und Zoomen. Was zu sehen ist, steht in `scene`.
+// The globe: camera, drawing, turning and zooming. What there is to see is in `scene`.
 import { $, small, still, toast, hideToast } from './dom.js';
 import { RAD, distance, wrapLon } from './geo.js';
 import { altitude, css, inkOn, palette, sunAt, isLight, INK } from './light.js';
@@ -8,15 +8,15 @@ import { t } from './i18n.js';
 
 const RED = '#f03a24';
 const PAPER = '#fffdf6';
-export const BAND = 58; // Höhe des Zeitbands
+export const BAND = 58; // height of the time band
 
 export const scene = {
   clock: Date.now(),
-  trips: [], // Startseite: alle Routen
-  trip: null, // Reise: { ms, k }
-  at: null, // Reise: Position der Kamera { ll, i, f }
+  trips: [], // home: all routes
+  trip: null, // trip: { ms, k }
+  at: null, // trip: camera position { ll, i, f }
   index: 0,
-  pin: null, // Schreiben: gewählter Ort
+  pin: null, // write: chosen place
 };
 export const cam = { lon: 12, lat: 28, k: 1 };
 
@@ -31,7 +31,7 @@ let dpr = 1;
 let CX = 0;
 let CY = 0;
 let R0 = 300;
-let left = 0; // Breite der Textspalte auf großen Bildschirmen
+let left = 0; // width of the text column on large screens
 let dirty = true;
 let flight = null;
 let spinning = !still;
@@ -63,7 +63,7 @@ export const layout = () => {
   dirty = true;
 };
 
-/* ---------- Kamera ---------- */
+/* ---------- Camera ---------- */
 const ease = (f) => (f < 0.5 ? 4 * f ** 3 : 1 - (-2 * f + 2) ** 3 / 2);
 export const flying = () => !!flight;
 export const stopFlight = () => {
@@ -87,7 +87,7 @@ export const zoomFor = (moments) => {
 };
 export const centre = (moments) => geoCentroid({ type: 'MultiPoint', coordinates: moments.map(point) });
 
-/** Position auf der Reise: p = 2.4 heißt 40 % des Wegs vom dritten zum vierten Moment. */
+/** Position on the trip: p = 2.4 is 40 % of the way from the third to the fourth moment. */
 export const positionAt = (trip, p, utc) => {
   const { ms, k } = trip;
   const i = Math.max(0, Math.min(ms.length - 1, Math.floor(p)));
@@ -96,7 +96,7 @@ export const positionAt = (trip, p, utc) => {
   const f = ease(Math.max(0, Math.min(1, (p - i - 0.12) / 0.76)));
   const d = distance(point(a), point(b));
   const ll = d > 1e-5 ? geoInterpolate(point(a), point(b))(f) : point(a);
-  // Die Uhr dreht sich höchstens einmal, egal wie viele Tage dazwischen liegen.
+  // The clock turns once at most, however many days lie in between.
   const day = 864e5;
   const span = utc(b) - utc(a);
   const turn = ((span % day) + day) % day;
@@ -106,7 +106,7 @@ export const positionAt = (trip, p, utc) => {
   return { ll, time, i, f, k: k * (mid / k) ** Math.sin(Math.PI * f) };
 };
 
-/* ---------- Satellit ---------- */
+/* ---------- Satellite ---------- */
 const satCanvas = document.createElement('canvas');
 let earth = null;
 try {
@@ -138,7 +138,7 @@ export const setSatellite = (on) => {
 };
 if (earth) earth.onload = redraw;
 
-/* ---------- Zeichnen ---------- */
+/* ---------- Drawing ---------- */
 const visible = (ll) => distance(ll, [cam.lon, cam.lat]) < 1.5;
 const line = (coordinates, width, dashed) => {
   cx.beginPath();
@@ -196,7 +196,7 @@ const drawMap = (colors, sun, onTrip) => {
     cx.lineWidth = Math.min(1.8, 0.7 + cam.k * 0.08);
     cx.stroke();
   }
-  // Nacht in drei klaren Stufen, wie gedruckt. Auf der Reise trägt schon die Farbe das Licht.
+  // Night in three clear steps, as if printed. On a trip the colours already carry the light.
   cx.globalCompositeOperation = 'multiply';
   cx.fillStyle = onTrip ? '#dcdff5' : '#969de0';
   const night = geoCircle().center([wrapLon(sun[0] + 180), -sun[1]]);
@@ -215,7 +215,7 @@ const drawMap = (colors, sun, onTrip) => {
   }
 };
 
-// Ortsnamen wie im Atlas: Schrift mit Saum, keine Kästchen. Der aktuelle Ort zuerst, andere nur wenn Platz ist.
+// Place names as in an atlas: type with an outline, no boxes. The current place first, others only where there is room.
 const drawLabels = (onDark) => {
   const { ms } = scene.trip;
   const boxes = [];
@@ -321,7 +321,7 @@ const draw = () => {
   placePrints();
 };
 
-/* ---------- Abzüge auf der Startseite ---------- */
+/* ---------- Prints on the home page ---------- */
 let prints = [];
 /** entries: [{ el, ll }] */
 export const setPrints = (entries) => {
@@ -351,7 +351,7 @@ const placePrints = () => {
   }
 };
 
-/* ---------- Bildschleife ---------- */
+/* ---------- Render loop ---------- */
 const tickers = new Set();
 export const onTick = (f) => tickers.add(f);
 let odd = false;
@@ -376,7 +376,7 @@ const tick = (now) => {
   }
 };
 
-/* ---------- Eingaben ---------- */
+/* ---------- Input ---------- */
 const pointers = new Map();
 let travelled = 0;
 let pinch = 0;
@@ -480,7 +480,7 @@ export const startGlobe = () => {
     })
     .catch(() => {});
 };
-/** Für die Postkarte: kleiner Globus mit Route auf eine fremde Zeichenfläche. */
+/** For the postcard: a small globe with the route, drawn on another canvas. */
 export const drawStamp = (g, x, y, r, trip, m, colors) => {
   const p = geoOrthographic()
     .translate([x, y])

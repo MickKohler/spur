@@ -1,4 +1,4 @@
-// Satellitenansicht: Kugel in WebGL2. Grundbild 4096 px, darüber scharfe Kacheln (24 x 12, je vier in einer Datei) im Sichtfeld.
+// Satellite view: a sphere in WebGL2. A 4096 px base image, with sharp tiles on top where you look (24 x 12, four per file).
 export const Earth = (cv) => {
   const gl = cv.getContext('webgl2', { antialias: false, alpha: false, preserveDrawingBuffer: true });
   if (!gl) return null;
@@ -9,7 +9,7 @@ void main(){vec2 p=(gl_FragCoord.xy-c)/R;float r2=dot(p,p),r=sqrt(r2),aa=1.2/R;
  vec3 halo=mix(vec3(.62,.82,1.),sky,.25);float h=exp(-max(r-1.,0.)*26.)*.75;vec3 bg=mix(sky,halo,h);
  if(r>1.+aa){o=vec4(bg,1);return;}
  vec3 v=vec3(p,sqrt(max(0.,1.-r2)));
- // rot = sin/cos Breite, sin/cos Länge
+ // rot = sin/cos latitude, sin/cos longitude
  float y=v.y*rot.y+v.z*rot.x,z=-v.y*rot.x+v.z*rot.y,x=v.x;vec3 w=vec3(z*rot.w-x*rot.z,z*rot.z+x*rot.w,y);
  vec2 uv=vec2(atan(w.y,w.x)/(2.*PI)+.5,.5-asin(clamp(w.z,-1.,1.))/PI),dx=dFdx(uv),dy=dFdy(uv);dx.x-=round(dx.x);dy.x-=round(dy.x);
  vec3 day=textureGrad(base,uv,dx,dy).rgb;

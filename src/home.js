@@ -1,4 +1,4 @@
-// Startseite: alle Reisen.
+// Home page: all trips.
 import { $, $$, esc, focusTitle, panel, pickFiles, toast } from './dom.js';
 import { S, canWrite, demoOn, point, setFlag, trips } from './state.js';
 import { cam, centre, flyTo, hoverStop, layout, scene, setPrints, setTap } from './globe.js';

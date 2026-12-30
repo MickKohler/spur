@@ -1,4 +1,4 @@
-// Einen Moment festhalten oder ändern. Der Entwurf überlebt ein versehentliches Schließen.
+// Write or edit a moment. The draft survives closing the page by accident.
 import { $, esc, panel, pickFiles, small, toast } from './dom.js';
 import { S, ownTrips, trips, utc } from './state.js';
 import { cam, flyTo, layout, scene, setPrints, setTap, stopFlight } from './globe.js';
@@ -51,7 +51,7 @@ const savedDraft = () => {
 export const draftSnapshot = () =>
   draft && S.view === 'write' && { ...draft, old: draft.old, photos: draft.photos.filter((p) => p.id), voice: null };
 
-/** options: { moment } zum Ändern, { files } mit Fotos beginnen, { restore } nach einem Neuladen. */
+/** options: { moment } to edit, { files } to start with photos, { restore } after a reload. */
 export const showWrite = ({ moment = null, files = null, restore = null } = {}) => {
   hush();
   stopFlight();
@@ -73,8 +73,8 @@ export const showWrite = ({ moment = null, files = null, restore = null } = {}) 
     photos: (m.photos || []).map((id) => ({ id })),
     voice: m.voice || null,
     shared: m.shared || false,
-    named: !!moment, // Ort von Hand gesetzt
-    timed: !!moment, // Zeit von Hand oder aus einem Foto gesetzt
+    named: !!moment, // place set by hand
+    timed: !!moment, // time set by hand or from a photo
     ...(moment || files ? {} : savedDraft()),
   };
   S.view = 'write';
@@ -163,7 +163,7 @@ export const leaveWrite = () => {
   draft = null;
 };
 
-/* ---------- Ort ---------- */
+/* ---------- Place ---------- */
 const setPlace = async (place, { fly = true } = {}) => {
   const d = draft;
   Object.assign(d, { lat: place.lat, lon: place.lon, o: place.o ?? null });
@@ -228,7 +228,7 @@ const placeSearch = () => {
   input.onblur = () => setTimeout(() => !list.contains(document.activeElement) && close(), 200);
 };
 
-/* ---------- Fotos und Ton ---------- */
+/* ---------- Photos and sound ---------- */
 const showThumbs = () => {
   const box = $('f-thumbs');
   box.replaceChildren(
@@ -301,7 +301,7 @@ const record = async () => {
   showVoice();
 };
 
-/* ---------- Speichern ---------- */
+/* ---------- Saving ---------- */
 const submit = async () => {
   if (recording) return toast(t('stopFirst'));
   const d = draft;

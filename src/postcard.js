@@ -1,4 +1,4 @@
-// Ein Moment als Postkarte (1080 x 1350), gezeichnet im Licht seines Augenblicks.
+// A moment as a postcard (1080 x 1350), drawn in the light of its hour.
 import { S, point, utc } from './state.js';
 import { altitude, css, inkOn, palette, sunAt } from './light.js';
 import { drawStamp } from './globe.js';
@@ -19,7 +19,7 @@ const loadImage = (src) =>
     image.onerror = reject;
     image.src = src;
   });
-/** Bricht Text um und kürzt ihn auf `max` Zeilen. */
+/** Wraps text and shortens it to `max` lines. */
 export const wrapText = (measure, text, width, max) => {
   const lines = [''];
   for (const word of text.split(/\s+/)) {
@@ -51,7 +51,7 @@ export const drawPostcard = async (trip, m) => {
   const text = m.text || m.msg?.text || m.chat?.[0]?.text || '';
   const photo = m.photos.length ? await loadImage(photoSrc(m.photos[0])) : null;
 
-  // Der Ortsname füllt die ganze Breite, das Foto bekommt den Platz, der übrig bleibt.
+  // The place name fills the full width, the photo gets the space that is left.
   const name = m.place.toUpperCase();
   g.textBaseline = 'alphabetic';
   g.font = '900 100px "Spur Big"';

@@ -1,4 +1,4 @@
-// Offline-Betrieb auf eigener Webadresse: sofort aus dem Zwischenspeicher, im Hintergrund erneuern.
+// Offline use on your own web address: serve from the cache at once, refresh in the background.
 const CACHE = 'spur-1';
 const SHELL = [
   './',

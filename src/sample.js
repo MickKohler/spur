@@ -1,4 +1,4 @@
-// Beispielreisen: Texte erfunden, Fotos von Flickr unter CC BY 2.0. Werden nie gespeichert.
+// Example trips: made-up text, photos from Flickr under CC BY 2.0. Never saved.
 export const CREDIT = {
   'demo/porto4.jpg': ['Jose A.', 'https://www.flickr.com/photos/sky_hlv/19480045681'],
   'demo/aveiro25.jpg': ['FLÁVIA PESSOA', 'https://www.flickr.com/photos/flapessoa/9778069903'],
