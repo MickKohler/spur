@@ -10,7 +10,7 @@ No account, no upload. It starts with an example, your own chat takes about a mi
 
 ## The bet
 
-Journal apps ask you to write while you travel. The camera keeps simply everything. And afterwards nobody picks anything out.
+Journal apps ask you to write while you travel. The camera simply keeps everything. And afterwards nobody ever picks the good ones.
 
 Out of eight hundred photos you sent maybe eleven, and a few sentences with them. At that moment you decided what was worth telling. **Sending is choosing.** Spur bets that this is your diary, and that it only needs to be found.
 
@@ -21,7 +21,7 @@ Out of eight hundred photos you sent maybe eleven, and a few sentences with them
 | ![What was found, with a reason for each message](docs/found.jpg) | **1. Open a chat.** Export it from your phone, or simply copy the messages from WhatsApp Web and paste them. Spur reads them in your browser and looks at your own messages only. It works out where you were ("On the train, we are almost in Shizuoka"), when you were back home, and which messages tell something. Every suggestion comes with its reason. |
 | ![A trip on the globe](docs/trip.jpg) | **2. Ride along.** One scroll moves the camera, the clock and the light. The colours come from the real height of the sun at that hour, so Kyoto at 05:48 looks like dawn. |
 | ![A postcard whose stamp holds the whole trip](docs/stamp.jpg) | **3. Send it.** The stamp on the postcard *is* the trip: a code with every stop and every word, 282 bytes for the example. Scan it, and the trip opens. There is no server in between. Or send a link, or a film made on your device. Whoever gets a trip can keep it next to their own, with your name on it. Stamps are for collecting. |
-| ![A year ago today in Naples](docs/home.jpg) | **4. Come back.** The home page reminds you of an anniversary, or of the place where it is as late right now as it was back then. |
+| ![A year ago today in Naples](docs/home.jpg) | **4. Come back.** The home page reminds you of an anniversary, or of a place where it is about the same time right now as when you wrote from there. |
 
 ### Try the stamp
 
@@ -44,7 +44,7 @@ Exports from WhatsApp, Telegram, Instagram and Messenger, or messages pasted fro
 | Does it find a trip among everyday messages? | 72 of 72 hidden trips, 215 of 216 stops, 81 % of their stories |
 | Does it invent trips? | 8 reported in 849 months of everyday life with nothing hidden. At least one was real: somebody actually went to Japan. |
 | Does it take German words for places? | In 39,447 spoken German sentences it is sure about a place 243 times, and all 243 are names of places. The first run still turned "an Corona erkrankt" (down with Covid) into a trip to Corona, California. |
-| Do a few pasted messages do? | At first hardly: 1 of 9 trips in made-up chats came out right. After five rounds of fixes it was 7 of 8, in a batch that nothing had been tuned for. |
+| Are a few pasted messages enough? | At first, hardly: 1 of 9 trips in made-up chats came out right. After five rounds of fixes it was 7 of 8, in a batch that nothing had been tuned for. |
 | How long does it take? | About 0.1 s for a chat with a few thousand messages |
 | Does anything leave the browser? | No. A content security policy forbids it, and every click test fails on any request that is not for Spur's own files. |
 
@@ -81,7 +81,7 @@ The next step is five people, one chat each, and watching without helping. For t
 - **A trip in 282 bytes.** `src/squeeze.js` predicts each bit from what came before, having read a page of travel talk first. For such short texts it needs a third less than ZIP. `src/qr.js` writes the code itself, `src/link.js` the format. Locations are rounded to about 300 m.
 - **Words turn into light.** `src/fx.js` samples the letters of a message as they are laid out on the page and lets them fly to a point on the turning globe.
 - **One painter, three stages.** `src/paint.js` draws the globe for the page, the postcard and the film. It only computes the coast in view, about fifty times less work per frame on a slow phone. A test compares it with the complete map, pixel by pixel.
-- **No build step, no framework.** Modules as the browser loads them, four small libraries. Code, maps and fonts together are about 350 KB on the way to you, the example photos come after that.
+- **No build step, no framework.** Modules as the browser loads them, four small libraries. Code, maps and fonts together are about 380 KB on the way to you, the example photos come after that.
 
 ## Run it
 
@@ -123,7 +123,7 @@ npm run e2e
 - Everyday messages for measuring: Tao Chen and Min-Yen Kan (2013), [Creating a Live, Public Short Message Service Corpus: The NUS SMS Corpus](http://link.springer.com/article/10.1007%2Fs10579-012-9197-9). Not part of this repository.
 - Satellite image: contains modified Copernicus Sentinel data 2019 (Sentinel-2 L2A 120m Mosaic, AWS Open Data), combined from several dates to reduce clouds. Polar regions: NASA Blue Marble. Sea floor and borders: Natural Earth.
 - City lights at night: NASA image, sharpened with points calculated from GeoNames population figures. Not a measurement.
-- Example photos: Flickr, CC BY 2.0, authors named under each photo and in `src/sample.js`. The example trips are made up.
+- Example photos: Flickr, CC BY 2.0, compressed again and otherwise unchanged, authors named under each photo and in `src/sample.js`. The example trips are made up.
 - Places: GeoNames (CC BY 4.0). Everyday words among place names: [FrequencyWords](https://github.com/hermitdave/FrequencyWords) (CC BY-SA 4.0). Fonts: Funnel Display and Funnel Sans (OFL). Libraries: d3-geo, topojson-client, exifr.
 
 An idea by Mick Kohler, built with Claude Code. Code licensed under [MIT](LICENSE); data, photos and fonts keep their own licences.
