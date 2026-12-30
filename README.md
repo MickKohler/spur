@@ -2,6 +2,10 @@
 
 **A travel journal on a globe that builds itself from your photos and chats.** In English and German.
 
+### [Open Spur →](https://mickkohler.github.io/spur/)
+
+No login. It opens with example trips; anything you add stays in your browser.
+
 ![A trip through Japan at night, satellite view](docs/trip-night.jpg)
 
 ## The problem
