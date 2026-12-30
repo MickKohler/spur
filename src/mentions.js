@@ -34,10 +34,20 @@ export const indexPlaces = (cities) => {
 };
 
 // Words in front of a place name.
-const IN = new Set(['in', 'im', 'auf', 'an', 'bei', 'near', 'on', 'around', 'durch', 'through']);
+const IN = new Set(['in', 'auf', 'bei', 'near', 'on', 'around', 'durch', 'through']);
+const AT = new Set(['an', 'at']); // only with an article: "an der Ostsee", but nobody travels in "an Corona erkrankt"
 const TO = new Set(['nach', 'to', 'richtung', 'towards', 'into']);
 const FROM = new Set(['aus', 'von', 'ab', 'from', 'leaving']);
+const LIKE = new Set(['wie', 'like', 'als', 'than']);
 const ARTICLE = new Set(['der', 'die', 'den', 'dem', 'das', 'the']);
+// Preposition and article in one word. Cities have no article: one is "in Essen" and "im Harz", never "im Essen".
+const MERGED = new Map(
+  Object.entries({ im: 'in', am: 'an', beim: 'bei', ins: 'nach', ans: 'nach', zum: 'nach', zur: 'nach', vom: 'von' }),
+);
+// Villages by name, but people mean something else, unless they have just arrived there.
+const UNLIKELY = new Set(
+  'corona,java,sari,rot,rosa,orange,blau,gelb,weiss,schwarz,grun,braun,sand,wolken,bann,matten,alle,bah,hart'.split(','),
+);
 
 const ARRIVED = any(
   'angekommen|gelandet|eingecheckt|angelegt|gestrandet',
@@ -45,7 +55,7 @@ const ARRIVED = any(
 );
 const GREETING = any('gr(?:ü|ue)(?:ß|ss)e|gru(?:ß|ss)|hallo|servus|moin', 'greetings|hello|hi|hey|love');
 const PRESENT = any(
-  'bin|sind|sitze?n?|steh\\p{L}*|lieg\\p{L}*|jetzt|gerade|grade|grad|endlich|hier|heute|soeben|immer noch',
+  'bin|sitzen?|steh(?:e|en)?|lieg(?:e|en)?|jetzt|gerade|grade|grad|endlich|hier|heute|soeben|immer noch|wir (?:\\p{L}+ ){0,3}sind|sind (?:\\p{L}+ ){0,2}wir|sind (?:gut|wieder|noch|schon|heil|also|nun|eben|da|mittlerweile|inzwischen)',
   "i(?:'|’)?m|we(?:'|’)?re|now|just|finally|here|today|tonight|still|sitting|standing",
 );
 const MOVING = any(
@@ -66,7 +76,7 @@ const PAST = any(
 const WENT = any('war(?:en)?|gewesen', 'was|were|went|that time|once');
 const JUST = any('heute|gerade|grade|grad|gestern|eben|vorhin|endlich', 'today|just|yesterday|finally|this morning|tonight');
 const LIVING = any(
-  'wohn\\p{L}*|leb(?:t|en|e)|komm(?:t|en|e)? aus|geboren|aufgewachsen|arbeite[tn]?|studier\\p{L}*',
+  'wohn\\p{L}*|leb(?:t|en|e)|komm(?:t|en|e)? aus|geboren|aufgewachsen|arbeite(?:t|st)?|(?:wir|sie) arbeiten|studier\\p{L}*',
   'lives?|living|born|grew up|works? in|stud(?:y|ies|ying)',
 );
 const OTHERS = any(
@@ -97,10 +107,15 @@ export const mentionsIn = (text, { names, words }) => {
     const short = tokens.length <= 3 && text.length < 40;
     for (let i = 0; i < tokens.length; i++) {
       const before = tokens[i - 1]?.toLowerCase();
-      const article = ARTICLE.has(before);
-      const lead = article ? tokens[i - 2]?.toLowerCase() : before;
-      const role = IN.has(lead) ? 'in' : TO.has(lead) ? 'to' : FROM.has(lead) ? 'from' : null;
+      const merged = MERGED.get(before);
+      const article = ARTICLE.has(before) || !!merged;
+      const lead = merged ?? (article ? tokens[i - 2]?.toLowerCase() : before);
+      let role = IN.has(lead) || (article && AT.has(lead)) ? 'in' : TO.has(lead) ? 'to' : FROM.has(lead) ? 'from' : null;
+      // "in der Toskana" is where somebody is, "in die Toskana" where they go.
+      if (role === 'in' && before === 'die') role = 'to';
       if (!role && !short) continue;
+      // "heiß wie in der Sahara", "feels like in Spain"
+      if (role && LIKE.has(tokens[i - (article && !merged ? 3 : 2)]?.toLowerCase())) continue;
       let key;
       let options;
       let n = Math.min(LONGEST, tokens.length - i);
@@ -116,20 +131,26 @@ export const mentionsIn = (text, { names, words }) => {
       // "LA" is a city, "la" is not, and "NUS" is some abbreviation.
       const loud = tokens[i].length < 5 && tokens[i] === tokens[i].toUpperCase() && /\p{L}/u.test(tokens[i]);
       if (SHORTCUT.has(key) ? !loud : n === 1 && loud && text !== text.toUpperCase()) continue;
+      const arrived = ARRIVED.test(sentence);
+      if (UNLIKELY.has(key) && !arrived) continue;
       const big = capital(tokens[i]);
       const word = words.has(key);
       const rank = best(options);
       // "in Essen angekommen", but not "nach Essen suchen", "im Regen" or "in Halle 5"
-      const going = role === 'to' && MOVING.test(sentence);
+      const going = role === 'to' && (arrived || MOVING.test(sentence));
       const greeting = role === 'from' && GREETING.test(sentence) && tokens.length < 9;
       const alone = !role && n === tokens.length;
-      const arrived = ARRIVED.test(sentence);
+      const inside = lead === 'in' && role === 'in';
       if (word) {
-        const clear = big ? before === 'in' || going || greeting || alone : before === 'in' && arrived;
+        const clear = big ? inside || going || greeting || alone : before === 'in' && arrived;
         if (!clear || /^\d/.test(tokens[i + n] || '')) continue;
       }
       if (!role && (!big || (word ? !alone : rank > (alone ? 30000 : 9000)))) continue;
-      const weak = word ? going || alone || rank > 3000 : big ? false : rank > 3000;
+      // "auf Langeoog" is an island, "auf Matten" is not: small places after such words need company.
+      // In German every noun starts big, so "Asbest ist gefährlich" is no journey either.
+      const vague = !arrived && !inside && (role === 'in' || (!role && !alone));
+      const sure = arrived && (inside || role === 'to') && (big || !word);
+      const weak = rank > 3000 && (word || vague || !big) ? !sure : word && !sure && (going || alone);
 
       let weight = role === 'in' ? 0.9 : role === 'to' ? 0.5 : role === 'from' ? 0 : 1.2;
       let kind = role === 'to' ? 'heading' : 'here';

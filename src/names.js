@@ -297,7 +297,158 @@ Transsilvanien|Transylvania|46.5|24.5|RO|siebenbürgen
 Umbrien|Umbria|42.95|12.5|IT
 Usedom||53.95|14.08|DE
 Yucatán||20.7|-89.0|MX|yucatan
-Korčula||42.94|16.9|HR|korcula`;
+Korčula||42.94|16.9|HR|korcula
+Abruzzen|Abruzzo|42.2|13.9|IT
+Alentejo||38.5|-7.9|PT
+Alpen|Alps|47.0|10.9|AT
+Amrum||54.65|8.34|DE
+Ardennen|Ardennes|50.2|5.6|BE
+Asturien|Asturias|43.3|-5.9|ES
+Attersee||47.9|13.55|AT
+Baden-Württemberg||48.6|9.0|DE|bawü
+Balkan|Balkans|43.0|20.5|RS
+Bayerischer Wald|Bavarian Forest|48.97|13.3|DE|bayerischen wald,bayrischer wald,bayrischen wald
+Bayern|Bavaria|48.7|11.5|DE
+Berner Oberland|Bernese Oberland|46.6|7.9|CH
+Brandenburg||52.4|13.0|DE
+British Columbia||50.0|-122.0|CA
+Burgenland||47.5|16.4|AT
+Burgund|Burgundy|47.1|4.6|FR
+Chiemsee||47.87|12.45|DE
+Costa Blanca||38.5|-0.2|ES
+Costa del Sol||36.6|-4.5|ES
+Eifel||50.35|6.9|DE
+Elsass|Alsace|48.3|7.45|FR
+Engadin|Engadine|46.6|9.95|CH
+Erzgebirge|Ore Mountains|50.5|13.1|DE
+Franken|Franconia|49.6|11.0|DE
+Friesland||53.1|5.8|NL
+Föhr||54.71|8.5|DE
+Galicien|Galicia|42.8|-8.2|ES
+Genfer See|Lake Geneva|46.42|6.55|CH
+Graubünden|Grisons|46.7|9.6|CH
+Hessen|Hesse|50.6|9.0|DE
+Hiddensee||54.55|13.1|DE
+Highlands||57.1|-4.7|GB|scottish highlands
+Hohe Tatra|High Tatras|49.17|20.1|SK|hohen tatra,tatra
+Hokkaido||43.2|142.8|JP
+Hunsrück||49.9|7.3|DE
+Jakobsweg|Camino de Santiago|42.6|-5.6|ES|camino
+Kalabrien|Calabria|38.9|16.5|IT
+Karibik|Caribbean|18.4|-66.5|PR
+Kaukasus|Caucasus|42.7|44.6|GE
+Kerala||10.2|76.5|IN
+Kyushu||32.8|130.9|JP
+Kärnten|Carinthia|46.75|13.9|AT
+Königssee||47.56|12.98|DE
+Ladakh||34.2|77.6|IN
+Lago Maggiore|Lake Maggiore|46.0|8.65|IT
+Lake District||54.45|-3.1|GB
+Lake Tahoe||39.1|-120.0|US
+Lombardei|Lombardy|45.6|9.8|IT
+Lüneburger Heide|Lüneburg Heath|53.15|9.9|DE
+Masuren|Masuria|53.9|21.5|PL
+Mecklenburg-Vorpommern||53.8|12.6|DE|mecklenburg,meck pomm,meckpomm
+Mecklenburgische Seenplatte|Mecklenburg Lakes|53.4|12.6|DE|mecklenburgischen seenplatte,müritz
+Mosel|Moselle|50.1|7.1|DE
+Neusiedler See|Lake Neusiedl|47.83|16.75|AT
+Niedersachsen|Lower Saxony|52.6|9.8|DE
+Nordinsel|North Island|-38.7|175.8|NZ
+Nordkap|North Cape|71.17|25.78|NO|nordkapp
+Nordrhein-Westfalen|North Rhine-Westphalia|51.4|7.5|DE|nrw
+Nordsee|North Sea|54.1|8.85|DE
+Oberbayern|Upper Bavaria|47.8|11.6|DE
+Odenwald||49.6|8.9|DE
+Ostfriesland|East Frisia|53.45|7.5|DE
+Ostsee|Baltic Sea|54.18|12.08|DE
+Peak District||53.3|-1.8|GB
+Pfalz|Palatinate|49.3|7.9|DE|pfälzerwald
+Piemont|Piedmont|44.9|8.0|IT
+Plattensee|Lake Balaton|46.83|17.74|HU|balaton
+Queensland||-22.0|147.0|AU
+Rajasthan||26.6|73.9|IN
+Rheinland-Pfalz|Rhineland-Palatinate|50.0|7.3|DE
+Rhön||50.5|9.95|DE
+Rocky Mountains||39.6|-106.0|US|rockies
+Ruhrgebiet||51.5|7.2|DE|ruhrpott
+Saarland||49.4|7.0|DE
+Sachsen|Saxony|51.0|13.4|DE
+Sachsen-Anhalt|Saxony-Anhalt|51.95|11.7|DE
+Sahara||31.1|-4.0|MA
+Salzkammergut||47.72|13.6|AT
+Sauerland||51.2|8.2|DE
+Schleswig-Holstein||54.3|9.6|DE|holstein
+Schwaben|Swabia|48.4|9.9|DE
+Schwäbische Alb|Swabian Jura|48.4|9.3|DE|schwäbischen alb
+Skandinavien|Scandinavia|61.5|13.0|SE
+Spreewald||51.87|14.0|DE
+Steiermark|Styria|47.2|14.9|AT
+Stubaital||47.1|11.3|AT
+Sächsische Schweiz|Saxon Switzerland|50.92|14.07|DE|sächsischen schweiz,elbsandsteingebirge
+Südinsel|South Island|-43.9|170.5|NZ
+Taunus||50.2|8.4|DE
+Tegernsee||47.71|11.75|DE
+Tessin|Ticino|46.2|8.8|CH
+Thüringen|Thuringia|50.9|11.0|DE
+Tirol|Tyrol|47.2|11.4|AT
+Tohoku||39.0|140.9|JP
+Vancouver Island||49.6|-125.5|CA
+Venetien|Veneto|45.6|11.9|IT
+Vierwaldstättersee|Lake Lucerne|47.0|8.43|CH
+Vogesen|Vosges|48.0|7.0|FR
+Vorarlberg||47.25|9.9|AT
+Wallis|Valais|46.2|7.6|CH
+Westerwald||50.6|7.8|DE
+Wolfgangsee||47.75|13.39|AT
+Wörthersee||46.62|14.12|AT
+Yorkshire||54.0|-1.5|GB
+Zeeland||51.5|3.75|NL
+Zillertal||47.2|11.88|AT
+Ötztal||46.97|10.97|AT
+Alabama||32.8|-86.8|US
+Alaska||63.5|-150.0|US
+Arizona||34.3|-111.7|US
+Arkansas||34.8|-92.4|US
+Colorado||39.0|-105.8|US
+Connecticut||41.6|-72.7|US
+Delaware||39.0|-75.5|US
+Idaho||44.2|-114.5|US
+Illinois||40.0|-89.2|US
+Indiana||39.9|-86.3|US
+Iowa||42.0|-93.5|US
+Kansas||38.5|-98.4|US
+Kentucky||37.5|-85.3|US
+Louisiana||31.0|-92.0|US
+Maine||45.3|-69.0|US
+Maryland||39.0|-76.7|US
+Massachusetts||42.3|-71.8|US
+Michigan||44.3|-85.4|US
+Minnesota||46.3|-94.3|US
+Mississippi||32.7|-89.7|US
+Missouri||38.4|-92.5|US
+Montana||47.0|-109.6|US
+Nebraska||41.5|-99.8|US
+Nevada||39.3|-116.6|US
+New Hampshire||43.7|-71.6|US
+New Jersey||40.2|-74.7|US
+New Mexico||34.4|-106.1|US
+North Carolina||35.5|-79.4|US
+North Dakota||47.4|-100.5|US
+Ohio||40.3|-82.8|US
+Oklahoma||35.6|-97.5|US
+Oregon||43.9|-120.6|US
+Pennsylvania||40.9|-77.8|US
+Rhode Island||41.7|-71.6|US
+South Carolina||33.9|-80.9|US
+South Dakota||44.4|-100.2|US
+Tennessee||35.9|-86.4|US
+Texas||31.5|-99.3|US
+Utah||39.3|-111.7|US
+Vermont||44.1|-72.7|US
+Virginia||37.5|-78.9|US
+West Virginia||38.6|-80.6|US
+Wisconsin||44.6|-89.7|US
+Wyoming||43.0|-107.6|US`;
 
 const COUNTRIES = `
 Ägypten|Egypt|26.8|30.0|EG
@@ -325,7 +476,7 @@ Finnland|Finland|62.0|26.0|FI
 Frankreich|France|46.6|2.5|FR
 Georgien|Georgia|42.1|43.9|GE
 Griechenland|Greece|39.1|22.3|GR
-Großbritannien|Great Britain|54.0|-2.0|GB|uk
+Großbritannien|Great Britain|54.0|-2.0|GB|uk,united kingdom,vereinigten königreich
 Guatemala||15.5|-90.3|GT
 Indien|India|22.0|79.0|IN
 Indonesien|Indonesia|-2.5|118.0|ID
@@ -399,7 +550,105 @@ USA||39.8|-98.6|US|vereinigten staaten,united states,the states
 Usbekistan|Uzbekistan|41.4|64.6|UZ
 Vietnam||16.2|107.9|VN
 Wales||52.3|-3.7|GB
-Zypern|Cyprus|35.0|33.2|CY`;
+Zypern|Cyprus|35.0|33.2|CY
+Afghanistan||34.3|66.0|AF
+Algerien|Algeria|35.0|3.0|DZ
+Andorra||42.54|1.57|AD
+Angola||-12.3|17.0|AO
+Antigua und Barbuda|Antigua and Barbuda|17.1|-61.8|AG
+Aruba||12.52|-69.97|AW
+Bahamas||25.0|-77.4|BS
+Bahrain||26.05|50.55|BH
+Bangladesch|Bangladesh|23.8|90.3|BD
+Barbados||13.17|-59.55|BB
+Belarus||53.7|27.9|BY|weißrussland
+Belize||17.2|-88.6|BZ
+Benin||9.6|2.3|BJ
+Bermuda||32.3|-64.78|BM
+Bhutan||27.4|90.4|BT
+Brunei||4.6|114.7|BN
+Burkina Faso||12.3|-1.6|BF
+Burundi||-3.4|29.9|BI
+Cookinseln|Cook Islands|-21.2|-159.8|CK
+Curaçao||12.17|-69.0|CW|curacao
+Dominica||15.4|-61.35|DM
+Dschibuti|Djibouti|11.6|42.9|DJ
+El Salvador||13.7|-88.9|SV
+Elfenbeinküste|Ivory Coast|7.5|-5.5|CI
+Eritrea||15.3|38.9|ER
+Eswatini||-26.5|31.5|SZ|swasiland,swaziland
+Falklandinseln|Falkland Islands|-51.7|-59.0|FK|falklands
+Französisch-Guayana|French Guiana|4.0|-53.0|GF
+Französisch-Polynesien|French Polynesia|-17.6|-149.5|PF
+Gabun|Gabon|-0.6|11.7|GA
+Gambia||13.4|-15.5|GM
+Ghana||7.6|-1.1|GH
+Grenada||12.1|-61.7|GD
+Guadeloupe||16.2|-61.5|GP
+Guam||13.45|144.8|GU
+Guernsey||49.45|-2.58|GG
+Guyana||5.5|-58.9|GY
+Haiti||18.9|-72.5|HT
+Honduras||14.8|-86.7|HN
+Irak|Iraq|33.3|44.0|IQ
+Isle of Man||54.2|-4.5|IM
+Jemen|Yemen|15.4|45.0|YE
+Jungferninseln|Virgin Islands|18.34|-64.9|VI
+Kaimaninseln|Cayman Islands|19.3|-81.3|KY
+Kamerun|Cameroon|5.5|12.4|CM
+Katar|Qatar|25.3|51.2|QA
+Komoren|Comoros|-11.7|43.3|KM
+Kongo|Congo|-2.9|23.7|CD
+Kosovo||42.6|20.9|XK
+Kuwait||29.35|47.9|KW
+La Réunion||-21.1|55.5|RE|la reunion
+Lesotho||-29.5|28.3|LS
+Libanon|Lebanon|33.9|35.7|LB
+Liberia||6.4|-9.6|LR
+Libyen|Libya|31.5|15.0|LY
+Liechtenstein||47.15|9.53|LI
+Malawi||-13.5|34.0|MW
+Mali||14.5|-4.5|ML
+Martinique||14.65|-61.0|MQ
+Mauretanien|Mauritania|19.0|-12.0|MR
+Mayotte||-12.8|45.2|YT
+Moldawien|Moldova|47.2|28.6|MD|republik moldau
+Mosambik|Mozambique|-18.7|35.5|MZ
+Neukaledonien|New Caledonia|-21.5|165.5|NC
+Niger||16.5|9.0|NE
+Nigeria||9.1|8.0|NG
+Nordkorea|North Korea|39.5|126.5|KP
+Nordmazedonien|North Macedonia|41.6|21.7|MK|mazedonien,macedonia
+Pakistan||31.5|72.5|PK
+Palau||7.4|134.5|PW
+Palästina|Palestine|31.9|35.2|PS|westjordanland,west bank
+Papua-Neuguinea|Papua New Guinea|-6.5|145.0|PG
+Paraguay||-25.4|-57.0|PY
+Puerto Rico||18.2|-66.4|PR
+Russland|Russia|55.7|40.0|RU
+Salomonen|Solomon Islands|-9.4|160.0|SB
+Sambia|Zambia|-14.0|28.0|ZM
+Samoa||-13.75|-172.1|WS
+Saudi-Arabien|Saudi Arabia|24.5|44.5|SA
+Sierra Leone||8.5|-11.8|SL
+Simbabwe|Zimbabwe|-18.5|30.0|ZW
+Somalia||5.0|46.0|SO
+St. Lucia|Saint Lucia|13.9|-60.97|LC|st lucia
+Sudan||15.5|32.5|SD
+Suriname||5.5|-55.2|SR
+Syrien|Syria|34.8|38.5|SY
+Südsudan|South Sudan|6.0|31.0|SS
+Tadschikistan|Tajikistan|38.6|70.0|TJ
+Timor-Leste||-8.8|125.9|TL|osttimor,east timor
+Togo||8.0|1.1|TG
+Tonga||-21.2|-175.2|TO
+Trinidad und Tobago|Trinidad and Tobago|10.45|-61.3|TT|tobago
+Tschad|Chad|13.0|17.0|TD
+Turkmenistan||38.5|59.5|TM
+Vanuatu||-17.7|168.3|VU
+Vatikan|Vatican|41.9|12.45|VA|vatikanstadt,vatican city
+Venezuela||8.0|-66.0|VE
+Vereinigte Arabische Emirate|United Arab Emirates|24.2|54.6|AE|emirate,emiraten,uae`;
 
 const rows = (table) =>
   table
@@ -417,7 +666,9 @@ export const cityNames = new Map(
 );
 
 // English words that are also a country or an island. They only count with a capital letter.
-const ALSO_WORDS = new Set(['Turkey', 'Jordan', 'Georgia', 'Island', 'Java', 'Harz', 'Hydra']);
+const ALSO_WORDS = new Set(
+  'Turkey,Jordan,Georgia,Island,Java,Harz,Hydra,Franken,Schwaben,Jakobsweg,Virginia,Indiana,Chad,Balkan,Mali,Sahara'.split(','),
+);
 const place =
   (area) =>
   ([de, en, lat, lon, country, also]) => ({
