@@ -1,48 +1,16 @@
 name: CI
 on:
   push:
-    branches: [main, v3]
-  pull_request:
+    branches: [try-bubbles]
 jobs:
-  check:
+  try:
     runs-on: ubuntu-latest
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - run: npm install
-      - run: npx prettier --check src tests tools app.css index.html sw.js
-      - run: npm test
-  # Chrome, Firefox and the engine of Safari, on a large screen and on a phone
-  click-through:
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        browser: [chromium, firefox, webkit]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - run: npm install
-      - run: npx playwright install --with-deps ${{ matrix.browser }}
-      - run: mkdir -p shots && npm run e2e -- shots
-        env:
-          BROWSER: ${{ matrix.browser }}
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: pictures-${{ matrix.browser }}
-          path: shots
-          retention-days: 14
-      - name: Pictures as text
-        if: always() && contains(github.event.head_commit.message, '[pictures]')
-        run: |
-          sudo apt-get install -y -qq imagemagick >/dev/null 2>&1 || true
-          cd shots
-          for f in desk-error phone-error desk-start desk-fund desk-reise desk-postkarte phone-start phone-reise phone-schreiben phone-korrigiert; do
-            [ -f $f.png ] && convert $f.png -resize 760x760 -quality 52 $f.jpg && echo "PICTURE $f $(base64 -w 0 $f.jpg)"
-          done
+      - run: npx playwright install --with-deps webkit
+      - run: node tests/try.mjs

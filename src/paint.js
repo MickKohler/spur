@@ -102,23 +102,34 @@ const glowAt = (g, x, y, r, rgb, a) => {
 // Photos as round bubbles on the map. Each is drawn once in a small size and kept, together with the time it arrived.
 const bubbles = new Map();
 const waiting = new Set();
+const V = new URLSearchParams(location.search).get('v') || 'a';
 const bubbleFor = (src) => {
   if (!bubbles.has(src)) {
     bubbles.set(src, null);
     const image = new Image();
-    image.onload = () => {
-      const c = document.createElement('canvas');
-      c.width = c.height = 160;
+    image.onload = async () => {
       const k = Math.max(160 / image.width, 160 / image.height);
-      // Not on the graphics card: Safari's engine can show a canvas that is still being drawn there as an empty spot.
-      c.getContext('2d', { willReadFrequently: true }).drawImage(
-        image,
-        (160 - image.width * k) / 2,
-        (160 - image.height * k) / 2,
-        image.width * k,
-        image.height * k,
-      );
-      bubbles.set(src, { picture: c, since: performance.now() });
+      const small = (options) => {
+        const c = document.createElement('canvas');
+        c.width = c.height = 160;
+        c.getContext('2d', options).drawImage(image, (160 - image.width * k) / 2, (160 - image.height * k) / 2, image.width * k, image.height * k);
+        return c;
+      };
+      let picture;
+      if (V === 'a') picture = small({ willReadFrequently: true });
+      if (V === 'b') picture = image;
+      if (V === 'c') {
+        const blob = await new Promise((ok) => small().toBlob(ok, 'image/jpeg', 0.9));
+        picture = new Image();
+        picture.src = URL.createObjectURL(blob);
+        await picture.decode();
+      }
+      if (V === 'd') picture = small();
+      if (V === 'e') {
+        await image.decode();
+        picture = small({ willReadFrequently: true });
+      }
+      bubbles.set(src, { picture, since: performance.now() });
       waiting.forEach((f) => f());
     };
     image.src = src;
@@ -427,7 +438,9 @@ export const Painter = (canvas) => {
       circle(cx, x, y, inner);
       cx.clip();
       cx.globalAlpha = clear;
-      cx.drawImage(photo.picture, x - inner, y - inner, inner * 2, inner * 2);
+      const q = photo.picture;
+      const side = Math.min(q.width, q.height);
+      cx.drawImage(q, (q.width - side) / 2, (q.height - side) / 2, side, side, x - inner, y - inner, inner * 2, inner * 2);
       cx.restore();
     }
     return [x, y, r];
