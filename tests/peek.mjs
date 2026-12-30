@@ -19,7 +19,8 @@ await c.addInitScript(() => localStorage.setItem('spur-seen', '1'));
 const p = await c.newPage();
 p.on('pageerror', (e) => console.log('ERR', e.message));
 await p.goto(`http://localhost:${s.address().port}/`);
-for (let i = 0; i < 10; i++) {
+await p.waitForSelector('.rail button', { timeout: 20000 });
+for (let i = 0; i < 12; i++) {
   await p.waitForTimeout(350);
   console.log(
     'DBG live',
@@ -27,7 +28,9 @@ for (let i = 0; i < 10; i++) {
     await p.evaluate(async () => {
       const g = await import('/src/globe.js');
       const st = await import('/src/state.js');
-      const m = st.trips()[0].ms[0];
+      const trip = st.trips()[0];
+      if (!trip) return 'no trips yet';
+      const m = trip.ms[0];
       const xy = g.onScreen([m.lon, m.lat]);
       if (!xy) return 'hidden';
       const paint = await import('/src/paint.js');
