@@ -33,6 +33,7 @@ let CY = 0;
 let R0 = 300;
 let left = 0; // width of the text column on large screens
 let dirty = true;
+let slow = false; // weak device: draw fewer pixels and stop turning on its own
 let flight = null;
 let spinning = !still;
 let held = false;
@@ -41,7 +42,7 @@ let lights = [];
 
 export const redraw = () => (dirty = true);
 export const layout = () => {
-  dpr = Math.min(2, devicePixelRatio || 1);
+  dpr = slow ? 1 : Math.min(2, devicePixelRatio || 1);
   W = innerWidth;
   H = innerHeight;
   if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
@@ -355,8 +356,24 @@ const placePrints = () => {
 const tickers = new Set();
 export const onTick = (f) => tickers.add(f);
 let odd = false;
+// Ten slow frames out of the last twenty while something moves, and the globe takes it easier from then on.
+let previous = 0;
+let recent = [];
+const watchSpeed = (now, moving) => {
+  if (slow || document.hidden || !moving) {
+    previous = 0;
+    return;
+  }
+  if (previous) recent = [...recent.slice(-19), now - previous > 60];
+  previous = now;
+  if (recent.filter(Boolean).length < 10) return;
+  slow = true;
+  spinning = false;
+  layout();
+};
 const tick = (now) => {
   requestAnimationFrame(tick);
+  watchSpeed(now, flight || (spinning && S.view === 'home'));
   if (flight) {
     const { from, to, start, ms } = flight;
     const f = Math.min(1, (now - start) / ms);

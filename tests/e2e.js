@@ -252,14 +252,15 @@ const tests = {
 let failed = 0;
 const jobs = Object.entries(tests).flatMap(([name, run]) => [desk, phone].map((viewport) => ({ name, run, viewport })));
 await Promise.all(
-  [0, 1, 2, 3].map(async () => {
+  // GitHub's machines have no graphics card, so fewer browsers at once and more patience there.
+  Array.from({ length: process.env.CI ? 2 : 4 }, async () => {
     for (let job; (job = jobs.shift());) {
       const { name, run, viewport } = job;
       const kind = viewport === desk ? 'desk' : 'phone';
       if (name.startsWith('Private') && kind === 'phone') continue; // The guest view only exists on large screens.
       const context = await browser.newContext({ viewport, locale: 'de-DE', timezoneId: 'Europe/Berlin' });
       const page = await context.newPage();
-      page.setDefaultTimeout(15000);
+      page.setDefaultTimeout(process.env.CI ? 45000 : 15000);
       const errors = [];
       page.on('pageerror', (e) => errors.push(e.message));
       page.on('dialog', (d) => (errors.push('Dialog: ' + d.message()), d.dismiss()));
