@@ -1,102 +1,75 @@
-// Home page: the globe, and a row of trips that turns it as you swipe.
-import { $, $$, esc, focusTitle, panel, pickFiles, sheet, small, still, toast } from './dom.js';
-import { S, canWrite, demoOn, setFlag, trips } from './state.js';
+// Home page. Newcomers learn what Spur does, everybody else is reminded of a place where it is this late right now.
+import { $, $$, esc, focusTitle, panel, small, still } from './dom.js';
+import { S, canWrite, demoOn, ownTrips, point, trips, utc } from './state.js';
 import { centre, layout, redraw, scene, setFollow, setTap } from './globe.js';
-import { downloads, loadBackup, makeBackup, photoSrc } from './storage.js';
-import { importPhotos } from './photos.js';
+import { photoSrc } from './storage.js';
 import { hush } from './audio.js';
 import { morphFrom } from './motion.js';
+import { altitude, atmosphere, css, skyAbove, sunAt } from './light.js';
+import { remember } from './now.js';
 import { date, t } from './i18n.js';
 import { go } from './router.js';
 
-export const saveFile = async (blob, filename) => {
-  if (downloads) return downloads.save({ filename, data: blob });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = filename;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-};
-
-export const bulkImport = async (files) => {
-  const { trip, manual } = await importPhotos(files);
-  if (manual) go.write({ files: manual });
-  else if (trip) go.trip(trip);
-  else go.home();
-};
-
-/** The three ways to add something, in one sheet. */
-export const showAdd = () => {
-  const option = (id, title, text) => `<button id="${id}"><b>${t(title)}</b><span>${t(text)}</span></button>`;
-  const box = sheet(
-    `<h2>${t('addTitle')}</h2>${option('new', 'newMoment', 'newMomentWhy')}${option('bulk', 'importPhotos', 'importPhotosWhy')}${option('wa', 'importChat', 'importChatWhy')}`,
-  );
-  const choose = (id, f) => {
-    $(id).onclick = () => {
-      box.close();
-      f();
-    };
-  };
-  choose('new', () => go.write({}));
-  choose('bulk', () => pickFiles('files', bulkImport));
-  choose('wa', () => go.chat());
-};
-
 const month = (trip) => date(trip.ms[0].t, { month: 'long', year: 'numeric' });
 const cover = (trip) => trip.ms.find((m) => m.photos.length)?.photos[0];
+
+/** Without a photo a trip shows the sky of its first moment. */
+const sky = (m) => {
+  const { top, middle, low } = atmosphere(altitude(point(m), sunAt(utc(m))));
+  return `style="background:linear-gradient(170deg,${css(top)},${css(middle)} 55%,${css(low)})"`;
+};
+const card = (trip, i) => {
+  const photo = cover(trip);
+  return `<li><button data-i="${i}" ${photo ? '' : sky(trip.ms[0])}>${photo ? `<img src="${esc(photoSrc(photo))}" alt="" draggable="false">` : ''}
+    <span><b>${esc(trip.name)}</b><small>${esc(month(trip))}</small></span></button></li>`;
+};
+const newcomer = () => `<div class="hello first"><h1>${t('hero')}</h1><p class="sub">${t('heroWhy')}</p>
+  <div class="ways"><button class="go" id="begin">${t('heroGo')}</button><button class="soft" id="example">${t('heroExample')}</button></div>
+  <p class="note">${t(S.solo ? 'heroPrivate' : 'heroPrivateLive')} <button class="t" id="why">${t('heroHow')}</button></p></div>`;
+const returning = (hint) =>
+  hint
+    ? `<div class="hello"><h1>${esc(hint.title)}</h1><p class="sub">${esc(hint.line)}</p>
+      <button class="quote" id="there"><q>${esc(hint.text)}</q></button></div>`
+    : `<div class="hello"><h1>${t('home')}</h1></div>`;
 
 export const showHome = () => {
   hush();
   const before = S.view;
   const keep = scene.trips[scene.active]?.name || scene.trip?.name;
   S.view = 'home';
-  document.body.className = 'home';
+  S.sent = null;
+  document.body.className = document.body.classList.contains('opening') ? 'home opening' : 'home';
   $('dial').hidden = true;
   $('plus').hidden = !canWrite();
   scene.clock = Date.now();
-  scene.trip = scene.at = scene.pin = null;
+  scene.sky = skyAbove();
+  if (!document.body.classList.contains('opening')) scene.trip = scene.at = null;
+  scene.pin = null;
+  scene.shown = Infinity;
   const list = (scene.trips = trips());
-  const demo = demoOn();
-  const write = canWrite();
-  const title = list.length ? 'home' : S.guest ? 'homeGuestEmpty' : 'homeEmpty';
-  const card = (trip, i) => {
-    const photo = cover(trip);
-    return `<li><button data-i="${i}" class="${photo ? '' : 'bare'}">${photo ? `<img src="${esc(photoSrc(photo))}" alt="" draggable="false">` : ''}
-      <span><b>${esc(trip.name)}</b><small>${esc(month(trip))}</small></span></button></li>`;
-  };
-  panel(`<div class="hello"><h1>${t(title)}</h1>
-      <p class="note">${S.guest ? t('guestNote') : demo ? t('demoNote') : ''}
-        ${write ? `<button class="t" id="demo">${t(demo ? 'demoHide' : 'demoShow')}</button>` : ''}
-        ${write && S.solo && S.local.length ? `<button class="t" id="backup">${t('backup')}</button>` : ''}
-        ${write && S.solo ? `<button class="t" id="restore">${t('restore')}</button>` : ''}</p></div>
-    ${list.length ? `<ul class="rail" tabindex="0" aria-label="${t('allTrips')}">${list.map(card).join('')}</ul>` : write ? `<button class="go first" id="start">${t('addTitle')}</button>` : ''}`);
+  const mine = ownTrips();
+  const fresh = canWrite() && !mine.length;
+  const hint = fresh ? null : remember(mine.length ? mine : list);
+  const intro = S.guest
+    ? `<div class="hello"><h1>${t(list.length ? 'home' : 'homeGuestEmpty')}</h1><p class="note">${t('guestNote')}</p></div>`
+    : fresh
+      ? newcomer()
+      : returning(hint);
+  panel(
+    `${intro}${list.length ? `<section class="shelf">${demoOn() ? `<p class="tag">${t('demoNote')}</p>` : ''}<ul class="rail" tabindex="0" aria-label="${t('allTrips')}">${list.map(card).join('')}</ul></section>` : ''}`,
+  );
   layout();
 
   const on = (id, f) => $(id) && ($(id).onclick = f);
-  on('start', showAdd);
-  on('demo', () => {
-    S.showDemo = !demo;
-    setFlag('spur-demo', !demo);
-    showHome();
-  });
-  on('backup', async () => {
-    await saveFile(await makeBackup(), `spur-${new Date().toLocaleDateString('sv')}.json`);
-    toast(t('backupDone'));
-  });
-  on('restore', () =>
-    pickFiles('backupfile', async ([file]) => {
-      try {
-        toast(t('restoreDone', await loadBackup(file)));
-      } catch {
-        toast(t('restoreBad'));
-      }
-    }),
-  );
+  on('begin', () => go.read());
+  on('example', () => go.read({ sample: true }));
+  on('why', () => go.about());
   const open = (i, moment = 0) => {
     const button = $$('[data-i]')[i];
-    if (moment === 0 && button) morphFrom(button.querySelector('img'), 28);
+    if (moment === 0 && button) morphFrom(button.querySelector('img'), 24);
     go.trip(list[i].name, moment);
   };
+  on('there', () => go.trip(hint.trip, hint.index));
   $$('[data-i]').forEach((b) => (b.onclick = () => open(+b.dataset.i)));
   setTap((ll, hit) => {
     for (const [i, trip] of list.entries()) {
@@ -105,16 +78,10 @@ export const showHome = () => {
     }
   });
   if (before !== 'home') focusTitle();
+  if (document.body.classList.contains('opening')) return;
   scene.active = -1;
-  if (list.length)
-    rail(
-      list,
-      Math.max(
-        0,
-        list.findIndex((x) => x.name === keep),
-      ),
-      before !== 'home',
-    );
+  const named = list.findIndex((x) => x.name === (keep ?? hint?.trip));
+  if (list.length) rail(list, Math.max(0, named), before !== 'home');
   else setFollow(() => ({ lon: 12, lat: 24, k: 1 }));
   redraw();
 };
@@ -126,7 +93,8 @@ const rail = (list, first, arriving) => {
   const home = () => cards[0].offsetLeft;
   const view = (trip) => {
     const c = centre(trip.ms);
-    return { lon: c[0], lat: Math.max(-35, Math.min(42, c[1] - (small() ? 4 : 8))), k: 1.04 };
+    // The text covers the left of the globe, so the trip sits a little to the right and above its middle.
+    return { lon: c[0] - (small() ? 0 : 8), lat: Math.max(-35, Math.min(46, c[1] - (small() ? 14 : 12))), k: 1 };
   };
   const bring = (i, ms) => {
     // A last scroll or focus event can arrive after a trip was opened. The camera is no longer ours then.
@@ -166,5 +134,5 @@ const rail = (list, first, arriving) => {
     row.scrollTo({ left: cards[i].offsetLeft - home(), behavior: still ? 'instant' : 'smooth' });
   };
   if (first) row.scrollTo({ left: cards[first].offsetLeft - home(), behavior: 'instant' });
-  bring(first, arriving ? 1500 : 1800);
+  bring(first, arriving ? 1500 : 2200);
 };

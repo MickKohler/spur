@@ -1,0 +1,557 @@
+// Reading a chat or photos: choose the file, watch the messages find their places, correct what is wrong, keep it.
+import { $, $$, esc, focusTitle, panel, pickFiles, small, still, toast } from './dom.js';
+import { S, demoMoments, flag, ownMoments, point, setFlag, utc } from './state.js';
+import { HOUR } from './geo.js';
+import { curveThrough, layout, onScreen, positionAt, redraw, scene, setFollow, setTap, zoomFor } from './globe.js';
+import { altitude, cardColors, skyAbove, sunAt } from './light.js';
+import { chatName, parse, people, unzip, whoAmI } from './chat.js';
+import { SAMPLE, sampleClock } from './samplechat.js';
+import { allCities, nearestIn, timeAt } from './places.js';
+import { indexPlaces } from './mentions.js';
+import { assemble } from './assemble.js';
+import { asMoments, fromChat, fromPhotos, keepTrips } from './drafts.js';
+import { bindPlaceField, placeField } from './placefield.js';
+import { isImage, readPhoto } from './photos.js';
+import { dissolve } from './fx.js';
+import { runRiver, skip } from './river.js';
+import { hush } from './audio.js';
+import { forgetful, saveBackup } from './files.js';
+import { date, lang, locale, t } from './i18n.js';
+import { go } from './router.js';
+
+const ME = 'spur-me';
+const READ = 'spur-read';
+let job = null; // what is being read right now
+const number = (n) => n.toLocaleString(locale());
+
+const enter = (html, kind = '') => {
+  hush();
+  S.view = 'read';
+  document.body.className = `read ${kind}`;
+  $('dial').hidden = true;
+  $('plus').hidden = true;
+  setTap(() => {});
+  scene.pin = null;
+  panel(html);
+  layout();
+  focusTitle();
+};
+const wholeGlobe = () => {
+  scene.trip = scene.at = null;
+  scene.trips = [];
+  scene.sky = skyAbove();
+  layout();
+  setFollow(() => ({ lon: 12, lat: 28, k: 1 }), 1400);
+};
+export const leaveRead = () => {
+  skip();
+  job?.urls?.forEach((url) => URL.revokeObjectURL(url));
+  job = null;
+};
+
+/* ---------- 1. Which chat? ---------- */
+const APPLE = /iPhone|iPad|Mac/i.test(globalThis.navigator?.userAgent || '');
+export const showRead = ({ sample = false, files = null, android = !APPLE } = {}) => {
+  leaveRead();
+  if (sample) return readSample();
+  if (files) return readFiles(files);
+  const steps = t(android ? 'howAndroid' : 'howIphone');
+  enter(`<div class="ask"><h1>${t('askTitle')}</h1><p class="sub">${t('askWhy')}</p>
+    <div class="phones" role="group" aria-label="${t('askPhone')}"><button aria-pressed="${!android}" data-p="0">iPhone</button><button aria-pressed="${android}" data-p="1">Android</button></div>
+    <ol class="how">${steps.map((x) => `<li>${x}</li>`).join('')}</ol>
+    <div class="ways"><button class="go" id="r-chat">${t('chatOpen')}</button><button class="soft" id="r-photos">${t('photosOpen')}</button></div>
+    <p class="note">${t('noChat')} <button class="t" id="r-sample">${t('sampleOpen')}</button></p>
+    <p class="note">${t('greyExport')}</p></div>`);
+  wholeGlobe();
+  allCities();
+  $$('[data-p]').forEach((b) => (b.onclick = () => showRead({ android: b.dataset.p === '1' })));
+  $('r-chat').onclick = () => pickFiles('chatfile', (list) => readFiles(list));
+  $('r-photos').onclick = () => pickFiles('files', (list) => readFiles(list));
+  $('r-sample').onclick = () => readSample();
+};
+
+const readSample = () => {
+  const x = SAMPLE[lang];
+  const messages = parse(x.text, sampleClock);
+  const files = messages.filter((m) => m.file).map((m) => ({ name: m.file, src: 'demo/' + m.file, bytes: null }));
+  // The sample shows its result, but keeps nothing.
+  readMessages({ messages, files, me: x.me, to: x.to, sample: true });
+};
+
+/** Everything somebody drops or shares at once: one or more chats, photos, or both. */
+export const readFiles = async (list) => {
+  const chats = list.filter((f) => /\.(zip|txt)$/i.test(f.name) || /zip|text\/plain/.test(f.type));
+  const images = list.filter((f) => isImage(f));
+  if (!chats.length) {
+    if (images.length) return readPhotos(images);
+    toast(t('chatBad'));
+    return showRead();
+  }
+  toast(t('chatReading'), { hold: true });
+  let text = '';
+  let files = [];
+  try {
+    for (const chat of chats.slice(0, 1)) {
+      if (/\.zip$/i.test(chat.name) || /zip/.test(chat.type)) {
+        files = await unzip(chat);
+        const entry = files.find((f) => /_chat\.txt$/i.test(f.name)) || files.find((f) => /\.txt$/i.test(f.name));
+        text = new TextDecoder().decode(await entry.bytes());
+      } else {
+        text = await chat.text();
+        // Android hands over the text and the attachments side by side.
+        files = list
+          .filter((f) => f !== chat)
+          .map((f) => ({ name: f.name, bytes: async () => new Uint8Array(await f.arrayBuffer()) }));
+      }
+    }
+  } catch {
+    toast(t('chatBad'));
+    return showRead();
+  }
+  const messages = parse(text);
+  if (!messages.length) {
+    toast(t('chatNone'));
+    return showRead();
+  }
+  toast('', { ms: 1 });
+  let before = null;
+  try {
+    before = localStorage.getItem(ME);
+  } catch {}
+  const me = whoAmI(messages, chats[0].name, before);
+  const ready = (name) => {
+    try {
+      localStorage.setItem(ME, name);
+    } catch {}
+    const all = people(messages);
+    const to = all.length === 2 ? all.find((p) => p !== name) : chatName(chats[0].name) || t('theGroup');
+    readMessages({ messages, files, me: name, to });
+  };
+  if (me) return ready(me);
+  whoAreYou(messages, ready);
+};
+
+const whoAreYou = (messages, ready) => {
+  const names = people(messages).slice(0, 40);
+  enter(`<div class="ask"><h1>${t('whoAreYou')}</h1><p class="sub">${t('whoWhy', number(messages.length))}</p>
+    <div class="who">${names.map((p, i) => `<button data-w="${i}">${esc(p)}</button>`).join('')}</div>
+    <p class="note"><button class="t" id="r-no">${t('cancel')}</button></p></div>`);
+  wholeGlobe();
+  $('r-no').onclick = () => go.home();
+  $$('[data-w]').forEach((b) => (b.onclick = () => ready(names[b.dataset.w])));
+};
+
+/* ---------- 2. Reading ---------- */
+let index = null;
+const readMessages = async ({ messages, files, me, to, sample = false }) => {
+  const mine = (job = { messages, files, me, to, sample, urls: [], extra: [] });
+  enter(
+    `<div class="count"><h1><b id="r-n">0</b> ${t('messagesRead')}</h1><p class="sub">${t('stillReading')}</p></div>`,
+    'flowing',
+  );
+  wholeGlobe();
+  const cities = await allCities();
+  if (mine !== job) return;
+  if (!cities.length) {
+    toast(t('mapBad'));
+    return go.home();
+  }
+  index ??= indexPlaces(cities);
+  mine.cities = cities;
+  look();
+  await loadPictures(mine);
+  if (mine !== job) return;
+  await countAndFlow(mine);
+  if (mine !== job) return;
+  showFound();
+};
+/** Works out the trips. Runs again when somebody adds a place the chat never named. */
+const look = () => {
+  const { messages, me, files, cities, sample, extra } = job;
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone?.split('/').pop().replace(/_/g, ' ');
+  const origin = cities.find((c) => c.name === zone || c.en === zone);
+  const result = assemble({
+    messages,
+    me,
+    index,
+    known: sample ? [] : ownMoments().map((m) => ({ m, u: utc(m) })),
+    extra,
+    nameOf: (lat, lon) => nearestIn(cities, lat, lon),
+    origin: origin ? [origin.lon, origin.lat] : null,
+  });
+  job.result = result;
+  job.trips = fromChat(result, files);
+  if (sample && job.trips[0]) job.trips[0].name = demoMoments().find((m) => m.id === 'demo-j1').trip;
+};
+/** Photos from the export become visible while the messages run by. */
+const loadPictures = async (mine) => {
+  const wanted = mine.trips.flatMap((x) => x.moments.flatMap((m) => m.photos)).filter((p) => !p.url);
+  const load = async (p) => {
+    try {
+      p.url = URL.createObjectURL(await p.blob());
+      mine.urls.push(p.url);
+    } catch {
+      p.gone = true;
+    }
+  };
+  // The first ones are needed right away, the rest can follow.
+  await Promise.all(wanted.slice(0, 6).map(load));
+  (async () => {
+    for (const p of wanted.slice(6)) if (mine === job) await load(p);
+    if (wanted.length > 6 && mine === job) redrawPictures();
+  })();
+};
+
+const said = (m) => m.options.find((x) => x.on)?.text;
+const countAndFlow = async (mine) => {
+  const { messages, me, trips } = mine;
+  const all = trips
+    .flatMap((x) => asMoments(x).map((view, i) => ({ view, text: said(x.moments[i]), u: utc(view) })))
+    .filter((x) => x.text);
+  // At most seven, spread over everything that was found.
+  const every = Math.max(1, all.length / 7);
+  const kept = all.filter((_, i) => Math.floor(i / every) !== Math.floor((i - 1) / every)).slice(0, 7);
+  const own = messages.filter((x) => x.who === me && x.text && x.text.length < 90 && !/https?:|\d{5}/.test(x.text));
+  const rows = [];
+  kept.forEach((k, i) => {
+    const near = own.filter((x) => Math.abs(x.u - k.u) < 48 * HOUR && x.text !== k.text && !k.text.includes(x.text)).slice(0, 2);
+    rows.push(...near.map((x) => ({ text: x.text, who: '', stop: -1 })), { text: k.text, who: '', stop: i });
+  });
+  const counter = $('r-n');
+  // The first time there is time to read along. After that it is brief.
+  const seconds = kept.length * (flag(READ) ? 0.5 : 1.25);
+  setFlag(READ, true);
+  const begin = performance.now();
+  const count = (now) => {
+    if (mine !== job || !counter.isConnected) return;
+    const f = Math.min(1, (now - begin) / ((seconds + 1) * 1000));
+    counter.textContent = number(Math.round(messages.length * (1 - (1 - f) ** 3)));
+    if (f < 1) requestAnimationFrame(count);
+  };
+  if (still) counter.textContent = number(messages.length);
+  else requestAnimationFrame(count);
+  if (!kept.length) return new Promise((resolve) => setTimeout(resolve, still ? 0 : 700));
+  const moments = kept.map((k) => k.view);
+  await runRiver({
+    rows,
+    moments,
+    k: Math.max(1.6, Math.min(4, zoomFor(moments))),
+    seconds,
+    lead: 1.5,
+    focus: small() ? 0.62 : 0.5,
+    leave: t('skip'),
+  });
+};
+
+/* ---------- 3. What was found ---------- */
+const reasons = (x) =>
+  x.why
+    .slice(0, 3)
+    .map((w) => t('why_' + w))
+    .join(', ');
+const upper = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const momentCard = (m, id) => {
+  const c = cardColors(altitude(point(m), sunAt(utc(m))));
+  const on = m.options.filter((x) => x.on);
+  const others = m.options.length;
+  const quote = on.map((x) => `<blockquote>${esc(x.text)}</blockquote>`).join('');
+  const clue = m.clue && !on.some((x) => x.text.includes(m.clue)) ? `<p class="clue">${t('clue', esc(m.clue))}</p>` : '';
+  return `<article class="card found ${m.off ? 'off' : ''}" data-m="${id}" style="--from:${c.from};--to:${c.to};--card-ink:${c.ink};--accent:${c.accent}">
+    <div class="body"><div class="title"><h3><button class="place" data-place="${id}" aria-label="${t('changePlace', esc(m.place))}">${esc(m.place)}</button></h3><button class="out" data-off="${id}">${t(m.off ? 'takeBack' : 'leaveOut')}</button></div>
+    <p class="when">${esc(date(m.t, { weekday: 'long', day: 'numeric', month: 'long' }))}, ${esc(t('clock', m.t.slice(11, 16)))}</p>${clue}
+    <div class="move" hidden></div>
+    ${m.photos.length ? `<div class="strip">${pictures(m)}</div>` : ''}${quote}
+    ${on[0] ? `<p class="because">${t('whyThis')} ${esc(upper(reasons(on[0])))}.</p>` : ''}
+    ${m.voice ? `<p class="because">${t('withVoice')}</p>` : ''}
+    ${others > 1 || (others && !on.length) ? `<button class="t" data-more="${id}" aria-expanded="false">${t('otherMessages', others)}</button><div class="picks" hidden></div>` : ''}</div></article>`;
+};
+const pictures = (m) =>
+  m.photos
+    .filter((p) => !p.gone)
+    .slice(0, 6)
+    .map((p) => `<img alt="" src="${esc(p.url || 'data:,')}">`)
+    .join('') + (m.photos.length > 6 ? `<i>+${m.photos.length - 6}</i>` : '');
+const redrawPictures = () =>
+  $$('.found').forEach((card) => {
+    const strip = card.querySelector('.strip');
+    if (strip) strip.innerHTML = pictures(momentOf(card.dataset.m));
+  });
+const momentOf = (id) => {
+  const [i, j] = id.split(':').map(Number);
+  return job.trips[i].moments[j];
+};
+const span = (trip) => {
+  const ms = trip.moments;
+  const from = ms[0].t;
+  const to = ms.at(-1).t;
+  const long = { day: 'numeric', month: 'long', year: 'numeric' };
+  const days =
+    from.slice(0, 10) === to.slice(0, 10)
+      ? date(from, long)
+      : `${date(from, from.slice(0, 7) === to.slice(0, 7) ? { day: 'numeric' } : { day: 'numeric', month: 'long' })}${lang === 'de' && from.slice(0, 7) === to.slice(0, 7) ? '.' : ''} ${t('until')} ${date(to, long)}`;
+  return `${days}, ${t('stops', new Set(ms.map((m) => m.place)).size)}`;
+};
+
+const showFound = (at = 0) => {
+  const { trips, messages, questions = [], sample } = job;
+  const title =
+    trips.length || questions.length
+      ? messages
+        ? t('foundIn', trips.length, number(messages.length))
+        : t('foundPhotos', job.count)
+      : t('foundNothing');
+  const why = trips.length
+    ? t(messages ? 'foundWhy' : 'foundPhotosWhy')
+    : questions.length
+      ? ''
+      : t(messages ? 'foundNothingWhy' : 'noDates');
+  enter(
+    `<header class="result"><h1>${title}</h1><p class="sub">${why}</p></header>
+    ${questions.map(questionCard).join('')}
+    ${trips
+      .map(
+        (
+          trip,
+          i,
+        ) => `<section class="trial ${trip.on ? '' : 'off'}" data-t="${i}"><div class="name"><input value="${esc(trip.name)}" maxlength="80" aria-label="${t('tripName')}" ${trip.joins || sample ? 'readonly' : ''}><button class="out" data-trip="${i}">${t(trip.on ? 'leaveOut' : 'takeBack')}</button></div><p class="when">${esc(span(trip))}${trip.joins ? `. ${t('joins')}` : ''}</p>
+        ${trip.moments.map((m, j) => momentCard(m, `${i}:${j}`)).join('')}</section>`,
+      )
+      .join('')}
+    ${messages && !sample ? missingForm() : ''}
+    <div class="foot">${trips.length ? `<button class="go" id="r-keep"></button>` : `<button class="go" id="r-again">${t(messages ? 'otherChat' : 'otherPhotos')}</button>`}<button class="t" id="r-no">${t('cancel')}</button></div>`,
+    'result-view',
+  );
+  $('r-no').onclick = () => go.home();
+  if ($('r-again')) $('r-again').onclick = () => pickFiles(messages ? 'chatfile' : 'files', (list) => readFiles(list));
+  if ($('r-keep')) $('r-keep').onclick = keep;
+  updateKeep();
+  $$('.found').forEach(bindCard);
+  $$('[data-trip]').forEach((b) => {
+    b.onclick = () => {
+      const trip = trips[b.dataset.trip];
+      trip.on = !trip.on;
+      b.textContent = t(trip.on ? 'leaveOut' : 'takeBack');
+      b.closest('.trial').classList.toggle('off', !trip.on);
+      updateKeep();
+    };
+  });
+  $$('.name input').forEach((input, i) => (input.oninput = () => (trips[i].name = input.value.trim() || trips[i].name)));
+  $$('.question').forEach((box, i) => bindQuestion(box, questions[i]));
+  bindMissing();
+  if (!trips.length) return wholeGlobe();
+  watching = null;
+  $('panel').scrollTop = at;
+  watch();
+};
+const updateKeep = () => {
+  const button = $('r-keep');
+  if (!button) return;
+  const n = job.trips.filter((x) => x.on && x.moments.some((m) => !m.off)).length;
+  button.textContent = t(job.sample ? 'keepSample' : 'keepTrips', n);
+  button.disabled = !n;
+};
+
+const bindCard = (card) => {
+  const id = card.dataset.m;
+  const m = momentOf(id);
+  const redo = () => {
+    const holder = document.createElement('div');
+    holder.innerHTML = momentCard(m, id);
+    const next = holder.firstElementChild;
+    if (card.classList.contains('on')) next.classList.add('on');
+    card.replaceWith(next);
+    bindCard(next);
+    updateKeep();
+    return next;
+  };
+  card.querySelector('[data-off]').onclick = () => {
+    m.off = !m.off;
+    redo().querySelector('[data-off]').focus({ preventScroll: true });
+  };
+  card.querySelector('[data-place]').onclick = () => {
+    const box = card.querySelector('.move');
+    box.hidden = !box.hidden;
+    if (box.hidden) return;
+    box.innerHTML = placeField('', 'whereElse');
+    bindPlaceField(box, {
+      onPick: async (p) => {
+        Object.assign(m, { place: p.name, lat: p.lat, lon: p.lon, country: p.country, clue: null });
+        const at = Date.parse(m.t + ':00Z') - m.o * HOUR;
+        const { o, z } = await timeAt(p.lat, p.lon, m.t);
+        // A message keeps the instant it was sent, the clock on the wall changes.
+        if (m.options.length) m.t = new Date(at + o * HOUR).toISOString().slice(0, 16);
+        Object.assign(m, { o, z });
+        const y = $('panel').scrollTop;
+        showFound(y);
+      },
+    }).focus();
+  };
+  const more = card.querySelector('[data-more]');
+  if (!more) return;
+  more.onclick = () => {
+    const box = card.querySelector('.picks');
+    box.hidden = !box.hidden;
+    more.setAttribute('aria-expanded', !box.hidden);
+    more.textContent = t(box.hidden ? 'otherMessages' : 'done', m.options.length);
+    if (box.hidden) return redo();
+    box.innerHTML = m.options
+      .map(
+        (x, i) => `<button data-x="${i}" aria-pressed="${x.on}"><i></i><time>${x.w}</time><span>${esc(x.text)}</span></button>`,
+      )
+      .join('');
+    box.querySelectorAll('button').forEach((b) => {
+      b.onclick = () => {
+        const x = m.options[b.dataset.x];
+        x.on = !x.on;
+        b.setAttribute('aria-pressed', x.on);
+      };
+    });
+  };
+};
+
+/* Photos without a place: one question for each stretch of days */
+const questionCard = (photos) => {
+  const from = date(photos[0].t, { day: 'numeric', month: 'long', year: 'numeric' });
+  return `<article class="question"><h2>${t('whereWasThis')}</h2><p class="when">${esc(from)}, ${t('photosN', photos.length)}</p>
+    <div class="strip">${photos
+      .slice(0, 6)
+      .map((p) => `<img alt="" src="${esc((p.url ??= URL.createObjectURL(p.file)))}">`)
+      .join('')}${photos.length > 6 ? `<i>+${photos.length - 6}</i>` : ''}</div>${placeField('', 'where')}</article>`;
+};
+const bindQuestion = (box, photos) =>
+  bindPlaceField(box, {
+    onPick: async (p) => {
+      job.questions = job.questions.filter((q) => q !== photos);
+      job.placed.push(...photos.map((x) => ({ ...x, lat: p.lat, lon: p.lon })));
+      const { trips } = await fromPhotos(job.placed);
+      Object.assign(job, { trips });
+      showFound();
+    },
+  });
+
+/* A trip the chat never named */
+const missingForm = () => `<form class="missing"><h2>${t('missing')}</h2><p>${t('missingWhy')}</p>
+  <div class="line">${t('wasIn')} ${placeField('', 'where')} ${t('from')} <input type="date" name="from" aria-label="${t('from')}"> ${t('until')} <input type="date" name="to" aria-label="${t('until')}"></div>
+  <button class="soft">${t('lookAgain')}</button></form>`;
+const bindMissing = () => {
+  const form = document.querySelector('.missing');
+  if (!form) return;
+  let place = null;
+  bindPlaceField(form, { onPick: (p) => (place = p), onType: () => (place = null) });
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    const from = form.elements.from.value;
+    const to = form.elements.to.value || from;
+    if (!place || !from) return toast(t('missingBad'));
+    job.extra.push({ place, from, to: to < from ? from : to });
+    const before = job.trips.length;
+    look();
+    loadPictures(job);
+    showFound();
+    toast(t(job.trips.length > before ? 'missingFound' : 'missingNone'));
+  };
+};
+
+/* The globe follows what somebody is looking at */
+let watching = null;
+let shownTrip = null;
+const watch = () => {
+  const feed = $('panel');
+  const cards = $$('.found');
+  const line = feed.clientHeight * 0.42;
+  const focus = () => {
+    if (S.view !== 'read' || !job || !cards[0]?.isConnected) return;
+    const y = feed.scrollTop + line;
+    const card = $$('.found').reduce((a, b) =>
+      Math.abs(b.offsetTop + b.offsetHeight / 2 - y) < Math.abs(a.offsetTop + a.offsetHeight / 2 - y) ? b : a,
+    );
+    const id = card.dataset.m;
+    if (id === watching) return;
+    watching = id;
+    $$('.found').forEach((c) => c.classList.toggle('on', c === card));
+    const [i, j] = id.split(':').map(Number);
+    if (shownTrip?.of !== job.trips[i]) {
+      const ms = asMoments(job.trips[i]);
+      shownTrip = { of: job.trips[i], ms, curve: curveThrough(ms), k: zoomFor(ms) };
+    }
+    scene.trip = shownTrip;
+    scene.index = j;
+    const at = positionAt(shownTrip, j, utc);
+    scene.at = at;
+    scene.clock = at.time;
+    layout();
+    setFollow(() => ({ lon: at.ll[0], lat: at.ll[1], k: at.k }), 1100);
+  };
+  feed.onscroll = focus;
+  shownTrip = null;
+  focus();
+};
+
+/* ---------- 4. Keeping it ---------- */
+const keep = async () => {
+  const mine = job;
+  const { trips, to, sample } = mine;
+  const button = $('r-keep');
+  button.disabled = true;
+  $('panel').onscroll = null;
+  // The words that can be seen fly to where they belong.
+  const box = $('panel').getBoundingClientRect();
+  const seen = $$('.found:not(.off) blockquote').filter((q) => {
+    const r = q.getBoundingClientRect();
+    return r.bottom > box.top + 60 && r.top < box.bottom - 90 && !q.closest('.trial').classList.contains('off');
+  });
+  const landing = Promise.all(
+    seen.slice(0, 4).map(async (q, i) => {
+      await new Promise((resolve) => setTimeout(resolve, still ? 0 : i * 160));
+      const m = momentOf(q.closest('.found').dataset.m);
+      return dissolve(q, () => onScreen(point(m)));
+    }),
+  );
+  document.body.classList.add('landing');
+  if (sample) {
+    await landing;
+    S.showDemo = true;
+    go.trip(trips[0].name, 0);
+    return toast(t('sampleDone'), { ms: 9000, action: { label: t('nowYours'), run: () => go.read() } });
+  }
+  const [{ done, bad, first }] = await Promise.all([
+    keepTrips(trips, to, (n, all) => all > 6 && (button.textContent = t('keeping', n, all))),
+    landing,
+  ]);
+  if (!first) {
+    document.body.classList.remove('landing');
+    return showFound();
+  }
+  const kept = trips.filter((x) => x.on && x.moments.some((m) => !m.off));
+  leaveRead();
+  if (kept.length > 1) go.home();
+  else go.trip(first.trip, 0);
+  const where = S.solo ? (forgetful() ? 'keptSafari' : 'keptWhere') : 'keptPrivate';
+  toast([t('kept', done), t(where), bad && t('keptBad', bad)].filter(Boolean).join(' '), {
+    ms: 9000,
+    action: S.solo ? { label: t('backup'), run: saveBackup } : null,
+  });
+};
+
+/* ---------- Photos ---------- */
+const readPhotos = async (files) => {
+  const mine = (job = { messages: null, count: files.length, urls: [], to: '', extra: [], questions: [], placed: [] });
+  enter(
+    `<div class="count"><h1><b id="r-n">0</b> ${t('photosRead')}</h1><p class="sub">${t('stillReadingPhotos')}</p></div>`,
+    'flowing',
+  );
+  wholeGlobe();
+  const photos = [];
+  for (const f of files) {
+    photos.push(await readPhoto(f));
+    if (mine !== job) return;
+    $('r-n').textContent = number(photos.length);
+  }
+  const { trips, questions, dateless } = await fromPhotos(photos);
+  if (mine !== job) return;
+  Object.assign(job, { trips, questions, placed: photos.filter((p) => p.t && p.lat !== null) });
+  // Nothing to sort by: let them set place and time by hand.
+  if (!trips.length && !questions.length) return go.write({ files });
+  showFound();
+  if (dateless) toast(t('dateless', dateless));
+};
