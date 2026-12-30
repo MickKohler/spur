@@ -90,11 +90,11 @@ test('Text stays readable at every height of the sun', () => {
   for (let i = 0; i < 6; i++) assert.ok(contrast(rgb(colourAt(i)), rgb(INK)) >= 4.5, `ink on ${colourAt(i)}`);
 });
 
-test('A trip keeps its colour, and its neighbour has another one', () => {
+test('A trip keeps its colour, and three in a row differ', () => {
   const m = (trip, t) => ({ trip, t, o: 0 });
   const names = ['Porto', 'Oslo', 'Rom', 'Kreta', 'Wien', 'Bali', 'Prag', 'Island', 'Jakobsweg', 'Interrail'];
   const all = groupTrips(names.map((name, i) => m(name, `2024-${String(i + 1).padStart(2, '0')}-10T10:00`)));
-  all.slice(1).forEach((x, i) => assert.notEqual(x.colour, all[i].colour, `${x.name} next to ${all[i].name}`));
+  all.slice(2).forEach((x, i) => assert.equal(new Set([x.colour, all[i].colour, all[i + 1].colour]).size, 3, x.name));
   assert.equal(groupTrips([m('Porto', '2024-01-10T10:00')])[0].colour, colourAt(colourFor('Porto')));
   // The examples, as they are shown.
   assert.equal(new Set(groupTrips(sampleMoments('de')).map((x) => x.colour)).size, 3);

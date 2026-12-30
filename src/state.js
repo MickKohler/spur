@@ -64,12 +64,12 @@ export const groupTrips = (moments) => {
   const all = [...byName]
     .map(([name, ms]) => ({ name, ms: ms.sort((a, b) => utc(a) - utc(b)) }))
     .sort((a, b) => utc(b.ms[0]) - utc(a.ms[0]));
-  // Two trips in a row never share a colour.
-  let before = -1;
+  // Three trips in a row have three different colours.
+  const before = [];
   for (const trip of [...all].reverse()) {
     let i = trip.ms[0].colour ?? colourFor(trip.name);
-    if (i === before) i++;
-    trip.colour = colourAt((before = i));
+    while (before.slice(-2).includes(colourAt(i))) i++;
+    before.push((trip.colour = colourAt(i)));
   }
   return all;
 };
