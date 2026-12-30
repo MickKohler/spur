@@ -7,6 +7,7 @@ import { SUGGEST, SUGGEST_AWAY, judge } from './story.js';
 import { indexPlaces, mentionsIn, whichOne } from './mentions.js';
 import { allCities, label } from './places.js';
 import { STEPS, steps } from './steps.js';
+import { copyText } from './files.js';
 import { about } from './abouttext.js';
 import { lang, t } from './i18n.js';
 import { go } from './router.js';
@@ -96,11 +97,7 @@ export const showAbout = () => {
   $('b-go').onclick = () => go.read();
   $('b-copy').onclick = async () => {
     const lines = visit(words).map(([name, when]) => `${name}: ${when}`);
-    try {
-      await navigator.clipboard.writeText(['Spur', ...lines].join('\n'));
-      toast(words.copied);
-    } catch {
-      toast(lines.join('\n'), { ms: 9000 });
-    }
+    if (await copyText(['Spur', ...lines].join('\n'))) toast(words.copied);
+    else toast(lines.join(', '), { ms: 9000 });
   };
 };
