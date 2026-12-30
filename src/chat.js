@@ -48,6 +48,9 @@ const split = (l) => {
   m = TIME_FIRST.exec(l);
   return m && [...m.slice(5, 8), ...m.slice(2, 5), m[8]];
 };
+// What a page puts between the messages, when somebody copies more than the messages.
+const BETWEEN =
+  /^(?:heute|gestern|today|yesterday|(?:mon|diens|donners|frei|sams|sonn)tag|mittwoch|(?:mon|tues|wednes|thurs|fri|satur|sun)day|\d{1,2}[./]\d{1,2}[./]\d{2,4}|\d{1,2}[:.]\d\d(?: ?[ap]m)?|bearbeitet|edited)$/i;
 /** Is the month the first number? The order in which the messages stand tells it, and how the dates are written. */
 const monthFirst = (dates) => {
   const wrong = (month, day) => {
@@ -92,13 +95,15 @@ const SPOT = /(?:maps\.google\.com\/\?q=|google\.com\/maps[^ ]*?[?@=]|maps\.appl
  */
 export const parse = (txt, toUtc = (y, m, d, h, i) => new Date(y, m - 1, d, h, i).getTime(), now = Date.now()) => {
   const raw = [];
+  let before = '';
   for (const l of txt
     .replace(/[\u00ad\u200e\u200f\u202a-\u202e\ufeff]/g, '')
     .replace(/[\u202f\u00a0]/g, ' ')
     .split(/\r?\n/)) {
     const m = split(l);
     if (m) raw.push(m);
-    else if (raw.length) raw.at(-1)[6] += '\n' + l;
+    else if (raw.length && !(TIME_FIRST.test(before) && BETWEEN.test(l.trim()))) raw.at(-1)[6] += '\n' + l;
+    if (m) before = l;
   }
   const us = monthFirst(raw.filter((m) => m[0].length < 3));
   const out = [];
