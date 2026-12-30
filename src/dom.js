@@ -21,6 +21,9 @@ export const toast = (text, { hold = false, action = null, ms = 4500 } = {}) => 
     hideToast();
     action?.run();
   };
+  // An open dialog covers everything else, so the message has to join it on the top layer.
+  if (box.matches(':popover-open')) box.hidePopover();
+  if (document.querySelector('dialog[open]')) box.showPopover?.();
   box.classList.add('on');
   clearTimeout(timer);
   if (!hold) timer = setTimeout(hideToast, ms);
@@ -59,10 +62,24 @@ export const lightbox = (src, buttons = '') => {
   const back = document.activeElement;
   box.innerHTML = `<img alt="" src="${esc(src)}"><div class="acts">${buttons}<button class="t" data-close>${t('postcardClose')}</button></div>`;
   box.showModal();
-  box.onclick = (e) => (e.target === box || e.target.tagName === 'IMG' || 'close' in e.target.dataset) && box.close();
+  box.onclick = (e) => {
+    if (e.target === box || e.target.tagName === 'IMG' || 'close' in e.target.dataset) box.close();
+  };
   box.onclose = () => {
     box.innerHTML = '';
     back?.focus?.();
+  };
+  return box;
+};
+
+/** A small sheet in the middle of the screen. */
+export const sheet = (html) => {
+  const box = $('add');
+  box.innerHTML = html;
+  box.showModal();
+  // No short form here: a handler that returns false would cancel the click, and with it every form.
+  box.onclick = (e) => {
+    if (e.target === box) box.close();
   };
   return box;
 };

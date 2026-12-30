@@ -70,34 +70,68 @@ const fakeClaude = () => {
   window.claude = { use: async (name) => spaces[name] ?? null };
 };
 
+// Small steps the tests share
+const place = (page) => page.locator('.card.on h2').innerText();
+const arrive = (page, name) => page.waitForFunction((n) => document.querySelector('.card.on h2')?.innerText === n, name);
+const action = async (page, name) => {
+  await page.click('.card.on summary');
+  await page.click(`.card.on [data-a=${name}]`);
+};
+const add = async (page, what) => {
+  await page.click('#plus');
+  await page.click(what);
+};
+
 const tests = {
   async 'View an example trip, switch views, postcard'(page, shot) {
-    await page.locator('.trips button').first().click();
-    await page.waitForTimeout(1900);
-    assert.equal(await page.locator('h1').innerText(), 'TOKIO');
+    await page.locator('.rail button').first().click();
+    await page.waitForTimeout(2200);
+    assert.equal(await place(page), 'Tokio');
     await shot('reise');
     await page.keyboard.press('ArrowRight');
-    await page.waitForFunction(() => document.querySelector('h1').innerText === 'SHIZUOKA');
+    await arrive(page, 'Shizuoka');
     await page.click('#v-sat');
     await page.waitForTimeout(2500);
     await shot('satellit');
-    await page.click('[data-a=card]');
+    await action(page, 'card');
     await page.waitForFunction(() => document.querySelector('#zoom img')?.naturalWidth === 1080);
     await page.waitForTimeout(200);
     await shot('postkarte');
     await page.keyboard.press('Escape');
     assert.equal(await page.locator('body.trip').count(), 1, 'Escape closes only the postcard');
     await page.click('#lang');
-    assert.equal(await page.locator('h1').innerText(), 'SHIZUOKA');
-    assert.match(await page.locator('.when').innerText(), /April 2026[\s\S]*Japan, first attempt/);
+    assert.equal(await place(page), 'Shizuoka');
+    assert.match(await page.locator('.head').innerText(), /Japan, first attempt[\s\S]*April 2026/);
+    // scrolling alone moves the camera and the clock
+    await page.evaluate(() => (document.querySelector('#panel').scrollTop = 1e6));
+    await arrive(page, 'Hiroshima');
+    await page.waitForFunction(() => document.querySelector('#time').textContent === '08:15');
+  },
+
+  async 'The camera goes where the trip is'(page) {
+    const away = () =>
+      page.evaluate(async () => {
+        const { cam, scene } = await import('/src/globe.js');
+        return Math.abs(cam.lon - scene.at.ll[0]) + Math.abs(cam.lat - scene.at.ll[1]);
+      });
+    for (const i of [1, 2, 0]) {
+      await page.locator('.rail button').nth(i).click();
+      await page.waitForTimeout(2300);
+      assert.ok((await away()) < 0.5, `trip ${i} opens in view`);
+      await page.keyboard.press('End');
+      await page.waitForTimeout(2300);
+      assert.ok((await away()) < 0.5, `trip ${i} ends in view`);
+      await page.click('#home');
+      await page.waitForSelector('body.home');
+    }
   },
 
   async 'Write a moment, draft, recording, undo'(page, shot) {
-    await page.click('#new');
+    await add(page, '#new');
     await page.fill('#f-text', 'Der Bäcker <b>kennt</b> meinen Namen.');
     await page.waitForTimeout(450);
     await page.reload();
-    await page.click('#new');
+    await add(page, '#new');
     assert.match(await page.inputValue('#f-text'), /Bäcker/, 'the draft survives a reload');
     await page.click('#f-rec');
     await page.waitForTimeout(1200);
@@ -111,8 +145,8 @@ const tests = {
     await page.fill('#f-trip', 'Zuhause');
     await page.click('#f-save');
     await page.waitForSelector('body.trip');
-    assert.equal(await page.locator('h1').innerText(), 'KARLSRUHE');
-    assert.match(await page.locator('.say').first().innerText(), /<b>kennt<\/b>/);
+    assert.equal(await place(page), 'Karlsruhe');
+    assert.match(await page.locator('.card.on .say').innerText(), /<b>kennt<\/b>/);
     await page.click('.wave');
     await page.waitForTimeout(300);
     assert.match(await page.evaluate(() => document.querySelector('.wave .on').style.clipPath), /inset/);
@@ -125,11 +159,11 @@ const tests = {
         ),
     );
     assert.equal(saved[0].o, 2, 'daylight saving in Karlsruhe');
-    await page.click('[data-a=del]');
+    await action(page, 'del');
     await page.waitForSelector('body.home');
     await page.click('#toast button');
     await page.waitForSelector('body.trip');
-    await page.click('[data-a=del]');
+    await action(page, 'del');
     await page.waitForTimeout(7600);
     await page.reload();
     await page.waitForTimeout(500);
@@ -142,40 +176,42 @@ const tests = {
       await chooser.setFiles(files);
     };
     const photos = [0, 1, 2, 3, 4].map((i) => fixture(i + '.jpg'));
+    await page.click('#plus');
     await choose('#bulk', photos);
     await page.waitForSelector('body.trip');
     assert.match(await page.locator('#toast').innerText(), /2 Momente angelegt.*1 Foto ohne Ort/);
-    assert.match(await page.locator('.when').innerText(), /Paris und Sydney/);
+    assert.match(await page.locator('h1').innerText(), /Paris und Sydney/);
     await page.click('#home');
+    await page.click('#plus');
     await choose('#bulk', photos);
     await page.waitForFunction(() => /schon vorhanden/.test(document.querySelector('#toast').innerText));
     await page.click('#home');
-    await page.click('#wa');
+    await add(page, '#wa');
     await shot('chat');
     await choose('#c-file', fixture('WhatsApp Chat mit Anna.zip'));
     await page.click('.who button:has-text("Ben")');
     await page.waitForSelector('.pick2');
     await shot('auswahl');
     const list = await page.locator('#panel').innerText();
-    assert.match(list, /PARIS, 1. MAI[\s\S]*AUCKLAND, 9. MAI[\s\S]*Standort geteilt/);
+    assert.match(list, /Paris, 1. Mai[\s\S]*Auckland, 9. Mai[\s\S]*Standort geteilt/);
     assert.doesNotMatch(list, /Seid ihr da|Büro/);
     await page.click('#c-ok');
     await page.waitForSelector('body.trip');
-    assert.equal(await page.locator('#ticks span').count(), 3, 'the shared location in Auckland is added');
+    assert.equal(await page.locator('.card').count(), 3, 'the shared location in Auckland is added');
     assert.match(await page.locator('.sent').first().innerText(), /Eiffelturm[\s\S]*an Anna/);
     assert.equal(await page.locator('.wave').count(), 1);
-    await page.click('[data-a=name]');
+    await action(page, 'name');
     await page.fill('#n-name', 'Einmal um die Welt');
     await page.click('.rename .go');
-    await page.waitForFunction(() => /Einmal um die Welt/.test(document.querySelector('.when')?.innerText));
+    await page.waitForFunction(() => /Einmal um die Welt/.test(document.querySelector('h1')?.innerText));
     await page.reload();
-    await page.locator('.trips button').first().click();
+    await page.locator('.rail button').first().click();
     await page.waitForFunction(() => document.querySelector('.shots img')?.naturalWidth > 0);
-    assert.match(await page.locator('.when').innerText(), /Einmal um die Welt/);
+    assert.match(await page.locator('h1').innerText(), /Einmal um die Welt/);
   },
 
   async 'Private stays private'(page) {
-    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('#bulk')]);
+    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), add(page, '#bulk')]);
     await chooser.setFiles([0, 1, 2, 3].map((i) => fixture(i + '.jpg')));
     await page.waitForSelector('body.trip');
     const paths = () =>
@@ -185,20 +221,20 @@ const tests = {
           .sort(),
       );
     assert.deepEqual(await paths(), ['data/users/u_1/lists/moments', 'data/users/u_1/lists/moments']);
-    await page.click('[data-a=see]');
-    await page.waitForFunction(() => /verbergen/.test(document.querySelector('[data-a=see]').innerText));
+    await action(page, 'see');
+    await page.waitForFunction(() => /verbergen/.test(document.querySelector('.card.on [data-a=see]')?.textContent));
     assert.deepEqual(await paths(), ['data/users/u_1/lists/moments', 'moments']);
     await page.click('#home');
     await page.click('#asguest');
-    await page.locator('.trips button').first().click();
-    assert.equal(await page.locator('#ticks span').count(), 1, 'guests only see the shared moment');
+    await page.locator('.rail button').first().click();
+    assert.equal(await page.locator('.card').count(), 1, 'guests only see the shared moment');
     assert.equal(await page.locator('[data-a=edit]').count(), 0);
     await page.click('#asguest');
-    await page.click('[data-a=see]');
-    await page.waitForFunction(() => /teilen/.test(document.querySelector('[data-a=see]').innerText));
+    await action(page, 'see');
+    await page.waitForFunction(() => /teilen/.test(document.querySelector('.card.on [data-a=see]')?.textContent));
     assert.deepEqual(await paths(), ['data/users/u_1/lists/moments', 'data/users/u_1/lists/moments']);
     await page.click('#asguest');
-    assert.equal(await page.locator('h1').innerText(), 'NOCH NICHTS GETEILT');
+    assert.equal(await page.locator('h1').innerText(), 'Noch nichts geteilt');
   },
 
   async 'Many trips, many moments'(page, shot) {
@@ -239,11 +275,12 @@ const tests = {
     await shot('viele');
     const top = await page.evaluate(() => document.querySelector('h1').getBoundingClientRect().top);
     assert.ok(top >= 40, 'the heading stays visible');
-    await page.locator('.trips button').last().click();
-    await page.waitForTimeout(1900);
+    await page.evaluate(() => (document.querySelector('.rail').scrollLeft = 1e6));
+    await page.locator('.rail button').last().click();
+    await page.waitForTimeout(2200);
     await shot('dicht');
-    const wide = await page.evaluate(
-      () => document.querySelector('h1').scrollWidth <= document.querySelector('#panel').clientWidth,
+    const wide = await page.evaluate(() =>
+      [...document.querySelectorAll('.card h2')].every((h) => h.scrollWidth <= h.clientWidth + 1),
     );
     assert.ok(wide, 'long place names fit the column');
   },

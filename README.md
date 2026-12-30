@@ -23,10 +23,10 @@ Almost everyone wants to remember their trips. Almost nobody keeps a diary on th
 
 - **Read photos.** Place and time come from the files. They become moments, moments become trips.
 - **Read a chat.** Spur suggests what sounds like an experience and skips "ok", links and rent. You tick what stays. Voice notes and shared locations come along.
-- **Ride along.** Scrub the band at the bottom and fly the route. Globe and page take on the real daylight of that moment.
-- **Map or satellite.** A flat poster map, or a cloud-reduced image of the Earth built from Sentinel-2 data.
+- **Ride along.** Scroll or pull the sun, and fly the route. Globe and page take on the real daylight of that moment.
+- **Map or satellite.** A colourful map, or a cloud-reduced image of the Earth built from Sentinel-2 data.
 - **Private by default.** Every moment is shared one by one, or never.
-- **Postcards.** Any moment becomes a poster image to send.
+- **Postcards.** Any moment becomes an image to send.
 
 ## Product decisions
 
@@ -44,10 +44,14 @@ Almost everyone wants to remember their trips. Almost nobody keeps a diary on th
 
 ## Design
 
-- Content decides the layout. With a photo, the picture leads. Without one, the text becomes the picture.
-- Place names always fill the column, like on travel posters. Entries read like a logbook.
+- One scroll moves everything. Cards glide past, and the camera, the clock and the light follow along.
+- All colours come from the calculated height of the sun, so every card has the light of its own hour.
+- The slider at the bottom is that sun. It sets and turns into a moon as the trip goes on.
 - Writing is a sentence ("I was in … on … on the trip …"), not a form.
-- All colours follow the calculated height of the sun. A unit test checks that text stays readable (WCAG AA) at every one of them.
+- A photo you tap flies to its place in the next view instead of jumping.
+- Checked with axe for WCAG AA. Motion is off for people who ask their system for less of it.
+
+The first version looked like a printed travel poster. It is still in the history of `main`.
 
 ## Run it
 
@@ -74,6 +78,7 @@ npm run e2e
 | `src/globe.js`, `src/earth.js` | Camera and drawing, satellite globe in WebGL2 |
 | `src/light.js`, `src/geo.js` | Sun, colours, distances, time zones |
 | `src/chat.js`, `src/match.js`, `src/cluster.js` | WhatsApp parser, matching, photos to trips |
+| `src/motion.js` | Photos that fly between views |
 | `src/home.js`, `src/trip.js`, `src/write.js`, `src/chatimport.js`, `src/postcard.js` | The views |
 
 ## Known limits
@@ -88,6 +93,6 @@ npm run e2e
 - Satellite image: contains modified Copernicus Sentinel data 2019 (Sentinel-2 L2A 120m Mosaic, AWS Open Data), combined from several dates to reduce clouds. Polar regions: NASA Blue Marble. Sea floor and borders: Natural Earth.
 - City lights at night: NASA image, sharpened with points calculated from GeoNames population figures. Not a measurement.
 - Example photos: Flickr, CC BY 2.0, authors named under each photo and in `src/sample.js`. The example trips are made up.
-- Places: GeoNames (CC BY 4.0). Fonts: Sofia Sans (OFL). Libraries: d3-geo, topojson-client, exifr.
+- Places: GeoNames (CC BY 4.0). Fonts: Funnel Display and Funnel Sans (OFL). Libraries: d3-geo, topojson-client, exifr.
 
 Built with Claude Code. Code licensed under [MIT](LICENSE); data, photos and fonts keep their own licences.

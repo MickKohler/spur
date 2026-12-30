@@ -1,88 +1,127 @@
-// Looking at a trip: time band, camera ride and the page for each moment.
-import { $, $$, esc, focusTitle, lightbox, panel, small, still, toast } from './dom.js';
+// Looking at a trip: cards scroll past, and the camera flies along with them.
+import { $, $$, esc, focusTitle, lightbox, panel, sheet, small, still, toast } from './dom.js';
 import { S, canWrite, point, trips, tripStats, utc } from './state.js';
-import {
-  cam,
-  flying,
-  flyTo,
-  layout,
-  onTick,
-  positionAt,
-  redraw,
-  scene,
-  setPrints,
-  setTap,
-  stopFlight,
-  zoomFor,
-} from './globe.js';
-import { altitude, css, inkOn, palette, sunAt } from './light.js';
+import { HOUR } from './geo.js';
+import { curveThrough, damp, following, layout, onTick, positionAt, redraw, scene, setFollow, setTap, zoomFor } from './globe.js';
+import { altitude, atmosphere, cardColors, css, sunAt } from './light.js';
 import { CREDIT } from './sample.js';
 import { photoSrc, removeSoon, save, tripNameTaken } from './storage.js';
 import { clock, hush, playVoice, waveform } from './audio.js';
+import { morphTo } from './motion.js';
 import { date, locale, t } from './i18n.js';
 import { go } from './router.js';
 import { showPostcard } from './postcard.js';
 
 const ICON = {
-  play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2l17 10L5 22z"/></svg>',
-  pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2h6v20H4zM14 2h6v20h-6z"/></svg>',
+  play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.6v12.8c0 .9 1 1.4 1.7.9l9-6.4a1.1 1.1 0 0 0 0-1.8l-9-6.4c-.7-.5-1.7 0-1.7.9z"/></svg>',
+  pause:
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1.6"/><rect x="13.5" y="5" width="4" height="14" rx="1.6"/></svg>',
+  back: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  more: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="18.5" cy="12" r="2"/></svg>',
 };
+const feed = $('panel');
 const track = $('track');
 let trip = null;
+let cards = [];
+let anchors = []; // the scroll position at which each card is in focus
 let position = 0;
 let shown = -1;
-let glide = null;
+let ride = null; // a scroll we animate ourselves
 let playing = false;
 let rest = 0;
+let renaming = false;
 
 export const current = () => (trip ? { name: trip.name, index: shown } : null);
 
-/* ---------- Movement ---------- */
-const setPosition = (p, keepCamera) => {
-  position = Math.max(0, Math.min(trip.ms.length - 1, p));
-  scene.at = positionAt(trip, position, utc);
+/* ---------- Scrolling and flying ---------- */
+const focusLine = () => feed.clientHeight * (small() ? 0.36 : 0.44);
+const measure = () => {
+  anchors = cards.map((c) => c.offsetTop + Math.min(c.offsetHeight / 2, focusLine()) - focusLine());
+};
+/** Where on the trip the scroll position is, for example 2.4. */
+const positionOf = (y) => {
+  const next = anchors.findIndex((a) => a >= y);
+  if (next === 0) return 0;
+  if (next < 0) return anchors.length - 1;
+  return next - 1 + (y - anchors[next - 1]) / (anchors[next] - anchors[next - 1]);
+};
+const scrollFor = (p) => {
+  const i = Math.max(0, Math.min(anchors.length - 1, Math.floor(p)));
+  const a = Math.max(0, anchors[i]);
+  return a + ((anchors[i + 1] ?? a) - a) * (p - i);
+};
+const place = (p) => {
+  position = p;
+  scene.at = positionAt(trip, p, utc);
   scene.clock = scene.at.time;
-  if (!keepCamera && !flying()) Object.assign(cam, { lon: scene.at.ll[0], lat: scene.at.ll[1], k: scene.at.k });
-  $('knob').style.left = (trip.ms.length > 1 ? (position / (trip.ms.length - 1)) * 100 : 0) + '%';
-  const i = Math.round(position);
+  const { time, offset, ll } = scene.at;
+  $('time').textContent = new Date(time + offset * HOUR).toISOString().slice(11, 16);
+  const height = altitude(ll, sunAt(time));
+  const f = trip.ms.length > 1 ? p / (trip.ms.length - 1) : 0;
+  track.style.setProperty('--at', f);
+  track.style.setProperty('--day', Math.max(0, Math.min(1, (height + 6) / 10)).toFixed(3));
+  const i = Math.round(p);
   if (i !== shown) {
     scene.index = shown = i;
-    showMoment();
+    cards.forEach((c, k) => c.classList.toggle('on', k === i));
+    track.ariaValueNow = i + 1;
+    track.setAttribute('aria-valuetext', `${trip.ms[i].place}, ${date(trip.ms[i].t, { day: 'numeric', month: 'long' })}`);
+    if (playing === false) hush();
   }
   redraw();
 };
-const slideTo = (i) => {
+const scrollTo = (i, ms = 1100) => {
   i = Math.max(0, Math.min(trip.ms.length - 1, i));
   clearTimeout(rest);
-  stopFlight();
   if (still) {
-    setPosition(i);
+    feed.scrollTop = scrollFor(i);
     if (playing) rest = setTimeout(next, readingTime(trip.ms[i]));
     return;
   }
-  glide = { from: position, to: i, start: performance.now(), ms: 900 + 700 * Math.min(3, Math.abs(i - position)) };
+  ride = { from: feed.scrollTop, to: scrollFor(i), index: i, begin: performance.now(), ms };
 };
-onTick((now) => {
-  if (!glide || !trip) return;
-  const f = Math.min(1, (now - glide.start) / glide.ms);
-  const { from, to } = glide;
-  if (f >= 1) glide = null;
-  setPosition(from + (to - from) * f);
-  if (f >= 1 && playing) rest = setTimeout(next, readingTime(trip.ms[to]));
+const easeInOut = (f) => (f < 0.5 ? 4 * f ** 3 : 1 - (-2 * f + 2) ** 3 / 2);
+onTick((now, seconds) => {
+  if (S.view !== 'trip' || !trip) return;
+  if (ride) {
+    const f = Math.min(1, (now - ride.begin) / ride.ms);
+    feed.scrollTop = ride.from + (ride.to - ride.from) * easeInOut(f);
+    if (f >= 1) {
+      const { index } = ride;
+      ride = null;
+      if (playing) rest = setTimeout(next, readingTime(trip.ms[index]));
+    }
+  }
+  const goal = positionOf(feed.scrollTop);
+  if (Math.abs(goal - position) < 0.0008) return position !== goal && place(goal);
+  place(still ? goal : damp(position, goal, 9, seconds));
 });
+const camera = () => ({ lon: scene.at.ll[0], lat: scene.at.ll[1], k: scene.at.k });
+// Scrolling takes the camera back after someone has turned the globe by hand.
+feed.addEventListener('scroll', () => S.view === 'trip' && !following() && scene.at && setFollow(camera, 700), { passive: true });
+for (const type of ['wheel', 'touchstart', 'pointerdown'])
+  feed.addEventListener(
+    type,
+    () => {
+      if (S.view !== 'trip') return;
+      ride = null;
+      if (playing) stopPlaying();
+    },
+    { passive: true },
+  );
 
 const readingTime = (m) => {
   const letters = m.text.length + (m.msg?.text.length || 0) + (m.chat || []).reduce((n, c) => n + c.text.length, 0);
-  return 2200 + Math.min(6500, letters * 28);
+  return 1500 + Math.min(6500, letters * 28);
 };
 const next = () => {
   if (!playing) return;
   if (shown >= trip.ms.length - 1) return stopPlaying();
-  slideTo(shown + 1);
+  scrollTo(shown + 1, 2200);
 };
 export const stopPlaying = () => {
   playing = false;
-  glide = null;
+  ride = null;
   clearTimeout(rest);
   $('play').innerHTML = ICON.play;
   $('play').setAttribute('aria-label', t('play'));
@@ -92,107 +131,66 @@ $('play').onclick = () => {
   playing = true;
   $('play').innerHTML = ICON.pause;
   $('play').setAttribute('aria-label', t('pause'));
-  if (position >= trip.ms.length - 1) {
-    setPosition(0);
-    rest = setTimeout(next, 1800);
-  } else slideTo(Math.floor(position + 0.01) + 1);
+  scrollTo(position >= trip.ms.length - 1.05 ? 0 : Math.floor(position + 0.05) + 1, 2200);
 };
 
-/* ---------- Time band ---------- */
-const drawBand = () => {
-  const { ms } = trip;
-  const n = ms.length;
-  const skyAt = (p) => {
+/* ---------- The sun as a slider ---------- */
+const drawDial = () => {
+  const n = trip.ms.length;
+  const steps = Math.min(160, (n - 1) * 14);
+  const at = (p) => {
     const a = positionAt(trip, p, utc);
-    return palette(altitude(a.ll, sunAt(a.time))).sky;
+    const air = atmosphere(altitude(a.ll, sunAt(a.time)));
+    return css(air.middle);
   };
-  const steps = Math.min(320, (n - 1) * 16);
   const stops = Array.from(
     { length: steps + 1 },
-    (_, i) => `${css(skyAt((i / (steps || 1)) * (n - 1)))} ${((i / (steps || 1)) * 100).toFixed(2)}%`,
+    (_, i) => `${at((i / (steps || 1)) * (n - 1))} ${((i / (steps || 1)) * 100).toFixed(1)}%`,
   );
-  track.style.background = n > 1 ? `linear-gradient(90deg,${stops})` : css(skyAt(0));
-  track.classList.toggle('dense', track.offsetWidth / Math.max(1, n - 1) < 112);
-  $('ticks').innerHTML = ms
-    .map((m, i) => {
-      const day = date(m.t, { day: 'numeric', month: 'short' });
-      return `<span style="left:${n > 1 ? (i / (n - 1)) * 100 : 0}%;color:${inkOn(skyAt(i))}">${esc(m.place)}<small>${esc(day)}</small></span>`;
-    })
-    .join('');
-  $('play').hidden = $('knob').hidden = n < 2;
+  track.style.setProperty('--days', n > 1 ? `linear-gradient(90deg,${stops})` : at(0));
+  $('dial').hidden = n < 2;
   track.ariaValueMax = n;
 };
-const pointerPosition = (e) => {
+let dragging = false;
+const slide = (e) => {
   const r = track.getBoundingClientRect();
-  return ((e.clientX - r.left) / r.width) * (trip.ms.length - 1);
+  const f = Math.max(0, Math.min(1, (e.clientX - r.left - 17) / (r.width - 34)));
+  feed.scrollTop = scrollFor(f * (trip.ms.length - 1));
 };
-let scrub = null; // 'jump' after a click, 'drag' while dragging
 track.onpointerdown = (e) => {
   stopPlaying();
-  stopFlight();
   track.setPointerCapture(e.pointerId);
-  const p = pointerPosition(e);
-  if (Math.abs(p - position) > 0.35) {
-    scrub = 'jump';
-    slideTo(Math.round(p));
-  } else scrub = 'drag';
+  dragging = true;
+  slide(e);
 };
-track.onpointermove = (e) => {
-  if (!scrub || (scrub === 'jump' && Math.abs(e.movementX) < 2)) return;
-  glide = null;
-  scrub = 'drag';
-  setPosition(pointerPosition(e));
-};
+track.onpointermove = (e) => dragging && slide(e);
 track.onpointerup = track.onpointercancel = () => {
-  if (scrub === 'drag') slideTo(Math.round(position));
-  scrub = null;
+  if (dragging) scrollTo(Math.round(positionOf(feed.scrollTop)), 500);
+  dragging = false;
 };
 addEventListener('keydown', (e) => {
-  if (S.view !== 'trip' || $('zoom').open || /INPUT|TEXTAREA/.test(e.target.tagName)) return;
-  const jump = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-  if (jump) {
+  if (S.view !== 'trip' || document.querySelector('dialog[open]') || /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+  const by = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 1, ArrowUp: -1, PageDown: 1, PageUp: -1 }[e.key];
+  if (by) {
     e.preventDefault();
     stopPlaying();
-    slideTo(Math.round(position) + jump);
-  }
-  if (e.key === 'Home' || e.key === 'End') slideTo(e.key === 'Home' ? 0 : trip.ms.length - 1);
-  if (e.key === 'Escape') go.home();
+    scrollTo((ride ? ride.index : Math.round(positionOf(feed.scrollTop))) + by, 900);
+  } else if (e.key === 'Home' || e.key === 'End') {
+    e.preventDefault();
+    scrollTo(e.key === 'Home' ? 0 : trip.ms.length - 1);
+  } else if (e.key === 'Escape') go.home();
 });
 
-/* ---------- Page ---------- */
-/** A place name always fills the column, like on a poster. */
-export const fitName = () => {
-  const h = $('panel').querySelector('.name');
-  if (!h) return;
-  const room = $('panel').clientWidth - (small() ? 28 : 52);
-  h.classList.remove('long');
-  h.style.fontSize = '100px';
-  const size = Math.min(small() ? 200 : 250, innerHeight * 0.3, (room / h.scrollWidth) * 100);
-  if (size >= 58) return void (h.style.fontSize = Math.floor(size) + 'px');
-  // Too long for one line: wrap, but never wider than the longest word allows.
-  const g = document.createElement('canvas').getContext('2d');
-  g.font = '900 100px "Spur Big"';
-  const longest = Math.max(
-    ...h.textContent
-      .toUpperCase()
-      .split(/[\s-]+/)
-      .map((w) => g.measureText(w + '-').width),
-  );
-  h.classList.add('long');
-  h.style.fontSize = Math.floor(Math.max(26, Math.min(66, (room / longest) * 98))) + 'px';
-};
-
+/* ---------- Cards ---------- */
 const minutes = (hm) => +hm.slice(0, 2) * 60 + +hm.slice(3);
-// A logbook: the time on the left, what happened on the right.
-const logRows = (m) => {
+const entries = (m) => {
   const hm = m.t.slice(11, 16);
-  const sent = (text, to) => `<div class="sent"><p class="say">${esc(text)}</p><span class="to">${esc(t('to', to))}</span></div>`;
+  const sent = (text, to, w) => `<div class="sent"><p>${esc(text)}</p><small>${esc(t('to', to))}, ${esc(w)}</small></div>`;
   const rows = [];
-  if (m.text) rows.push([hm, `<time>${hm}</time><div><p class="say">${esc(m.text)}</p></div>`]);
-  if (m.msg) rows.push([hm, `<time>${hm}</time>${sent(m.msg.text, m.msg.to)}`]);
-  for (const c of m.chat || []) rows.push([c.w, `<time>${esc(c.w)}</time>${sent(c.text, c.to)}`]);
-  if (m.voice)
-    rows.push([hm, `<time>${clock(m.voice.dur)}</time><div>${waveform(m.voice)}<span class="to">${t('listen')}</span></div>`]);
+  if (m.text) rows.push([hm, `<p class="say">${esc(m.text)}</p>`]);
+  if (m.msg) rows.push([hm, sent(m.msg.text, m.msg.to, hm)]);
+  for (const c of m.chat || []) rows.push([c.w, sent(c.text, c.to, c.w)]);
+  if (m.voice) rows.push([hm, `<div class="voice">${waveform(m.voice)}<small>${clock(m.voice.dur)}</small></div>`]);
   const order = ([w]) => (minutes(w) - minutes(hm) + 2160) % 1440;
   return rows.sort((a, b) => order(a) - order(b)).map((r) => r[1]);
 };
@@ -200,99 +198,108 @@ const credits = (m) => {
   const people = new Map(m.photos.map((p) => CREDIT[p]).filter(Boolean));
   if (!people.size) return '';
   const names = [...people].map(([name, url]) => `<a href="${esc(url)}">${esc(name)}</a>`).join(', ');
-  return `${t('photo')}: ${names} (<a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>)`;
+  return `<p class="credit">${t('photo')}: ${names}, <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a></p>`;
+};
+const menu = (m) => {
+  const items = [['card', 'postcard']];
+  if (canWrite() && !m.demo) {
+    if (!S.solo) items.push(['see', m.shared ? 'unshare' : 'share']);
+    items.push(['edit', 'edit'], ['name', 'rename'], ['del', 'remove']);
+  }
+  return `<details class="more"><summary aria-label="${t('more')}">${ICON.more}</summary><div>${items.map(([a, key]) => `<button data-a="${a}">${t(key)}</button>`).join('')}</div></details>`;
+};
+const cardFor = (m, i) => {
+  const n = m.photos.length;
+  const c = cardColors(altitude(point(m), sunAt(utc(m))));
+  const photos = m.photos
+    .map(
+      (p, k) =>
+        `<button data-z="${k}" aria-label="${t('photoZoom', k + 1)}"><img ${i > 2 ? 'loading="lazy"' : ''} src="${esc(photoSrc(p))}" alt="${esc(t('photoOf', m.place))}"></button>`,
+    )
+    .join('');
+  return `<article class="card ${n ? '' : 'words'}" data-m="${i}" style="--from:${c.from};--to:${c.to};--card-ink:${c.ink};--accent:${c.accent}">
+    ${n ? `<div class="shots">${photos}</div>${n > 1 ? `<i class="count">1 / ${n}</i>` : ''}` : ''}
+    <div class="body"><div class="title"><h2>${esc(m.place)}</h2>${menu(m)}</div>
+      <p class="when">${esc(date(m.t, { weekday: 'long', day: 'numeric', month: 'long' }))}, ${esc(t('clock', m.t.slice(11, 16)))}</p>
+      ${entries(m).join('')}${credits(m)}</div></article>`;
 };
 const statsLine = () => {
   const { km, days } = tripStats(trip);
-  return [trip.name, t('days', days), km > 20 && t('km', km.toLocaleString(locale()))].filter(Boolean).join(', ');
+  return [
+    date(trip.ms[0].t, { month: 'long', year: 'numeric' }),
+    t('days', days),
+    km > 20 && t('km', km.toLocaleString(locale())),
+  ]
+    .filter(Boolean)
+    .join(', ');
 };
-
-// On the right-hand side the label sits left of its line, or it would run off the screen.
-const mark = (e, i) => {
-  e.classList.toggle('on', i === shown);
-  e.classList.toggle('late', i === shown && i / Math.max(1, trip.ms.length - 1) > 0.7);
+const render = () => {
+  panel(`<header class="head"><button class="round back" aria-label="${t('allTrips')}">${ICON.back}</button><div><h1>${esc(trip.name)}</h1><p>${esc(statsLine())}</p></div></header>
+    ${trip.ms.map(cardFor).join('')}<div class="tail"></div>`);
+  cards = $$('.card');
+  feed.querySelector('.back').onclick = () => go.home();
+  cards.forEach((card, i) => {
+    const m = trip.ms[i];
+    const voice = card.querySelector('.wave');
+    if (voice) voice.onclick = () => playVoice(m, voice);
+    card
+      .querySelectorAll('[data-z]')
+      .forEach((b) => (b.onclick = () => (i === shown ? lightbox(photoSrc(m.photos[b.dataset.z])) : scrollTo(i))));
+    card.querySelectorAll('[data-a]').forEach((b) => {
+      b.onclick = () => {
+        card.querySelector('details').open = false;
+        actions[b.dataset.a](m, i);
+      };
+    });
+    const shots = card.querySelector('.shots');
+    const count = card.querySelector('.count');
+    if (count)
+      shots.onscroll = () => (count.textContent = `${Math.round(shots.scrollLeft / shots.clientWidth) + 1} / ${m.photos.length}`);
+  });
 };
-const showMoment = () => {
-  hush();
-  const m = trip.ms[shown];
-  const n = m.photos.length;
-  track.ariaValueNow = shown + 1;
-  track.setAttribute('aria-valuetext', m.place);
-  $$('#ticks span').forEach((e, i) => mark(e, i));
-  const photos = m.photos
-    .map(
-      (p, i) =>
-        `<button data-z="${i}" aria-label="${t('photoZoom', i + 1)}"><img src="${esc(photoSrc(p))}" alt="${esc(t('photoOf', m.place))}"></button>`,
-    )
-    .join('');
-  const credit = credits(m);
-  const tools = [`<button class="t" data-a="card">${t('postcard')}</button>`];
-  if (canWrite() && !m.demo) {
-    if (!S.solo) tools.push(`<button class="t" data-a="see">${t(m.shared ? 'unshare' : 'share')}</button>`);
-    for (const [a, label] of Object.entries({ edit: 'edit', name: 'rename', del: 'remove' }))
-      tools.push(`<button class="t" data-a="${a}">${t(label)}</button>`);
-  }
-  const el = panel(`<div class="top"><button class="t back">${t('allTrips')}</button></div>
-    <article class="in">
-      ${n ? `<div class="shots ${n > 1 ? 'many' : ''}">${photos}</div>` : ''}
-      ${n > 1 || credit ? `<p class="credit"><span>${credit}</span>${n > 1 ? `<span>${t('photosSwipe', n)}</span>` : ''}</p>` : ''}
-      <h1 class="name">${esc(m.place)}</h1>
-      <p class="when">${esc(date(m.t, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}<span>${esc(statsLine())}</span></p>
-      <div class="log ${n ? '' : 'lead'}">${logRows(m).join('')}</div>
-      <div class="tools">${tools.join('')}</div>
-    </article>`);
-  fitName();
-  el.querySelector('.back').onclick = () => go.home();
-  if (m.voice) el.querySelector('.wave').onclick = (e) => playVoice(m, e.currentTarget);
-  $$('[data-z]').forEach((b) => (b.onclick = () => lightbox(photoSrc(m.photos[b.dataset.z]))));
-  $$('[data-a]').forEach((b) => (b.onclick = () => actions[b.dataset.a](m, b)));
-  // Load the next photo early, so that nothing flashes on the way.
-  const upcoming = trip.ms[shown + 1]?.photos[0];
-  if (upcoming) new Image().src = photoSrc(upcoming);
-};
+addEventListener('pointerdown', (e) => $$('details.more[open]').forEach((d) => d.contains(e.target) || (d.open = false)));
 
 const actions = {
   card: (m) => showPostcard(trip, m),
   edit: (m) => go.write({ moment: m }),
-  see: async (m) => {
+  see: async (m, i) => {
     const saved = await save({ ...m, shared: !m.shared }, m);
     if (!saved) return;
     toast(t(saved.shared ? 'nowShared' : 'nowPrivate'));
-    openTrip(trip.name, shown);
+    openTrip(trip.name, i);
   },
-  del: (m) => {
+  del: (m, i) => {
     const { name } = trip;
-    const index = shown;
-    removeSoon([m], t('removed'), () => openTrip(name, index));
-    openTrip(name, Math.max(0, index - 1));
+    removeSoon([m], t('removed'), () => openTrip(name, i));
+    openTrip(name, Math.max(0, i - 1));
   },
-  name: (m, button) => {
-    const box = button.parentNode;
+  name: (m, index) => {
     const { name, ms } = trip;
-    const index = shown;
-    box.innerHTML = `<form class="rename"><label class="line">${t('tripIsCalled')} <input id="n-name" maxlength="80"></label>
-      <div class="acts"><button class="go">${t('renameGo')}</button><button type="button" class="t" id="n-del">${t('removeTrip')}</button></div></form>`;
+    const box =
+      sheet(`<form class="rename"><h2>${t('rename')}</h2><input id="n-name" maxlength="80" aria-label="${t('tripName')}">
+      <button class="go">${t('renameGo')}</button><button type="button" class="t" id="n-del">${t('removeTrip')}</button></form>`);
     const input = $('n-name');
     input.value = name;
     input.select();
     $('n-del').onclick = () => {
+      box.close();
       removeSoon(ms, t('removedTrip'), () => openTrip(name, index));
       go.home();
     };
-    box.firstChild.onsubmit = async (e) => {
+    box.querySelector('form').onsubmit = async (e) => {
       e.preventDefault();
       const to = input.value.trim();
-      if (!to || to === name) return openTrip(name, index);
+      if (!to || to === name) return box.close();
       if (tripNameTaken(to)) return toast(t('nameTaken'));
-      box.textContent = t('saving');
+      box.querySelector('.go').textContent = t('saving');
       renaming = true;
       for (const x of ms) if (!(await save({ ...x, trip: to }, x))) break;
       renaming = false;
+      box.close();
       openTrip(to, index);
     };
   },
 };
-let renaming = false;
 
 /** Opens a trip at moment `index`. If it no longer exists, goes home. */
 export const openTrip = (name, index = 0) => {
@@ -300,39 +307,48 @@ export const openTrip = (name, index = 0) => {
   if (!found) return go.home();
   const same = S.view === 'trip' && trip?.name === name;
   stopPlaying();
+  hush();
   trip = scene.trip = found;
+  trip.curve = curveThrough(trip.ms);
   shown = -1;
   S.view = 'trip';
   document.body.className = 'trip';
-  $('strip').hidden = false;
-  setPrints([]);
+  $('plus').hidden = !canWrite();
   scene.pin = null;
+  render();
   layout();
   trip.k = zoomFor(trip.ms);
-  drawBand();
-  setPosition(Math.min(index, trip.ms.length - 1), true);
-  flyTo({ lon: scene.at.ll[0], lat: scene.at.ll[1], k: scene.at.k }, same ? 700 : 1700);
-  if (!same) focusTitle();
+  measure();
+  drawDial();
+  index = Math.min(index, trip.ms.length - 1);
+  feed.scrollTop = index ? scrollFor(index) : 0;
+  place(index);
+  setFollow(camera, same ? 700 : 1700);
+  morphTo(cards[index].querySelector('img'), 30);
   setTap((ll, hit) => {
     const i = hit(trip.ms);
-    if (i >= 0) slideTo(i);
+    if (i >= 0) scrollTo(i);
   });
+  if (!same) focusTitle();
 };
 export const resizeTrip = () => {
   if (S.view !== 'trip' || !trip) return;
+  const at = position;
   trip.k = zoomFor(trip.ms);
-  drawBand();
-  $$('#ticks span').forEach((e, i) => mark(e, i));
-  setPosition(position);
-  fitName();
+  measure();
+  drawDial();
+  feed.scrollTop = scrollFor(at);
+  place(at);
 };
+// The same moment can arrive with its fields in another order.
+const signature = (ms) => JSON.stringify(ms.map((m) => Object.entries(m).sort(([a], [b]) => (a < b ? -1 : 1))));
 /** The data changed (another tab or device): update the view without getting in the way. */
 export const refreshTrip = () => {
   if (!trip || trip.ms[0].demo || renaming) return;
   const id = trip.ms[shown]?.id;
   const now = trips().find((x) => x.name === trip.name);
   if (!now) return go.home();
-  if (JSON.stringify(now.ms) === JSON.stringify(trip.ms)) return;
+  if (signature(now.ms) === signature(trip.ms)) return;
   openTrip(
     trip.name,
     Math.max(

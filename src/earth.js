@@ -1,13 +1,13 @@
 // Satellite view: a sphere in WebGL2. A 4096 px base image, with sharp tiles on top where you look (24 x 12, four per file).
 export const Earth = (cv) => {
-  const gl = cv.getContext('webgl2', { antialias: false, alpha: false, preserveDrawingBuffer: true });
+  const gl = cv.getContext('webgl2', { antialias: false, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true });
   if (!gl) return null;
   const FS = `#version 300 es
-precision highp float;precision highp sampler2D;out vec4 o;uniform vec2 c;uniform float R;uniform vec4 rot;uniform vec3 sun,sky;uniform float dim,det;uniform sampler2D base,night,tile;uniform int ids[16];
+precision highp float;precision highp sampler2D;out vec4 o;uniform vec2 c;uniform float R;uniform vec4 rot;uniform vec3 sun;uniform float dim,det;uniform sampler2D base,night,tile;uniform int ids[16];
 const float PI=3.14159265;
 void main(){vec2 p=(gl_FragCoord.xy-c)/R;float r2=dot(p,p),r=sqrt(r2),aa=1.2/R;
- vec3 halo=mix(vec3(.62,.82,1.),sky,.25);float h=exp(-max(r-1.,0.)*26.)*.75;vec3 bg=mix(sky,halo,h);
- if(r>1.+aa){o=vec4(bg,1);return;}
+ float h=exp(-max(r-1.,0.)*15.)*.6;vec4 bg=vec4(vec3(.66,.85,1.)*h,h);
+ if(r>1.+aa){o=bg;return;}
  vec3 v=vec3(p,sqrt(max(0.,1.-r2)));
  // rot = sin/cos latitude, sin/cos longitude
  float y=v.y*rot.y+v.z*rot.x,z=-v.y*rot.x+v.z*rot.y,x=v.x;vec3 w=vec3(z*rot.w-x*rot.z,z*rot.z+x*rot.w,y);
@@ -19,7 +19,7 @@ void main(){vec2 p=(gl_FragCoord.xy-c)/R;float r2=dot(p,p),r=sqrt(r2),aa=1.2/R;
  vec3 lit=day*mix(vec3(1),vec3(1.16,.86,.68),g*.8);float L=dot(day,vec3(.3,.59,.11));
  vec3 dark=mix(vec3(L),day,.35)*vec3(.24,.32,.56)*dim;float l=textureGrad(night,uv,dx,dy).r;dark+=vec3(1.,.76,.42)*l*.95;
  vec3 col=mix(lit,dark,n)*mix(.55,1.,pow(v.z,.32));float rim=pow(1.-v.z,3.4);col=mix(col,vec3(.55,.78,1.)*mix(1.,.45,n),rim*.55);
- o=vec4(mix(col,bg,smoothstep(1.-aa,1.+aa,r)),1);}`;
+ o=mix(vec4(col,1.),bg,smoothstep(1.-aa,1.+aa,r));}`;
   const sh = (t, s) => {
     const x = gl.createShader(t);
     gl.shaderSource(x, s);
@@ -39,7 +39,7 @@ void main(){vec2 p=(gl_FragCoord.xy-c)/R;float r2=dot(p,p),r=sqrt(r2),aa=1.2/R;
   gl.linkProgram(pr);
   gl.useProgram(pr);
   const u = (n) => gl.getUniformLocation(pr, n),
-    U = Object.fromEntries('c R rot sun sky dim det base night tile ids'.split(' ').map((n) => [n, u(n)]));
+    U = Object.fromEntries('c R rot sun dim det base night tile ids'.split(' ').map((n) => [n, u(n)]));
   const tex = (n, f) => {
     const t = gl.createTexture();
     gl.activeTexture(gl.TEXTURE0 + n);
@@ -116,7 +116,7 @@ void main(){vec2 p=(gl_FragCoord.xy-c)/R;float r2=dot(p,p),r=sqrt(r2),aa=1.2/R;
     }
     busy.delete(k);
   };
-  E.draw = ({ w, h, dpr, cx, cy, R, lon, lat, sun, sky, dim, moving }) => {
+  E.draw = ({ w, h, dpr, cx, cy, R, lon, lat, sun, dim, moving }) => {
     if ((cv.width !== w * dpr) | 0 || (cv.height !== h * dpr) | 0) {
       cv.width = w * dpr;
       cv.height = h * dpr;
@@ -148,7 +148,6 @@ void main(){vec2 p=(gl_FragCoord.xy-c)/R;float r2=dot(p,p),r=sqrt(r2),aa=1.2/R;
     const a = sun[0] * D,
       b = sun[1] * D;
     gl.uniform3f(U.sun, Math.cos(b) * Math.cos(a), Math.cos(b) * Math.sin(a), Math.sin(b));
-    gl.uniform3f(U.sky, ...sky.map((v) => v / 255));
     gl.uniform1f(U.dim, dim);
     gl.uniform1f(U.det, det);
     gl.uniform1iv(U.ids, ids);

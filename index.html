@@ -6,7 +6,7 @@
     <title>Spur Reisetagebuch</title>
     <meta
       name="claude:search"
-      content="Travel journal on an interactive globe, in German and English. Trips appear as red threads; scrubbing a timeline flies along the route while globe and page take on the daylight of that moment. Flat poster map or satellite imagery, huge condensed place names, full-bleed photos. People add photos, voice notes, diary entries and messages, import a WhatsApp export, make postcards, and keep each moment private or share it. Also: travel map, trip diary, Reisetagebuch, Weltkugel."
+      content="Travel journal on an interactive, softly lit globe, in German and English. Photo cards scroll past while the camera flies along the route, and globe and page take on the daylight of that moment. Colourful gradient map or satellite imagery. People add photos, voice notes, diary entries and messages, import a WhatsApp export, make postcards, and keep each moment private or share it. Also: travel map, trip diary, Reisetagebuch, Weltkugel."
     />
     <meta name="description" content="A travel journal on a globe that builds itself from your photos and chats." />
     <meta property="og:type" content="website" />
@@ -15,35 +15,42 @@
     <meta property="og:url" content="https://mickkohler.github.io/spur/" />
     <meta property="og:image" content="https://mickkohler.github.io/spur/docs/share.jpg" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" content="#74c8f2" />
+    <meta name="theme-color" content="#2e9cff" />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="apple-touch-icon" href="icon-180.png" />
     <link rel="icon" href="icon.svg" type="image/svg+xml" />
-    <link rel="preload" href="fonts/big-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="fonts/display-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="app.css" />
   </head>
   <body class="home">
-    <main id="panel"><p data-t="loading">Der Globus lädt …</p></main>
+    <div class="air" aria-hidden="true"><i></i><i></i></div>
     <section class="stage" data-l="globe"><canvas id="globe" tabindex="0" role="application" data-l="globe"></canvas></section>
-    <div id="prints"></div>
-    <header>
+    <header class="bar">
       <button id="home" data-l="homeLink">Spur</button>
       <nav data-l="viewLabel">
-        <button id="v-map" data-t="map">Karte</button><button id="v-sat" data-t="satellite">Satellit</button>
+        <span class="switch"
+          ><button id="v-map" data-t="map">Karte</button><button id="v-sat" data-t="satellite">Satellit</button><i></i
+        ></span>
         <button id="lang" data-t="language">English</button>
-        <button id="asguest" aria-pressed="false" data-t="asGuest" hidden>Ansicht für andere</button><claude-share></claude-share>
+        <button id="asguest" aria-pressed="false" data-t="asGuest" hidden>Ansicht für andere</button>
+        <claude-share></claude-share>
+        <button id="plus" data-l="addTitle">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+        </button>
       </nav>
     </header>
-    <p id="src" data-t="satCredit" hidden></p>
-    <footer id="strip" hidden>
+    <main id="panel"><p data-t="loading">Der Globus lädt …</p></main>
+    <footer id="dial" hidden>
       <button id="play"></button>
       <div id="track" role="slider" tabindex="0" data-l="band" aria-valuemin="1">
-        <div id="ticks"></div>
-        <b id="knob"></b>
+        <b><i class="sun"></i><i class="moon"></i></b>
       </div>
+      <output id="time"></output>
     </footer>
+    <p id="src" data-t="satCredit" hidden></p>
     <div id="drop" hidden><p data-t="dropHere"></p></div>
-    <div id="toast" role="status"><span></span><button class="t" hidden></button></div>
+    <div id="toast" role="status" popover="manual"><span></span><button class="t" hidden></button></div>
+    <dialog id="add"></dialog>
     <dialog id="zoom"></dialog>
     <input id="files" type="file" accept="image/*" multiple hidden />
     <input id="chatfile" type="file" accept=".zip,.txt,application/zip,text/plain" hidden />
