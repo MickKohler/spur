@@ -27,8 +27,8 @@ let W = 0;
 let H = 0;
 let dpr = 1;
 // Where the globe sits and how large it is. It glides to `goal` when the view changes.
-const stage = { x: 0, y: 0, r: 0 };
-const goal = { x: 0, y: 0, r: 300 };
+export const stage = { x: 0, y: 0, r: 0 };
+export const goal = { x: 0, y: 0, r: 300 };
 let dirty = true;
 let step = 0.016; // seconds since the last frame
 let slow = false; // weak device: draw fewer pixels and stop turning on its own
@@ -39,14 +39,30 @@ let held = false;
 const spin = { lon: 0, lat: 0 }; // momentum after a drag
 
 export const redraw = () => (dirty = true);
+const WORDS = ['h1', '.sub', '.note', '.quote']; // what can be read at home
 /** At home on a phone: the room between the last words and the trips. The buttons may float on the globe. */
 const roomBelowWords = () => {
   const find = (selector) => $('panel').querySelector('.hello ' + selector);
   const end = (e) => (e ? e.offsetTop + e.offsetHeight : 0);
-  const top = Math.max(...['h1', '.sub', '.note', '.quote'].map((x) => end(find(x)))) + 10;
+  const top = Math.max(...WORDS.map((x) => end(find(x)))) + 10;
   const bottom = end(find('.ways')) || $('panel').querySelector('.shelf')?.offsetTop || H * 0.8;
   if (top < 20 || bottom - top < 120) return null;
   return { y: (top + bottom) / 2, r: Math.min(W * 0.44, H * 0.21, (bottom - top) / 2) };
+};
+/** On a large screen the globe moves aside until it touches none of the words. */
+const besideWords = ({ x, y, r }) => {
+  const range = document.createRange();
+  for (const e of $('panel').querySelectorAll(WORDS.map((w) => '.hello ' + w).join())) {
+    range.selectNodeContents(e);
+    // Measured from the element, because it may still be gliding in.
+    const box = e.getBoundingClientRect();
+    for (const line of range.getClientRects()) {
+      const [top, bottom] = [line.top, line.bottom].map((v) => v - box.top + e.offsetTop);
+      const away = Math.max(0, top - y, y - bottom); // from the height of the globe's middle
+      if (away < r) x = Math.max(x, line.right - box.left + e.offsetLeft + 26 + Math.sqrt(r * r - away * away));
+    }
+  }
+  return x;
 };
 export const layout = () => {
   dpr = slow ? 1 : Math.min(2, devicePixelRatio || 1);
@@ -71,6 +87,7 @@ export const layout = () => {
     goal.x = home ? W * 0.745 : column + (W - column) / 2;
     goal.y = H * { home: 0.52, trip: 0.47, read: 0.5, write: 0.5, about: 0.5 }[S.view];
     goal.r = home ? Math.min(W * 0.37, H * 0.55) : Math.min((W - column) * 0.44, H * 0.4);
+    if (home) goal.x = Math.min(W * 0.84, besideWords(goal));
   }
   if (!stage.r || still) Object.assign(stage, goal);
   dirty = true;
