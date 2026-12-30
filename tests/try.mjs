@@ -60,11 +60,25 @@ const one = async (v, [width, height], round) => {
   } catch (e) {
     out.push('ERR ' + e.message.split('\n')[0]);
   }
+  // What is in the small picture itself?
+  out.push(
+    'inside ' +
+      (await p
+        .evaluate(() => {
+          const b = [...BUBBLES].find(([k]) => /tokyo18/.test(k))?.[1];
+          if (!b) return 'none';
+          const c = Object.assign(document.createElement('canvas'), { width: 160, height: 160 });
+          const g = c.getContext('2d', { willReadFrequently: true });
+          g.drawImage(b.picture, 0, 0, 160, 160);
+          return [...g.getImageData(80, 80, 1, 1).data].join('/');
+        })
+        .catch((e) => e.message)),
+  );
   console.log('TRY', v, width, round, out.join(' | '));
   await c.close();
 };
 const jobs = [];
-for (let round = 0; round < 3; round++) for (const v of 'abcde') for (const size of [[1440, 860], [390, 800]]) jobs.push([v, size, round]);
+for (let round = 0; round < 5; round++) for (const v of 'abcde') for (const size of [[1440, 860], [390, 800]]) jobs.push([v, size, round]);
 await Promise.all([0, 1, 2].map(async () => { for (let j; (j = jobs.shift()); ) await one(...j); }));
 await b.close();
 s.close();

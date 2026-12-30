@@ -103,6 +103,7 @@ const glowAt = (g, x, y, r, rgb, a) => {
 const bubbles = new Map();
 const waiting = new Set();
 const V = new URLSearchParams(location.search).get('v') || 'a';
+globalThis.BUBBLES = bubbles;
 const bubbleFor = (src) => {
   if (!bubbles.has(src)) {
     bubbles.set(src, null);
