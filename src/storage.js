@@ -114,7 +114,7 @@ const saveRemote = async (m, old) => {
 
 /** Saves a moment and returns it, or null if that failed. */
 export const save = async (moment, old = null) => {
-  const m = { ...moment, id: old?.id || moment.id || newId('m') };
+  const m = { ...clean(moment), id: old?.id || moment.id || newId('m') };
   if (S.live) {
     try {
       await saveRemote(m, old);
