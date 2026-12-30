@@ -2,16 +2,24 @@
 <html lang="de">
   <head>
     <meta charset="utf-8" />
+    <!-- The browser itself keeps the promise: this page cannot talk to any other server. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; media-src 'self' blob:; connect-src 'self' blob: data:; worker-src 'self'; manifest-src 'self'; form-action 'self'; base-uri 'none'"
+    />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <title>Spur Reisetagebuch</title>
     <meta
       name="claude:search"
-      content="Travel journal on an interactive, softly lit globe, in German and English. Photo cards scroll past while the camera flies along the route, and globe and page take on the daylight of that moment. Colourful gradient map or satellite imagery. People add photos, voice notes, diary entries and messages, import a WhatsApp export, make postcards, and keep each moment private or share it. Also: travel map, trip diary, Reisetagebuch, Weltkugel."
+      content="Finds the travel diary in your WhatsApp chat and puts it on an interactive, softly lit globe, in German and English. Photo cards scroll past while the camera flies along the route, and globe and page take on the daylight of that moment. Colourful gradient map or satellite imagery. People add photos, voice notes, diary entries and messages, import a WhatsApp export, make postcards, and keep each moment private or share it. Also: travel map, trip diary, Reisetagebuch, Weltkugel."
     />
-    <meta name="description" content="A travel journal on a globe that builds itself from your photos and chats." />
+    <meta
+      name="description"
+      content="You already wrote your travel diary. Spur finds it in your chats and puts it on a globe. Nothing leaves your browser."
+    />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Spur: a travel journal on a globe" />
-    <meta property="og:description" content="It builds itself from your photos and chats, in the real light of each moment." />
+    <meta property="og:title" content="You already wrote your travel diary" />
+    <meta property="og:description" content="Spur finds it in your chats and puts it on a globe. Nothing leaves your browser." />
     <meta property="og:url" content="https://mickkohler.github.io/spur/" />
     <meta property="og:image" content="https://mickkohler.github.io/spur/docs/share.jpg" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -61,7 +69,7 @@
     <dialog id="zoom"></dialog>
     <dialog id="send"></dialog>
     <input id="files" type="file" accept="image/*" multiple hidden />
-    <input id="chatfile" type="file" accept=".zip,.txt,application/zip,text/plain" hidden />
+    <input id="chatfile" type="file" accept=".zip,.txt,.json,application/zip,text/plain,application/json" hidden />
     <input id="backupfile" type="file" accept=".json,application/json" hidden />
     <script src="lib/d3-array.min.js"></script>
     <script src="lib/d3-geo.min.js"></script>

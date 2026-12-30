@@ -1,10 +1,10 @@
 name: CI
 on:
   push:
-    branches: [main]
+    branches: [main, v3]
   pull_request:
 jobs:
-  test:
+  check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -12,7 +12,29 @@ jobs:
         with:
           node-version: 22
       - run: npm install
-      - run: npx prettier --check src tests app.css index.html
+      - run: npx prettier --check src tests tools app.css index.html sw.js
       - run: npm test
-      - run: npx playwright install --with-deps chromium
-      - run: npm run e2e
+  # Chrome, Firefox and the engine of Safari, on a large screen and on a phone
+  click-through:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: mkdir -p shots && npm run e2e -- shots
+        env:
+          BROWSER: ${{ matrix.browser }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pictures-${{ matrix.browser }}
+          path: shots
+          retention-days: 14

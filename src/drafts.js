@@ -45,6 +45,7 @@ export const fromChat = (result, files) => {
       into: m.into,
       options: m.options,
       clue: m.into ? null : m.clue,
+      spot: m.spot,
       photos: m.photos
         .map((p) => file(p.file))
         .filter(Boolean)

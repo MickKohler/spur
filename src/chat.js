@@ -1,4 +1,4 @@
-// Reads a WhatsApp export. Everything happens in the browser, the chat is never uploaded.
+// Reads chat exports: WhatsApp, Telegram, Instagram, Messenger. Everything happens in the browser, the chat is never uploaded.
 
 /** Opens a ZIP without loading all of it: exports with media often have several hundred MB. */
 export const unzip = async (file) => {
@@ -97,6 +97,62 @@ export const parse = (txt, toUtc = (y, m, d, h, i) => new Date(y, m - 1, d, h, i
   return out;
 };
 
+/** Instagram and Messenger write every byte of UTF-8 as a letter of its own. */
+const repair = (s) => {
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(s, (c) => c.charCodeAt()));
+  } catch {
+    return s;
+  }
+};
+const fileOf = (path) => path?.split('/').pop() || null;
+/** The JSON exports of Telegram, Instagram and Messenger, in the same form as parse() returns. */
+export const parseJson = (source) => {
+  const data = JSON.parse(source);
+  return Object.assign(fromJson(data), { title: data.name || repair(data.title || '') });
+};
+const fromJson = (data) => {
+  const plain = { file: null, photo: false, at: null };
+  // Telegram: { name, messages: [{ date_unixtime, from, text, photo, file, media_type, location_information }] }
+  if (Array.isArray(data.messages) && data.messages.some((m) => m.date_unixtime))
+    return data.messages
+      .filter((m) => m.type === 'message' && m.from)
+      .map((m) => {
+        const spot = m.location_information;
+        const voice = m.media_type === 'voice_message';
+        return {
+          ...plain,
+          u: m.date_unixtime * 1000,
+          who: m.from,
+          text: [m.text ?? '']
+            .flat()
+            .map((x) => x.text ?? x)
+            .join('')
+            .trim(),
+          file: fileOf(m.photo || (voice ? m.file : null)),
+          photo: !!m.photo,
+          at: spot ? [spot.latitude, spot.longitude] : null,
+        };
+      });
+  // Instagram, Messenger: { participants, messages: [{ sender_name, timestamp_ms, content, photos: [{ uri }], audio_files }] }
+  if (Array.isArray(data.messages) && data.messages.some((m) => m.timestamp_ms))
+    return data.messages
+      .filter((m) => m.sender_name)
+      .map((m) => ({
+        ...plain,
+        u: m.timestamp_ms,
+        who: repair(m.sender_name),
+        // "Liked a message", "Ben sent an attachment." and the like were not written by anybody
+        text: /^(?:Liked a message|Reacted .* to your message|.* sent an attachment\.)/.test(m.content || '')
+          ? ''
+          : repair(m.content || ''),
+        file: fileOf(m.photos?.[0]?.uri || m.audio_files?.[0]?.uri),
+        photo: !!m.photos?.length,
+      }))
+      .sort((a, b) => a.u - b.u);
+  return [];
+};
+
 /** Everyone in the chat, the most talkative first. */
 export const people = (messages) => {
   const count = new Map();
@@ -105,12 +161,11 @@ export const people = (messages) => {
 };
 /** "WhatsApp Chat mit Anna.zip" -> "Anna" */
 export const chatName = (file) => /(?:mit|with|-) (.+?)(?: ?\(\d+\))?\.(?:txt|zip)$/i.exec(file || '')?.[1] ?? null;
-/** Works out which of them is you, or returns null: by a message only you could delete, by the file name, or by last time. */
-export const whoAmI = (messages, file, before = null) => {
+/** Works out which of them is you, or returns null: by a message only you could delete, by the name of the chat, or by last time. */
+export const whoAmI = (messages, title, before = null) => {
   const own = messages.find((m) => m.own);
   if (own) return own.who;
   const names = people(messages);
-  const other = chatName(file);
-  if (names.length === 2 && names.includes(other)) return names.find((n) => n !== other);
+  if (names.length === 2 && names.includes(title)) return names.find((n) => n !== title);
   return names.includes(before) ? before : null;
 };

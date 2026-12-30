@@ -25,6 +25,7 @@ export const S = {
   guest: false,
   live: false, // connected to the claude.ai database
   solo: !globalThis.claude?.use, // self-hosted, everything stays in the browser
+  loading: true, // your own moments have not arrived yet
   mine: [],
   shared: [],
   local: [],
@@ -42,7 +43,8 @@ const usable = (m) => Number.isFinite(m.lat) && Number.isFinite(m.lon) && Number
 export const ownMoments = () => [...S.mine, ...S.shared, ...S.local].filter(usable);
 const samples = {};
 export const demoMoments = () => (samples[lang] ??= sampleMoments(lang));
-export const demoOn = () => S.showDemo ?? (S.mine.length + S.shared.length + S.local.length === 0 && (S.owner || !S.live));
+export const demoOn = () =>
+  !S.loading && (S.showDemo ?? (S.mine.length + S.shared.length + S.local.length === 0 && (S.owner || !S.live)));
 const everything = () =>
   [...(S.guest ? S.shared : [...S.mine, ...S.shared]), ...S.local, ...(demoOn() ? demoMoments() : [])].filter(
     (m) => usable(m) && (!S.guest || m.shared),

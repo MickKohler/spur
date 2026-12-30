@@ -4,7 +4,7 @@ import { S, demoMoments, flag, ownMoments, point, setFlag, utc } from './state.j
 import { HOUR } from './geo.js';
 import { curveThrough, layout, onScreen, positionAt, redraw, scene, setFollow, setTap, zoomFor } from './globe.js';
 import { altitude, cardColors, skyAbove, sunAt } from './light.js';
-import { chatName, parse, people, unzip, whoAmI } from './chat.js';
+import { chatName, parse, parseJson, people, unzip, whoAmI } from './chat.js';
 import { SAMPLE, sampleClock } from './samplechat.js';
 import { allCities, nearestIn, timeAt } from './places.js';
 import { indexPlaces } from './mentions.js';
@@ -16,6 +16,7 @@ import { dissolve } from './fx.js';
 import { runRiver, skip } from './river.js';
 import { hush } from './audio.js';
 import { forgetful, saveBackup } from './files.js';
+import { step } from './steps.js';
 import { date, lang, locale, t } from './i18n.js';
 import { go } from './router.js';
 
@@ -51,26 +52,30 @@ export const leaveRead = () => {
 
 /* ---------- 1. Which chat? ---------- */
 const APPLE = /iPhone|iPad|Mac/i.test(globalThis.navigator?.userAgent || '');
-export const showRead = ({ sample = false, files = null, android = !APPLE } = {}) => {
+const PHONES = ['iPhone', 'Android', 'other'];
+export const showRead = ({ sample = false, files = null, from = APPLE ? 0 : 1 } = {}) => {
   leaveRead();
   if (sample) return readSample();
   if (files) return readFiles(files);
-  const steps = t(android ? 'howAndroid' : 'howIphone');
+  const steps = t(['howIphone', 'howAndroid', 'howOther'][from]);
   enter(`<div class="ask"><h1>${t('askTitle')}</h1><p class="sub">${t('askWhy')}</p>
-    <div class="phones" role="group" aria-label="${t('askPhone')}"><button aria-pressed="${!android}" data-p="0">iPhone</button><button aria-pressed="${android}" data-p="1">Android</button></div>
+    <div class="phones" role="group" aria-label="${t('askPhone')}">${PHONES.map((name, i) => `<button aria-pressed="${i === from}" data-p="${i}">${i === 2 ? t('otherChats') : name}</button>`).join('')}</div>
     <ol class="how">${steps.map((x) => `<li>${x}</li>`).join('')}</ol>
     <div class="ways"><button class="go" id="r-chat">${t('chatOpen')}</button><button class="soft" id="r-photos">${t('photosOpen')}</button></div>
     <p class="note">${t('noChat')} <button class="t" id="r-sample">${t('sampleOpen')}</button></p>
-    <p class="note">${t('greyExport')}</p></div>`);
+    ${from === 2 ? '' : `<p class="note">${t('greyExport')}</p>`}<p class="note" id="r-plane" hidden>${t('airplane')}</p></div>`);
+  // Once everything is stored for offline use, the promise can be put to the test.
+  if (navigator.serviceWorker?.controller) $('r-plane').hidden = false;
   wholeGlobe();
   allCities();
-  $$('[data-p]').forEach((b) => (b.onclick = () => showRead({ android: b.dataset.p === '1' })));
+  $$('[data-p]').forEach((b) => (b.onclick = () => showRead({ from: +b.dataset.p })));
   $('r-chat').onclick = () => pickFiles('chatfile', (list) => readFiles(list));
   $('r-photos').onclick = () => pickFiles('files', (list) => readFiles(list));
   $('r-sample').onclick = () => readSample();
 };
 
 const readSample = () => {
+  step('example');
   const x = SAMPLE[lang];
   const messages = parse(x.text, sampleClock);
   const files = messages.filter((m) => m.file).map((m) => ({ name: m.file, src: 'demo/' + m.file, bytes: null }));
@@ -80,7 +85,7 @@ const readSample = () => {
 
 /** Everything somebody drops or shares at once: one or more chats, photos, or both. */
 export const readFiles = async (list) => {
-  const chats = list.filter((f) => /\.(zip|txt)$/i.test(f.name) || /zip|text\/plain/.test(f.type));
+  const chats = list.filter((f) => /\.(zip|txt|json)$/i.test(f.name) || /zip|text\/plain|json/.test(f.type));
   const images = list.filter((f) => isImage(f));
   if (!chats.length) {
     if (images.length) return readPhotos(images);
@@ -94,7 +99,8 @@ export const readFiles = async (list) => {
     for (const chat of chats.slice(0, 1)) {
       if (/\.zip$/i.test(chat.name) || /zip/.test(chat.type)) {
         files = await unzip(chat);
-        const entry = files.find((f) => /_chat\.txt$/i.test(f.name)) || files.find((f) => /\.txt$/i.test(f.name));
+        const named = (pattern) => files.find((f) => pattern.test(f.name));
+        const entry = named(/_chat\.txt$/i) || named(/\.txt$/i) || named(/^(?:result|message_1)\.json$/i);
         text = new TextDecoder().decode(await entry.bytes());
       } else {
         text = await chat.text();
@@ -108,7 +114,10 @@ export const readFiles = async (list) => {
     toast(t('chatBad'));
     return showRead();
   }
-  const messages = parse(text);
+  let messages = [];
+  try {
+    messages = /^\s*\{/.test(text) ? parseJson(text) : parse(text);
+  } catch {}
   if (!messages.length) {
     toast(t('chatNone'));
     return showRead();
@@ -118,13 +127,14 @@ export const readFiles = async (list) => {
   try {
     before = localStorage.getItem(ME);
   } catch {}
-  const me = whoAmI(messages, chats[0].name, before);
+  const title = chatName(chats[0].name) || messages.title;
+  const me = whoAmI(messages, title, before);
   const ready = (name) => {
     try {
       localStorage.setItem(ME, name);
     } catch {}
     const all = people(messages);
-    const to = all.length === 2 ? all.find((p) => p !== name) : chatName(chats[0].name) || t('theGroup');
+    const to = all.length === 2 ? all.find((p) => p !== name) : title || t('theGroup');
     readMessages({ messages, files, me: name, to });
   };
   if (me) return ready(me);
@@ -158,6 +168,7 @@ const readMessages = async ({ messages, files, me, to, sample = false }) => {
   }
   index ??= indexPlaces(cities);
   mine.cities = cities;
+  if (!sample) step('read');
   look();
   await loadPictures(mine);
   if (mine !== job) return;
@@ -255,7 +266,12 @@ const momentCard = (m, id) => {
   const on = m.options.filter((x) => x.on);
   const others = m.options.length;
   const quote = on.map((x) => `<blockquote>${esc(x.text)}</blockquote>`).join('');
-  const clue = m.clue && !on.some((x) => x.text.includes(m.clue)) ? `<p class="clue">${t('clue', esc(m.clue))}</p>` : '';
+  const clue =
+    m.clue && !on.some((x) => x.text.includes(m.clue))
+      ? `<p class="clue">${t('clue', esc(m.clue))}</p>`
+      : m.spot
+        ? `<p class="clue">${t('sharedSpot')}</p>`
+        : '';
   return `<article class="card found ${m.off ? 'off' : ''}" data-m="${id}" style="--from:${c.from};--to:${c.to};--card-ink:${c.ink};--accent:${c.accent}">
     <div class="body"><div class="title"><h3><button class="place" data-place="${id}" aria-label="${t('changePlace', esc(m.place))}">${esc(m.place)}</button></h3><button class="out" data-off="${id}">${t(m.off ? 'takeBack' : 'leaveOut')}</button></div>
     <p class="when">${esc(date(m.t, { weekday: 'long', day: 'numeric', month: 'long' }))}, ${esc(t('clock', m.t.slice(11, 16)))}</p>${clue}
@@ -522,6 +538,7 @@ const keep = async () => {
     document.body.classList.remove('landing');
     return showFound();
   }
+  step('keep');
   const kept = trips.filter((x) => x.on && x.moments.some((m) => !m.off));
   leaveRead();
   if (kept.length > 1) go.home();

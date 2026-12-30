@@ -7,6 +7,7 @@ import { qrCode } from './qr.js';
 import { drawBack, drawFront, toJpeg, toPdf } from './postcard.js';
 import { canSave, saveFile } from './files.js';
 import { openTrip } from './trip.js';
+import { step } from './steps.js';
 import { t } from './i18n.js';
 
 const NAME = 'spur-name';
@@ -90,6 +91,7 @@ export const showSend = (trip, start = 0) => {
   const encode = () => {
     const e = encodeTrip(forLink(trip, from.trim()));
     link = address() + e.link;
+    $('s-link').dataset.link = link;
     const grid = qrCode(address() + e.mark, e.code);
     $('s-why').textContent = grid ? t('sendWhy', new Set(ms.map((m) => m.place)).size) : t('sendTooLong');
     return grid;
@@ -141,6 +143,7 @@ export const showSend = (trip, start = 0) => {
   };
   $('s-link').onclick = async () => {
     encode();
+    step('send');
     if (navigator.share && matchMedia('(pointer:coarse)').matches)
       try {
         return await navigator.share({ title: trip.name, url: link });
@@ -157,6 +160,7 @@ export const showSend = (trip, start = 0) => {
   if ($('s-card'))
     $('s-card').onclick = async () => {
       if (sides.length < 2) return;
+      step('send');
       const name = `spur-${trip.name.replace(/[^\p{L}\p{N}]+/gu, '-').toLowerCase()}`;
       try {
         const files = await Promise.all(sides.map(toJpeg));

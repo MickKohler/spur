@@ -11,6 +11,7 @@ import { showAbout } from './about.js';
 import { openLink } from './share.js';
 import { playOpening, skipOpening } from './opening.js';
 import { saveBackup } from './files.js';
+import { arrive as countVisit } from './steps.js';
 import { lang, rememberLang, t } from './i18n.js';
 import { go } from './router.js';
 
@@ -202,6 +203,7 @@ const received = async () => {
 };
 
 const start = async (kept) => {
+  countVisit();
   labels();
   scene.photo = photoSrc;
   startGlobe();
@@ -215,7 +217,7 @@ const start = async (kept) => {
   if (await openLink(location.hash)) return;
   if (await received()) return;
   // Newcomers see the opening first. Everybody else has trips of their own, or has seen it.
-  if (!S.seen && !globalThis.claude?.use) await connected;
+  if (S.solo) await connected;
   const newcomer = !S.seen && !S.local.length && canWrite();
   if (newcomer) document.body.classList.add('opening');
   showHome();

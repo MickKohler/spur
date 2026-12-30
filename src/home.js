@@ -48,13 +48,15 @@ export const showHome = () => {
   scene.shown = Infinity;
   const list = (scene.trips = trips());
   const mine = ownTrips();
-  const fresh = canWrite() && !mine.length;
+  const fresh = canWrite() && !mine.length && !S.loading;
   const hint = fresh ? null : remember(mine.length ? mine : list);
   const intro = S.guest
     ? `<div class="hello"><h1>${t(list.length ? 'home' : 'homeGuestEmpty')}</h1><p class="note">${t('guestNote')}</p></div>`
     : fresh
       ? newcomer()
-      : returning(hint);
+      : S.loading
+        ? '<div></div>'
+        : returning(hint);
   panel(
     `${intro}${list.length ? `<section class="shelf">${demoOn() ? `<p class="tag">${t('demoNote')}</p>` : ''}<ul class="rail" tabindex="0" aria-label="${t('allTrips')}">${list.map(card).join('')}</ul></section>` : ''}`,
   );

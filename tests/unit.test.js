@@ -5,7 +5,7 @@ import { inflateRawSync } from 'node:zlib';
 import jsqr from 'jsqr';
 import { distance, kilometres, offsetFor, wrapLon, zoneOf } from '../src/geo.js';
 import { altitude, atmosphere, contrast, inkOn, mix, skyAbove, sunAt } from '../src/light.js';
-import { chatName, parse, people, whoAmI } from '../src/chat.js';
+import { chatName, parse, parseJson, people, whoAmI } from '../src/chat.js';
 import { SUGGEST, SUGGEST_AWAY, judge } from '../src/story.js';
 import { nearestIn, normalize, readCities } from '../src/places.js';
 import { cityNames, moreplaces } from '../src/names.js';
@@ -142,10 +142,62 @@ test('Spur usually knows which one is you', () => {
   assert.deepEqual(people(both), ['Ben', 'Mia']);
   assert.equal(chatName('WhatsApp Chat - Mia.zip'), 'Mia');
   assert.equal(chatName('WhatsApp Chat mit Mia (2).txt'), 'Mia');
-  assert.equal(whoAmI(both, 'WhatsApp Chat - Mia.zip'), 'Ben');
-  assert.equal(whoAmI(both, 'chat.txt'), null);
-  assert.equal(whoAmI(both, 'chat.txt', 'Mia'), 'Mia', 'the name from last time');
-  assert.equal(whoAmI(chat('Mia: hi', 'Ben: Du hast diese Nachricht gelöscht', 'Al: hi'), 'Gruppe.zip'), 'Ben');
+  assert.equal(whoAmI(both, 'Mia'), 'Ben');
+  assert.equal(whoAmI(both, null), null);
+  assert.equal(whoAmI(both, null, 'Mia'), 'Mia', 'the name from last time');
+  assert.equal(whoAmI(chat('Mia: hi', 'Ben: Du hast diese Nachricht gelöscht', 'Al: hi'), 'Gruppe'), 'Ben');
+});
+
+test('Telegram, Instagram and Messenger exports', () => {
+  // Written after the documented formats, not yet checked with exports of real people.
+  const telegram = parseJson(
+    JSON.stringify({
+      name: 'Mia',
+      type: 'personal_chat',
+      messages: [
+        { type: 'service', date_unixtime: '1780000000', actor: 'Mia', action: 'phone_call' },
+        { type: 'message', date_unixtime: '1780000060', from: 'Ben', text: ['Gelandet in ', { type: 'bold', text: 'Oslo' }] },
+        { type: 'message', date_unixtime: '1780000120', from: 'Ben', text: '', photo: 'photos/photo_1@01.jpg' },
+        {
+          type: 'message',
+          date_unixtime: '1780000180',
+          from: 'Mia',
+          text: '',
+          location_information: { latitude: 59.9, longitude: 10.7 },
+        },
+      ],
+    }),
+  );
+  assert.deepEqual(
+    telegram.map((m) => [m.who, m.text, m.file, m.photo, m.at]),
+    [
+      ['Ben', 'Gelandet in Oslo', null, false, null],
+      ['Ben', '', 'photo_1@01.jpg', true, null],
+      ['Mia', '', null, false, [59.9, 10.7]],
+    ],
+  );
+  assert.deepEqual([telegram[0].u, telegram.title, whoAmI(telegram, telegram.title)], [1780000060000, 'Mia', 'Ben']);
+  const instagram = parseJson(
+    JSON.stringify({
+      participants: [{ name: 'Zo\u00c3\u00ab' }, { name: 'Ben' }],
+      title: 'Zo\u00c3\u00ab',
+      messages: [
+        { sender_name: 'Ben', timestamp_ms: 1780000120000, photos: [{ uri: 'messages/inbox/zoe_1/photos/7.jpg' }] },
+        { sender_name: 'Ben', timestamp_ms: 1780000060000, content: 'Sch\u00c3\u00b6n hier \u00f0\u009f\u0098\u008a' },
+        { sender_name: 'Zo\u00c3\u00ab', timestamp_ms: 1780000000000, content: 'Liked a message' },
+      ],
+    }),
+  );
+  assert.deepEqual(
+    instagram.map((m) => [m.who, m.text, m.file]),
+    [
+      ['Zoë', '', null],
+      ['Ben', 'Schön hier 😊', null],
+      ['Ben', '', '7.jpg'],
+    ],
+  );
+  assert.equal(whoAmI(instagram, instagram.title), 'Ben');
+  assert.deepEqual([...parseJson('{"hello": 1}')], []);
 });
 
 test('Picking: stories before chores', () => {

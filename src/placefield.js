@@ -62,6 +62,6 @@ export const bindPlaceField = (box, { onPick, onType = () => {} }) => {
     if (e.key === 'ArrowUp') (e.preventDefault(), (all[i - 1] || input).focus());
     if (e.key === 'Escape') (e.stopPropagation(), close(), input.focus());
   };
-  input.onblur = () => setTimeout(() => !list.contains(document.activeElement) && close(), 200);
+  input.onblur = () => setTimeout(() => !box.contains(document.activeElement) && close(), 200);
   return input;
 };
