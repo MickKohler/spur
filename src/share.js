@@ -153,7 +153,7 @@ export const showSend = (trip, start = 0) => {
   trip = { ...trip, curve: trip.curve || curveThrough(ms) };
   box.innerHTML = `<div class="stagecard"><button class="flip" aria-label="${t('turnCard')}"><span class="card3d"><span class="side front"></span><span class="side rear"></span></span></button>
       ${ms.length > 1 ? `<div class="pickside"><button class="round" data-by="-1" aria-label="${t('before')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button><output></output><button class="round" data-by="1" aria-label="${t('after')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></button></div>` : ''}</div>
-    <div class="sendbox"><h2>${t('sendTitle')}</h2><p id="s-why"></p>
+    <div class="sendbox"><h2 tabindex="-1" autofocus>${t('sendTitle')}</h2><p id="s-why"></p>
       <input id="s-from" maxlength="40" placeholder="${t('sender')}" aria-label="${t('sender')}" value="${esc(from)}" autocomplete="given-name">
       <div class="ways"><button class="go" id="s-link">${t(navigator.share && matchMedia('(pointer:coarse)').matches ? 'shareLink' : 'copyLink')}</button>${canSave() ? `<button class="soft" id="s-card">${t('saveCard')}</button>${filmType() ? `<button class="soft" id="s-film">${t('makeFilm')}</button>` : ''}` : ''}</div>
       <input id="s-url" readonly hidden aria-label="${t('copyLink')}"><p class="note">${t('sendPhotos')}</p></div><button class="round" id="s-close" aria-label="${t('postcardClose')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6.5 6.5 11 11m0-11-11 11"/></svg></button>`;

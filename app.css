@@ -173,7 +173,8 @@ a {
   outline: 3px solid var(--ink);
   outline-offset: 3px;
 }
-h1:focus {
+/* Headings only get the focus so that screen readers begin there. */
+:is(h1, h2):focus {
   outline: 0;
 }
 h1,
