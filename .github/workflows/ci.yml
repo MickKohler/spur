@@ -1,8 +1,5 @@
 name: CI
-on:
-  push:
-    branches: [main, v3]
-  pull_request:
+on: [push, pull_request]
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -17,21 +14,20 @@ jobs:
   # Chrome, Firefox and the engine of Safari, on a large screen and on a phone
   click-through:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    # The browsers are already in here. The version has to be the one in package.json.
+    container: mcr.microsoft.com/playwright:v1.66.1-noble
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
         browser: [chromium, firefox, webkit]
+    env:
+      BROWSER: ${{ matrix.browser }}
+      HOME: /root
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
       - run: npm install
-      - run: npx playwright install --with-deps ${{ matrix.browser }}
       - run: mkdir -p shots && npm run e2e -- shots
-        env:
-          BROWSER: ${{ matrix.browser }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -41,8 +37,8 @@ jobs:
       - name: Pictures as text
         if: always() && contains(github.event.head_commit.message, '[pictures]')
         run: |
-          sudo apt-get install -y -qq imagemagick >/dev/null 2>&1 || true
+          (apt-get update -qq && apt-get install -y -qq imagemagick) >/dev/null 2>&1 || true
           cd shots
-          for f in desk-error phone-error desk-start desk-fund desk-reise desk-postkarte phone-start phone-reise phone-schreiben phone-korrigiert; do
-            [ -f $f.png ] && convert $f.png -resize 760x760 -quality 52 $f.jpg && echo "PICTURE $f $(base64 -w 0 $f.jpg)"
+          for f in desk-error phone-error desk-start desk-laptop desk-fund desk-reise desk-postkarte phone-start phone-reise phone-schreiben phone-korrigiert; do
+            if [ -f $f.png ]; then convert $f.png -resize 760x760 -quality 52 $f.jpg && echo "PICTURE $f $(base64 -w 0 $f.jpg)"; fi
           done

@@ -1,6 +1,7 @@
 // Paints the globe: map, night, city lights, routes and photos. Every painter owns one canvas,
 // so the page, the postcard and the film all show the same world.
 import { small, still } from './dom.js';
+import { openPhoto } from './photos.js';
 import { RAD, distance } from './geo.js';
 import { altitude, atmosphere, css, mix, sunAt } from './light.js';
 import { point, utc } from './state.js';
@@ -105,29 +106,28 @@ const waiting = new Set();
 const bubbleFor = (src) => {
   if (!bubbles.has(src)) {
     bubbles.set(src, null);
-    const image = new Image();
-    image.onload = () => {
-      const c = document.createElement('canvas');
-      c.width = c.height = 160;
-      const k = Math.max(160 / image.width, 160 / image.height);
-      // Not on the graphics card: Safari's engine can show a canvas that is still being drawn there as an empty spot.
-      c.getContext('2d', { willReadFrequently: true }).drawImage(
-        image,
-        (160 - image.width * k) / 2,
-        (160 - image.height * k) / 2,
-        image.width * k,
-        image.height * k,
-      );
-      bubbles.set(src, { picture: c, since: performance.now() });
-      waiting.forEach((f) => f());
-    };
-    image.src = src;
+    openPhoto(src)
+      .then((image) => {
+        const c = document.createElement('canvas');
+        c.width = c.height = 160;
+        const k = Math.max(160 / image.width, 160 / image.height);
+        const [w, h] = [image.width * k, image.height * k];
+        c.getContext('2d').drawImage(image, (160 - w) / 2, (160 - h) / 2, w, h);
+        image.close?.();
+        bubbles.set(src, { picture: c, since: performance.now() });
+        waiting.forEach((f) => f());
+      })
+      .catch(() => {});
   }
   return bubbles.get(src);
 };
 /** `f` runs whenever a photo has arrived. */
 export const onPhoto = (f) => waiting.add(f);
-export const preloadPhoto = bubbleFor;
+/** Waits for the bubbles of these photos, two seconds at most. */
+export const photosReady = async (sources) => {
+  for (let i = 0; i < 40 && sources.filter((src) => !bubbleFor(src)).length; i++)
+    await new Promise((next) => setTimeout(next, 50));
+};
 
 // A stop without a photo shows the sky it had: its colours, and the sun or the moon.
 const skies = new Map();

@@ -1,7 +1,8 @@
 // A postcard in the size of a photo print (15 x 10 cm at 300 dpi). The stamp on its back is a code that holds the whole trip.
 import { point, tripStats, utc } from './state.js';
 import { altitude, atmosphere, css, mix, sunAt } from './light.js';
-import { Painter, preloadPhoto } from './paint.js';
+import { Painter, photosReady } from './paint.js';
+import { openPhoto } from './photos.js';
 import { centre } from './globe.js';
 import { distance } from './geo.js';
 import { photoSrc } from './storage.js';
@@ -13,13 +14,6 @@ export const H = 1200;
 const NIGHT = '#14204a';
 const WHITE = [255, 255, 255];
 
-const loadImage = (src) =>
-  new Promise((resolve, reject) => {
-    const image = new Image();
-    image.onload = () => resolve(image);
-    image.onerror = reject;
-    image.src = src;
-  });
 /** Wraps text and shortens it to `max` lines. */
 export const wrapText = (measure, text, width, max) => {
   const lines = [];
@@ -82,13 +76,15 @@ export const drawFront = async (trip, index) => {
   const g = canvas.getContext('2d');
   const air = lightOf(m);
   const src = m.photos[0] ?? null;
-  for (const x of trip.ms) if (x.photos[0]) preloadPhoto(photoSrc(x.photos[0]));
-  const photo = src && (await loadImage(photoSrc(src)).catch(() => null));
-  await new Promise((resolve) => setTimeout(resolve, 60));
+  const [photo] = await Promise.all([
+    src && openPhoto(photoSrc(src)).catch(() => null),
+    photosReady(trip.ms.filter((x) => x.photos[0]).map((x) => photoSrc(x.photos[0]))),
+  ]);
   if (photo) {
     const k = Math.max(W / photo.width, H / photo.height);
     g.imageSmoothingQuality = 'high';
     g.drawImage(photo, (W - photo.width * k) / 2, (H - photo.height * k) / 2, photo.width * k, photo.height * k);
+    photo.close?.();
     const shade = g.createLinearGradient(0, H * 0.42, 0, H);
     shade.addColorStop(0, 'rgba(12,14,60,0)');
     shade.addColorStop(1, 'rgba(12,14,60,.82)');

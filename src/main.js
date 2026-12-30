@@ -1,6 +1,6 @@
 // Entry point: connects the views, the header, the way back and the storage.
 import { $, $$, esc, pickFiles, sheet, toast } from './dom.js';
-import { S, canWrite, demoOn, ownMoments, setFlag, trips } from './state.js';
+import { S, canWrite, demoOn, keptMoments, setFlag, trips } from './state.js';
 import { cam, layout, redraw, scene, setSatellite, startGlobe } from './globe.js';
 import { connect, loadBackup, onChange, photoSrc } from './storage.js';
 import { showHome } from './home.js';
@@ -116,7 +116,7 @@ menu.ontoggle = () => {
   ];
   if (canWrite()) list.push(['demo', t(demoOn() ? 'demoHide' : 'demoShow')]);
   if (!S.solo && S.owner) list.push(['guest', t(S.guest ? 'asOwner' : 'asGuest')]);
-  if (S.solo && ownMoments().length) list.push(['backup', t('backup')]);
+  if (S.solo && keptMoments().length) list.push(['backup', t('backup')]);
   if (S.solo) list.push(['restore', t('restore')]);
   const box = menu.querySelector('div');
   box.innerHTML = list.map(([id, text]) => `<button data-item="${id}">${esc(text)}</button>`).join('');
