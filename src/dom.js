@@ -11,8 +11,10 @@ export const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt() + ';');
 
 let timer;
-/** Message at the bottom. `hold` keeps it up, `action` = { label, run } shows a button. */
-export const toast = (text, { hold = false, action = null, ms = 4500 } = {}) => {
+let local = false;
+/** Message at the bottom. `hold` keeps it up, `action` = { label, run } shows a button, `here`: only makes sense in this view. */
+export const toast = (text, { hold = false, action = null, ms = 4500, here = false } = {}) => {
+  local = here;
   const box = $('toast');
   box.querySelector('span').textContent = text;
   const button = box.querySelector('button');
@@ -36,6 +38,9 @@ export const hideToast = () => {
   clearTimeout(timer);
   $('toast').classList.remove('on');
 };
+
+/** Somebody goes on to another view. */
+export const leaveToast = () => local && hideToast();
 
 export const panel = (html) => {
   const p = $('panel');
