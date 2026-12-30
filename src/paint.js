@@ -117,8 +117,12 @@ const bubbleFor = (src) => {
         image.width * k,
         image.height * k,
       );
-      bubbles.set(src, c);
-      waiting.forEach((f) => f());
+      // As a finished bitmap: some browsers show a canvas that is still being drawn as an empty spot.
+      const done = (picture) => {
+        bubbles.set(src, picture);
+        waiting.forEach((f) => f());
+      };
+      createImageBitmap(c).then(done, () => done(c));
     };
     image.src = src;
   }
