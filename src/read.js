@@ -3,7 +3,7 @@ import { $, $$, esc, focusTitle, hideToast, panel, pickFiles, small, still, toas
 import { S, demoMoments, flag, ownMoments, point, setFlag, utc } from './state.js';
 import { HOUR } from './geo.js';
 import { curveThrough, layout, onScreen, positionAt, redraw, scene, setFollow, setTap, zoomFor } from './globe.js';
-import { altitude, cardColors, skyAbove, sunAt } from './light.js';
+import { colourAt, skyAbove } from './light.js';
 import { chatName, parse, parseJson, people, unzip, whoAmI } from './chat.js';
 import { SAMPLE, sampleClock } from './samplechat.js';
 import { allCities, nearestIn, timeAt } from './places.js';
@@ -102,7 +102,7 @@ const offerPhone = () => {
   box.className = 'tophone';
   box.dataset.link = link;
   box.innerHTML = `<p>${t('toPhone')}</p>`;
-  box.append(stampOf(qrCode(link)));
+  box.append(stampOf(qrCode(link), colourAt(1)));
   document.body.append(box);
 };
 const paste = async () => {
@@ -251,7 +251,10 @@ const look = () => {
   });
   job.result = result;
   job.trips = fromChat(result, files);
-  if (sample && job.trips[0]) job.trips[0].name = demoMoments().find((m) => m.id === 'demo-j1').trip;
+  if (sample && job.trips[0]) {
+    const { trip: name, colour } = demoMoments().find((m) => m.id === 'demo-j1');
+    Object.assign(job.trips[0], { name, colour });
+  }
 };
 /** Small previews of all photos. The first ones are waited for, the others appear one after the other. */
 const loadPictures = async (mine, first = 6) => {
@@ -320,7 +323,7 @@ const countAndFlow = async (mine) => {
     k: Math.max(1.6, Math.min(4, zoomFor(moments))),
     seconds,
     lead: 1.5,
-    focus: small() ? 0.62 : 0.5,
+    focus: small() ? 0.78 : 0.5,
     leave: t('skip'),
   });
 };
@@ -333,7 +336,6 @@ const reasons = (x) =>
     .join(', ');
 const upper = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const momentCard = (m, id) => {
-  const c = cardColors(altitude(point(m), sunAt(utc(m))));
   const on = m.options.filter((x) => x.on);
   const others = m.options.length;
   const quote = on.map((x) => `<blockquote>${esc(x.text)}</blockquote>`).join('');
@@ -343,7 +345,7 @@ const momentCard = (m, id) => {
       : m.spot
         ? `<p class="clue">${t('sharedSpot')}</p>`
         : '';
-  return `<article class="card found ${m.off ? 'off' : ''}" data-m="${id}" style="--from:${c.from};--to:${c.to};--card-ink:${c.ink};--accent:${c.accent}">
+  return `<article class="card found ${m.off ? 'off' : ''}" data-m="${id}">
     <div class="body"><div class="title"><h2><button class="place" data-place="${id}" aria-label="${t('changePlace', esc(m.place))}">${esc(m.place)}</button></h2><button class="out" data-off="${id}">${t(m.off ? 'takeBack' : 'leaveOut')}</button></div>
     <p class="when">${esc(date(m.t, { weekday: 'long', day: 'numeric', month: 'long' }))}, ${esc(t('clock', m.t.slice(11, 16)))}</p>${clue}
     <div class="move" hidden></div>
@@ -560,7 +562,7 @@ const watch = () => {
     const [i, j] = id.split(':').map(Number);
     if (shownTrip?.of !== job.trips[i]) {
       const ms = asMoments(job.trips[i]);
-      shownTrip = { of: job.trips[i], ms, curve: curveThrough(ms), k: zoomFor(ms) };
+      shownTrip = { of: job.trips[i], ms, colour: colourAt(ms[0].colour), curve: curveThrough(ms), k: zoomFor(ms) };
     }
     scene.trip = shownTrip;
     scene.index = j;
@@ -592,7 +594,7 @@ const keep = async () => {
     seen.slice(0, 4).map(async (q, i) => {
       await new Promise((resolve) => setTimeout(resolve, still ? 0 : i * 160));
       const m = momentOf(q.closest('.found').dataset.m);
-      return dissolve(q, () => onScreen(point(m)));
+      return dissolve(q, () => onScreen(point(m)), { colour: shownTrip?.colour });
     }),
   );
   document.body.classList.add('landing');

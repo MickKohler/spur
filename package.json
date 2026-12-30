@@ -1,7 +1,7 @@
 {
   "name": "spur",
   "version": "0.4.0",
-  "description": "You already wrote your travel diary. Spur finds it in your chats and puts it on a globe.",
+  "description": "Your travel diary is in your chats. Spur finds the trips and puts them on a globe.",
   "type": "module",
   "private": true,
   "license": "MIT",

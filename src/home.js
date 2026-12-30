@@ -1,11 +1,11 @@
 // Home page. Newcomers learn what Spur does, everybody else is reminded of a place where it is this late right now.
 import { $, $$, esc, focusTitle, panel, small, still } from './dom.js';
-import { S, canWrite, demoOn, ownTrips, point, senderOf, trips, utc } from './state.js';
+import { S, canWrite, demoOn, ownTrips, senderOf, trips } from './state.js';
 import { centre, layout, redraw, scene, setFollow, setTap } from './globe.js';
 import { photoSrc } from './storage.js';
 import { hush } from './audio.js';
 import { morphFrom } from './motion.js';
-import { altitude, atmosphere, css, skyAbove, sunAt } from './light.js';
+import { skyAbove } from './light.js';
 import { remember } from './now.js';
 import { date, t } from './i18n.js';
 import { go } from './router.js';
@@ -13,15 +13,13 @@ import { go } from './router.js';
 const month = (trip) => date(trip.ms[0].t, { month: 'long', year: 'numeric' });
 const cover = (trip) => trip.ms.find((m) => m.photos.length)?.photos[0];
 
-/** Without a photo a trip shows the sky of its first moment. */
-const sky = (m) => {
-  const { top, middle, low } = atmosphere(altitude(point(m), sunAt(utc(m))));
-  return `style="background:linear-gradient(170deg,${css(top)},${css(middle)} 55%,${css(low)})"`;
-};
+const words = (trip) => trip.ms.map((m) => m.msg?.text || m.chat?.[0]?.text || m.text).find(Boolean) || trip.ms[0].place;
+/** A trip on the home page: its first photo, or its first words on its own colour. */
 const card = (trip, i) => {
   const photo = cover(trip);
-  return `<li><button data-i="${i}" ${photo ? '' : sky(trip.ms[0])}>${photo ? `<img src="${esc(photoSrc(photo))}" alt="" draggable="false">` : ''}
-    <span><b>${esc(trip.name)}</b><small>${esc([month(trip), senderOf(trip) && t('fromFriend', senderOf(trip))].filter(Boolean).join(', '))}</small></span></button></li>`;
+  const from = senderOf(trip);
+  return `<li><button data-i="${i}" style="--trip:${trip.colour}">${photo ? `<img src="${esc(photoSrc(photo))}" alt="" draggable="false">` : `<q>${esc(words(trip))}</q>`}
+    <b>${esc(trip.name)}</b><small>${esc([month(trip), from && t('fromFriend', from)].filter(Boolean).join(', '))}</small></button></li>`;
 };
 const newcomer = () => `<div class="hello first"><h1>${t('hero')}</h1><p class="sub">${t('heroWhy')}</p>
   <div class="ways"><button class="go" id="begin">${t('heroGo')}</button><button class="soft" id="example">${t('heroExample')}</button></div>
@@ -68,14 +66,14 @@ export const showHome = () => {
   on('why', () => go.about());
   const open = (i, moment = 0) => {
     const button = $$('[data-i]')[i];
-    if (moment === 0 && button) morphFrom(button.querySelector('img'), 24);
+    if (moment === 0 && button) morphFrom(button.querySelector('img'), 14);
     go.trip(list[i].name, moment);
   };
   on('there', () => go.trip(hint.trip, hint.index));
   $$('[data-i]').forEach((b) => (b.onclick = () => open(+b.dataset.i)));
   setTap((ll, hit) => {
     for (const [i, trip] of list.entries()) {
-      const moment = hit(trip.ms);
+      const moment = hit(trip.ms, 'trip:' + trip.name);
       if (moment >= 0) return open(i, moment);
     }
   });

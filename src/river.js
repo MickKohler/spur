@@ -4,6 +4,7 @@ import { point, utc } from './state.js';
 import { curveThrough, layout, onScreen, onTick, positionAt, redraw, scene, setFollow } from './globe.js';
 import { dissolve, hurry } from './fx.js';
 import { photosReady } from './paint.js';
+import { colourAt } from './light.js';
 import { photoSrc } from './storage.js';
 
 const EVENTS = ['pointerdown', 'keydown', 'wheel'];
@@ -94,12 +95,14 @@ export const runRiver = async ({ rows, moments, k, seconds, lead = 2, rest = 600
       goal = l.index;
       const ms = Math.min(1250, hop * 1000);
       landed.push(
-        dissolve(l.words, () => onScreen(point(moments[l.index])), { ms }).then(() => {
-          if (over) return;
-          scene.shown = Math.max(scene.shown, l.index + 1);
-          scene.index = l.index;
-          redraw();
-        }),
+        dissolve(l.words, () => onScreen(point(moments[l.index])), { ms, colour: colourAt(moments[l.index].colour ?? 0) }).then(
+          () => {
+            if (over) return;
+            scene.shown = Math.max(scene.shown, l.index + 1);
+            scene.index = l.index;
+            redraw();
+          },
+        ),
       );
       if (l === kept.at(-1))
         Promise.all(landed)

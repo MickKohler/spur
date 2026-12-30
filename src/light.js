@@ -45,35 +45,40 @@ export const inkOn = (rgb) => {
 };
 export const isLight = (ink) => ink === CREAM || ink === '#ffffff';
 
-/* ---------- Atmosphere ---------- */
-// height of the sun, top of the sky, middle, horizon, glow, sea, deep sea, tint of the land
-const AIR = [
-  [-14, '#0c1140', '#232a82', '#4a3fa6', '#1f9fb8', '#2b46b8', '#0f1b62', '#6f7ae0'],
-  [-5, '#2b1f73', '#7a4aa8', '#f0728c', '#ffa27a', '#3a58c4', '#1b2878', '#b79ae0'],
-  [1, '#6577e0', '#f792a6', '#ffc890', '#ffe39a', '#4488e0', '#2a4fae', '#ffd8cc'],
-  [12, '#46a3f2', '#a5d9f5', '#ffe0ae', '#ffbd86', '#3399f0', '#1d66cc', '#fff2dd'],
-  [32, '#2e9cff', '#7fd2ff', '#dcf6ff', '#c4f7d9', '#38a9ff', '#176ae6', '#ffffff'],
-].map(([alt, ...colors]) => [alt, ...colors.map(hex)]);
+/* ---------- The colours of the hour ---------- */
+// height of the sun, sky (the ground of the page), sea, shallow water, land, borders, and how much darker a trip's colour gets.
+// Between orange and blue lies mud, and between yellow and blue a pale green. So the light crosses over quickly there.
+const HOURS = [
+  [-14, '#112c45', '#0a1e33', '#123a5a', '#2f5a75', '#1f4157', 0.42],
+  [-8, '#2b5680', '#113558', '#1c4d78', '#6d93a8', '#50768c', 0.3],
+  [-4, '#5b93c4', '#1d5a8f', '#2f73ad', '#c6d5d6', '#9fb4b8', 0.14],
+  [-3, '#f27d5e', '#235f93', '#3a7cb4', '#f7d3b2', '#cf9c7c', 0.12],
+  [0, '#ff9c7a', '#2a6a9c', '#4b8cba', '#ffe0bf', '#dcab86', 0.06],
+  [10, '#ffcf70', '#2c7fbd', '#549fd3', '#fff0cc', '#e0bd84', 0],
+  [16, '#ffe0a3', '#2b84d0', '#56a5e4', '#fff3d6', '#dfc48e', 0],
+  [18.5, '#b4e4f7', '#2b86d8', '#57a7e8', '#fff4d9', '#dfc792', 0],
+  [30, '#9bdcf8', '#2b87dc', '#58a9ea', '#fff4da', '#dfc993', 0],
+].map(([alt, ...rest]) => [alt, ...rest.map((v) => (typeof v === 'string' ? hex(v) : [v]))]);
 
 export const mix = (a, b, f) => a.map((v, i) => v + (b[i] - v) * f);
-/** The colours of the air at a height of the sun: a gradient from top to horizon, a glow, and the light on sea and land. */
-export const atmosphere = (alt) => {
+/** The colours of page and map at a height of the sun. */
+export const lightAt = (alt) => {
   let i = 0;
-  while (i < AIR.length - 2 && alt > AIR[i + 1][0]) i++;
-  const [a, b] = [AIR[i], AIR[i + 1]];
+  while (i < HOURS.length - 2 && alt > HOURS[i + 1][0]) i++;
+  const [a, b] = [HOURS[i], HOURS[i + 1]];
   const f = Math.max(0, Math.min(1, (alt - a[0]) / (b[0] - a[0])));
-  const [top, middle, low, glow, sea, deep, tint] = a.slice(1).map((c, k) => mix(c, b[k + 1], f));
-  return { top, middle, low, glow, sea, deep, tint };
+  const [sky, sea, shallow, land, line, dim] = a.slice(1).map((c, k) => mix(c, b[k + 1], f));
+  return { sky, sea, shallow, land, line, dim };
 };
-/** Ground and text colour for a card, in the light of its moment. */
-export const cardColors = (alt) => {
-  const air = atmosphere(alt);
-  if (alt < -4)
-    return { from: css(mix(air.middle, air.top, 0.35)), to: css(mix(air.low, air.top, 0.55)), ink: '#ffffff', accent: '#ffb0a0' };
-  return {
-    from: css(mix(air.middle, [255, 255, 255], 0.8)),
-    to: css(mix(air.low, [255, 255, 255], 0.55)),
-    ink: '#14204a',
-    accent: '#d6294b',
-  };
-};
+export const mixLight = (a, b, f) => Object.fromEntries(Object.keys(a).map((k) => [k, mix(a[k], b[k], f)]));
+/** From afar the globe shows day and night at once, so it starts out in daylight. */
+export const DAYLIGHT = lightAt(40);
+
+/* ---------- The colours of the trips ---------- */
+// Each trip has one, and the countries it went through wear it.
+const TRIPS = ['#ff5a3c', '#ffbe1f', '#44b86e', '#ff8fb8', '#ff8a2a', '#b9d13c'];
+export const colourAt = (i) => TRIPS[i % TRIPS.length];
+/** A name always gets the same colour, on every device. */
+export const colourFor = (name) => [...name].reduce((n, c) => (n * 31 + c.codePointAt()) % 9973, 7) % TRIPS.length;
+/** A trip's colour in the light of the hour. */
+export const inLight = (colour, light) => mix(hex(colour), light.sea, light.dim[0]);

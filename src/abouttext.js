@@ -1,13 +1,13 @@
 // The words of the page "Behind Spur". Kept apart from the interface because they are read, not used.
 export const about = {
   de: {
-    title: 'Abschicken ist Aussuchen',
+    title: 'Hinter Spur',
     lead: [
-      'Tagebuch-Apps bitten dich, unterwegs zu schreiben. Die Kamera hebt einfach alles auf. Und hinterher sucht niemand mehr etwas heraus.',
-      'Von achthundert Fotos hast du vielleicht elf verschickt, dazu ein paar Sätze. In dem Moment hast du entschieden, was erzählenswert war. Spur wettet, dass genau das dein Tagebuch ist.',
+      'Von einer Reise bringst du vielleicht achthundert Fotos mit. Verschickt hast du davon elf, mit ein paar Sätzen dazu. Spur geht davon aus, dass du genau an diese elf wieder denken willst.',
+      'Darum liest Spur einen Chat. Nachträglich schreiben musst du nichts.',
     ],
-    tryTitle: 'Würde Spur das behalten?',
-    tryWhy: 'Schreib eine Nachricht. Hier läuft derselbe Filter wie beim Einlesen, und er sagt dir, warum.',
+    tryTitle: 'Was Spur behalten würde',
+    tryWhy: 'Schreib eine Nachricht. Derselbe Filter liest auch deinen Chat.',
     tryLabel: 'Eine Nachricht zum Ausprobieren',
     tryStart: 'Gelandet in Lissabon! Die Oma neben mir im Bus hat jede Haltestelle vorgesungen',
     tryMore: [
@@ -27,75 +27,85 @@ export const about = {
     against_short: 'zu knapp',
     against_none: 'erzählt zu wenig',
     here: (place) => `Und du warst in ${place}.`,
-    nowhere: 'Ein Ort steckt nicht darin.',
-    numbersTitle: 'Nachgemessen',
+    nowhere: 'Ein Ort kommt nicht vor.',
+    numbersTitle: 'Wie gut das klappt',
     numbers: [
-      ['72 von 72', 'erfundenen Reisen hat Spur wiedergefunden, versteckt in echten Alltagsnachrichten von 24 Menschen.'],
       [
-        '8 Reisen',
-        'meldet es in 849 Monaten Alltag, in denen keine versteckt war. Mindestens eine davon war echt: Jemand war wirklich in Japan.',
+        'Reisen finden',
+        'In den echten Alltagsnachrichten von 24 Menschen waren 72 erfundene Reisen versteckt. Spur hat alle 72 gefunden.',
       ],
       [
-        '243 von 243',
-        'Orten, bei denen es sich in 39.447 gesprochenen deutschen Sätzen sicher ist, gibt es wirklich. Im ersten Versuch wurde aus „an Corona erkrankt“ noch eine Reise nach Corona in Kalifornien.',
+        'Fehlalarme',
+        'In 849 Monaten Alltag ohne versteckte Reise hat es acht gemeldet. Mindestens eine davon gab es wirklich, da war jemand in Japan.',
       ],
-      ['292 Byte', 'braucht eine Reise mit fünf Halten und allen Worten. So viel passt in gut zwei SMS.'],
-      ['0', 'Nachrichten verlassen dabei deinen Browser.'],
+      [
+        'Kurze Chats',
+        'Bei ein paar eingefügten Nachrichten stimmte anfangs eine von neun Reisen. Nach fünf Runden Nachbessern waren es sieben von acht.',
+      ],
+      [
+        'Deutsche Wörter',
+        'In 39.447 gesprochenen Sätzen war sich Spur bei 243 Orten sicher, und alle 243 gibt es. Im ersten Anlauf wurde aus „an Corona erkrankt“ noch eine Reise nach Corona in Kalifornien.',
+      ],
+      ['Briefmarke', 'Die Beispielreise mit fünf Orten und jedem Wort braucht 292 Byte. Das sind gut zwei SMS.'],
     ],
     numbersNote:
-      'Der Alltag stammt aus dem <a href="https://github.com/kite1988/nus-sms-corpus">NUS SMS Corpus</a> (Chen und Kan, 2013), einer öffentlichen Sammlung echter Kurznachrichten, die deutschen Sätze aus <a href="https://github.com/common-voice/common-voice">Common Voice</a>. Die versteckten Reisen sind erfunden. Bei echten Reisenden wird Spur also mehr übersehen, als diese Zahlen vermuten lassen.',
-    choicesTitle: 'Was gewonnen hat, und was es kostet',
+      'Der Alltag stammt aus dem <a href="https://github.com/kite1988/nus-sms-corpus">NUS SMS Corpus</a> (Chen und Kan, 2013), die deutschen Sätze aus <a href="https://github.com/common-voice/common-voice">Common Voice</a>. Weil die versteckten Reisen erfunden sind, wird Spur bei echten mehr übersehen.',
+    choicesTitle: 'Entscheidungen',
     choices: [
       [
         'Nur deine eigenen Nachrichten',
-        'Dein Gegenüber hat nie zugestimmt, in deinem Tagebuch zu stehen. Der Preis: Fragt jemand „Wie ist Porto?“, schaut Spur weg, auch wenn es geholfen hätte.',
+        'Die andere Person hat nie zugestimmt, in deinem Tagebuch zu stehen. Ihr „Wie ist Porto?“ wäre ein guter Hinweis, aber Spur liest es nicht mit.',
       ],
       [
         'Regeln statt KI',
-        'So bleibt der Chat auf dem Gerät, alles dauert Sekundenbruchteile und jede Auswahl hat einen Grund. Der Preis: Ironie und Dialekt versteht Spur schlecht.',
+        'Mit Regeln bleibt der Chat auf dem Gerät, und jede Auswahl lässt sich erklären. Ironie und Dialekt versteht Spur deshalb schlecht.',
       ],
       [
-        'Lieber raten als nichts zeigen',
-        'Wer zehn Nachrichten einfügt und eine leere Seite sieht, ist vermutlich weg. Der Preis: In 4 von 19 kurzen Chats ohne Reise rät Spur eine herbei. Es schreibt dazu, dass es geraten ist.',
+        'Im Zweifel raten',
+        'Wer zehn Nachrichten einfügt und eine leere Seite sieht, ist vermutlich weg. Also rät Spur und schreibt das dazu. In 4 von 19 kurzen Chats ohne Reise lag es damit daneben.',
       ],
       [
         'Kein Server, kein Konto',
-        'Eine Reise verschickt sich selbst, als Link oder Briefmarke. Der Preis: Dein Telefon und dein Rechner wissen nichts voneinander.',
+        'Eine Reise steckt komplett in ihrem Link oder in der Briefmarke. Handy und Rechner wissen dafür nichts voneinander.',
       ],
       [
-        'Kein GPS im Hintergrund',
-        'Das kostet Akku und Vertrauen, und du müsstest vorher daran denken. Der Preis: Halte statt einer Linie entlang der Straße.',
+        'Kein GPS',
+        'Es kostet Akku, und du müsstest vor der Reise daran denken. Spur zeigt darum einzelne Orte und nicht den Weg dazwischen.',
       ],
       [
-        'Fotos dürfen ortlos sein',
-        'Telefone entfernen den Ort, bevor eine Webseite das Bild bekommt. Deshalb verrät der Chat, wo du warst, und das Foto findet seinen Platz über die Uhrzeit.',
+        'Fotos ohne Ort',
+        'Handys löschen den Ort, bevor eine Webseite das Bild bekommt. Spur ordnet Fotos deshalb nach der Uhrzeit ein.',
       ],
     ],
-    beforeTitle: 'Zweimal verworfen',
+    beforeTitle: 'Was vorher kam',
     before: [
-      ['docs/before-1.jpg', 'Ein Reiseplakat. Eigenständig, aber streng und ruckelig.'],
-      ['docs/before-2.jpg', 'Weich und bunt. Nur verriet die Startseite niemandem, was Spur kann.'],
+      ['docs/before-1.jpg', 'Version 1, ein Reiseplakat. Die Farben waren gut, der Rest war steif.'],
+      ['docs/before-2.jpg', 'Version 2, weich und bunt. Auf der Startseite stand nirgends, was Spur kann.'],
+      [
+        'docs/before-3.jpg',
+        'Version 3, lila Verläufe und runde Knöpfe. Sah aus, als hätte es eine KI entworfen. Hatte sie auch.',
+      ],
     ],
-    openTitle: 'Was noch nicht bewiesen ist',
+    openTitle: 'Offene Fragen',
     open: [
       [
         'Vertrauen',
-        'Exportiert jemand einen privaten Chat, nur weil dasteht, dass er im Browser bleibt? Das ist die riskanteste Annahme von allen.',
+        'Exportiert jemand einen privaten Chat, weil auf einer Seite steht, dass er im Browser bleibt? Daran hängt alles.',
       ],
       [
-        'Wert',
-        'Behält jemand die erste Reise und öffnet sie nach einer Woche noch einmal? Tun das von zehn Leuten weniger als drei, ist die Idee falsch.',
+        'Nutzen',
+        'Öffnet jemand seine Reise nach einer Woche noch einmal? Tun das von zehn Leuten weniger als drei, ist die Idee falsch.',
       ],
       [
         'Zugang',
-        'WhatsApp kann den Export jederzeit ändern. Ist in einem Chat der erweiterte Datenschutz an, geht er schon heute nicht. Der zweite Weg ist Kopieren aus WhatsApp Web, aber dann kommt nur mit, was jemand markiert.',
+        'WhatsApp kann den Export jederzeit ändern, und mit erweitertem Datenschutz gibt es ihn schon heute nicht. Dann bleibt das Kopieren aus WhatsApp Web, und dabei kommt nur mit, was jemand markiert.',
       ],
     ],
     openNote:
-      'Bisher hat Spur niemand außerhalb des Projekts getestet. Der nächste Schritt sind fünf Menschen, ein Chat und Zuschauen, ohne zu helfen.',
+      'Außerhalb des Projekts hat Spur noch niemand getestet. Als Nächstes sind fünf Leute dran, jeder mit einem eigenen Chat.',
     stepsTitle: 'Dein Besuch',
     stepsWhy:
-      'Spur zählt fünf Schritte mit, aber nur in deinem Browser. Gesendet wird nichts. Wer beim Testen helfen will, kopiert sie und schickt sie selbst.',
+      'Spur zählt fünf Schritte mit, aber nur in deinem Browser. Wenn du beim Testen helfen willst, kopier sie und schick sie selbst.',
     steps: {
       example: 'Beispiel angesehen',
       read: 'Eigenen Chat eingelesen',
@@ -107,17 +117,17 @@ export const about = {
     notYet: 'noch nicht',
     copy: 'Schritte kopieren',
     copied: 'Kopiert. Es stehen nur diese fünf Schritte darin.',
-    end: 'Eine Idee von Mick Kohler, gebaut mit Claude Code. <a href="https://github.com/MickKohler/spur">Quelltext auf GitHub</a>.',
-    go: 'Jetzt mit deinem Chat',
+    end: 'Idee von Mick Kohler, gebaut mit Claude Code. <a href="https://github.com/MickKohler/spur">Quelltext auf GitHub</a>',
+    go: 'Chat auswählen',
   },
   en: {
-    title: 'Sending is choosing',
+    title: 'Behind Spur',
     lead: [
-      'Journal apps ask you to write while you travel. The camera simply keeps everything. And afterwards nobody ever picks the good ones.',
-      'Out of eight hundred photos you sent maybe eleven, and a few sentences with them. At that moment you decided what was worth telling. Spur bets that this is your diary.',
+      'You come home from a trip with maybe eight hundred photos. You sent eleven of them, with a few sentences. Spur assumes that those eleven are the ones you want to remember.',
+      'So it reads a chat, and you do not have to write anything up afterwards.',
     ],
-    tryTitle: 'Would Spur keep this?',
-    tryWhy: 'Write a message. This is the same filter that reads your chat, and it tells you why.',
+    tryTitle: 'What Spur would keep',
+    tryWhy: 'Write a message. The same filter reads your chat.',
     tryLabel: 'A message to try',
     tryStart: 'Landed in Lisbon! The old lady next to me on the bus sang every single stop',
     tryMore: [
@@ -132,80 +142,83 @@ export const about = {
     against_question: 'a question',
     against_arrange: 'an arrangement',
     against_reply: 'a reply without a story',
-    against_plan: 'a plan, not an experience yet',
+    against_plan: 'a plan, nothing has happened yet',
     against_you: 'it is about the other person',
     against_short: 'too short',
     against_none: 'tells too little',
     here: (place) => `And you were in ${place}.`,
-    nowhere: 'There is no place in it.',
-    numbersTitle: 'Measured',
+    nowhere: 'It names no place.',
+    numbersTitle: 'How well it works',
     numbers: [
-      ['72 of 72', 'made-up trips were found again, hidden among real everyday messages from 24 people.'],
+      ['Finding trips', '72 made-up trips were hidden among the real everyday messages of 24 people. Spur found all 72.'],
       [
-        '8 trips',
-        'is what it reports in 849 months of everyday life with nothing hidden. At least one of them was real: somebody actually went to Japan.',
+        'False alarms',
+        'In 849 months of everyday life with nothing hidden, it reported eight. At least one of them was real, somebody did go to Japan.',
       ],
       [
-        '243 of 243',
-        'places it is sure about in 39,447 spoken German sentences really are places. The first run still turned “an Corona erkrankt” (down with Covid) into a trip to Corona, California.',
+        'Short chats',
+        'With a handful of pasted messages, one trip in nine came out right at first. After five rounds of fixes it was seven of eight.',
       ],
-      ['282 bytes', 'hold a trip with five stops and every word. That is about two text messages.'],
-      ['0', 'messages leave your browser on the way.'],
+      [
+        'German words',
+        'In 39,447 spoken German sentences Spur was sure about 243 places, and all 243 exist. The first attempt had still turned “an Corona erkrankt” (down with Covid) into a trip to Corona, California.',
+      ],
+      ['The stamp', 'The example trip with five places and every word takes 282 bytes, about two text messages.'],
     ],
     numbersNote:
-      'Everyday life comes from the <a href="https://github.com/kite1988/nus-sms-corpus">NUS SMS Corpus</a> (Chen and Kan, 2013), a public collection of real text messages, the German sentences from <a href="https://github.com/common-voice/common-voice">Common Voice</a>. The hidden trips are made up, so with real travellers Spur will miss more than these numbers suggest.',
-    choicesTitle: 'What won, and what it costs',
+      'Everyday life comes from the <a href="https://github.com/kite1988/nus-sms-corpus">NUS SMS Corpus</a> (Chen and Kan, 2013), the German sentences from <a href="https://github.com/common-voice/common-voice">Common Voice</a>. The hidden trips were made up, so Spur will miss more of the real ones.',
+    choicesTitle: 'Decisions',
     choices: [
       [
         'Only your own messages',
-        'The other person never agreed to be in your diary. The price: if somebody asks “How is Porto?”, Spur looks away, even though it would have helped.',
+        'The other person never agreed to be in your diary. Their “How is Porto?” would be a good hint, but Spur does not read it.',
       ],
       [
         'Rules instead of AI',
-        'The chat stays on the device, everything takes a fraction of a second, and every pick has a reason. The price: Spur is bad at irony and dialect.',
+        'With rules the chat stays on the device, and every pick can be explained. The downside is that Spur is bad at irony and dialect.',
       ],
       [
-        'A guess beats an empty page',
-        'Whoever pastes ten messages and gets nothing is probably gone. The price: in 4 of 19 short chats without a trip, Spur guesses one. It says that it is a guess.',
+        'Guess when in doubt',
+        'Somebody who pastes ten messages and gets an empty page is probably gone. So Spur guesses, and says so. In 4 of 19 short chats without a trip, the guess was wrong.',
       ],
       [
         'No server, no account',
-        'A trip sends itself, as a link or as a stamp. The price: your phone and your laptop know nothing about each other.',
+        'A trip fits completely into its link or its stamp. In return, your phone and your laptop know nothing about each other.',
       ],
       [
-        'No GPS in the background',
-        'It costs battery and trust, and you would have to think of it beforehand. The price: stops instead of a line along the road.',
+        'No GPS',
+        'It drains the battery, and you would have to think of it before the trip. That is why Spur shows single places and not the way between them.',
       ],
       [
-        'Photos may arrive without a place',
-        'Phones remove the location before a web page gets the picture. So the chat tells where you were, and the photo finds its spot by the clock.',
+        'Photos without a place',
+        'Phones strip the location before a web page gets the picture. Spur sorts photos in by their time instead.',
       ],
     ],
-    beforeTitle: 'Thrown away twice',
+    beforeTitle: 'Earlier versions',
     before: [
-      ['docs/before-1.jpg', 'A travel poster. It had character, but it felt stiff and jerky.'],
-      ['docs/before-2.jpg', 'Soft and colourful. But the home page told nobody what Spur does.'],
+      ['docs/before-1.jpg', 'Version 1, a travel poster. The colours were good, the rest was stiff.'],
+      ['docs/before-2.jpg', 'Version 2, soft and colourful. Nothing on the home page said what Spur does.'],
+      [
+        'docs/before-3.jpg',
+        'Version 3, purple gradients and round buttons. It looked as if an AI had designed it, which it had.',
+      ],
     ],
-    openTitle: 'What is not proven yet',
+    openTitle: 'Open questions',
     open: [
       [
         'Trust',
-        'Does anybody export a private chat just because a page says that it stays in the browser? That is the riskiest assumption of all.',
+        'Will anybody export a private chat because a page says that it stays in the browser? Everything depends on that.',
       ],
-      [
-        'Value',
-        'Does somebody keep their first trip and open it again a week later? If fewer than three in ten do, the idea is wrong.',
-      ],
+      ['Use', 'Does anybody open their trip again a week later? If fewer than three in ten do, the idea is wrong.'],
       [
         'Access',
-        'WhatsApp can change its export at any time. Where advanced chat privacy is switched on, it is already gone. The second way in is copying from WhatsApp Web, but that only brings along what somebody selects.',
+        'WhatsApp can change its export at any time, and with advanced chat privacy it is already gone. That leaves copying from WhatsApp Web, which only brings along what somebody selects.',
       ],
     ],
-    openNote:
-      'So far nobody outside the project has tested Spur. The next step is five people, one chat each, and watching without helping.',
+    openNote: 'Nobody outside the project has tested Spur yet. Next up are five people, each with a chat of their own.',
     stepsTitle: 'Your visit',
     stepsWhy:
-      'Spur counts five steps, but only in your browser. Nothing is sent. If you want to help with testing, copy them and send them yourself.',
+      'Spur counts five steps, but only in your browser. If you want to help with testing, copy them and send them yourself.',
     steps: {
       example: 'Looked at an example',
       read: 'Read a chat of your own',
@@ -217,7 +230,7 @@ export const about = {
     notYet: 'not yet',
     copy: 'Copy the steps',
     copied: 'Copied. Only these five steps are in it.',
-    end: 'An idea by Mick Kohler, built with Claude Code. <a href="https://github.com/MickKohler/spur">Source code on GitHub</a>.',
-    go: 'Now with your chat',
+    end: 'An idea by Mick Kohler, built with Claude Code. <a href="https://github.com/MickKohler/spur">Source code on GitHub</a>',
+    go: 'Choose a chat',
   },
 };

@@ -186,7 +186,7 @@ const tests = {
     await page.click('.leave');
     await page.waitForSelector('body:not(.opening) #begin');
     await page.waitForTimeout(3200);
-    assert.match(await text(page, 'h1'), /Reisetagebuch ist längst geschrieben/);
+    assert.match(await text(page, 'h1'), /Reisetagebuch steht in deinen Chats/);
     await shot('start');
     await page.reload();
     await page.waitForTimeout(700);
@@ -273,7 +273,7 @@ const tests = {
     await page.reload();
     await openTrip(page, 1);
     assert.match(await text(page, 'h1'), /Bis ans Ende/);
-    assert.match(await text(page, '.invite'), /Noch ohne Bilder/);
+    assert.match(await text(page, '.invite'), /Fotos dazu/);
     await shot('eigene');
     await page.click('#home');
     await page.waitForSelector('body.home');
@@ -534,7 +534,7 @@ const tests = {
     await page.waitForTimeout(900);
     assert.deepEqual(await visible(), ['.rear']);
     await shot('postkarte');
-    assert.match(await text(page, '#s-why'), /5 Orten/);
+    assert.match(await text(page, '#s-why'), /5 Orte/);
     const link = await page.getAttribute('#s-link', 'data-link');
     assert.ok(link.length < 520, `${link.length} characters`);
     await page.click('#s-link');
@@ -550,7 +550,7 @@ const tests = {
     assert.equal(await other.locator('.card').count(), 5);
     assert.equal(await other.locator('[data-a=edit]').count(), 0);
     assert.match(await text(other, '.card'), /40 Minuten den Ausgang/);
-    assert.match(await text(other, '.invite'), /Deins ist auch schon geschrieben/);
+    assert.match(await text(other, '.invite'), /Und deine Reisen/);
     await other.click('.back');
     await other.waitForSelector('body.home #begin');
     assert.equal((await stored(other)).length, 0, 'a trip from a link is not stored by itself');
@@ -562,7 +562,7 @@ const tests = {
     assert.equal(new URL(other.url()).hash, '');
     await other.reload();
     await other.waitForSelector('.rail');
-    assert.match(await text(other, 'h1'), /längst geschrieben/, 'whoever only has trips from others is still new');
+    assert.match(await text(other, 'h1'), /steht in deinen Chats/, 'whoever only has trips from others is still new');
     assert.match(await text(other, '.rail button'), /Japan, erster Versuch\s*April 2026, von Mick/);
     await openTrip(other);
     await other.waitForSelector('.trip .card.on');

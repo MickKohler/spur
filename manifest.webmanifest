@@ -2,12 +2,12 @@
   "id": "./",
   "name": "Spur",
   "short_name": "Spur",
-  "description": "You already wrote your travel diary. Spur finds it in your chats and puts it on a globe.",
+  "description": "Your travel diary is in your chats. Spur finds the trips and puts them on a globe.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#2e9cff",
-  "theme_color": "#2e9cff",
+  "background_color": "#9bdcf8",
+  "theme_color": "#9bdcf8",
   "icons": [
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
     { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }

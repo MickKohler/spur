@@ -1,4 +1,4 @@
-// Words turn into light: a text dissolves into sparks that fly to a place on the globe.
+// A message comes apart into dots, and they fly to the place where it was written.
 import { small, still } from './dom.js';
 
 let canvas = null;
@@ -60,11 +60,11 @@ const tick = (now) => {
   const step = Math.min(0.05, (now - last) / 1000);
   last = now;
   cx.setTransform(scale, 0, 0, scale, 0, 0);
-  // Old light fades instead of vanishing, which leaves a short trail.
+  // Old dots fade instead of vanishing, which leaves a short trail.
   cx.globalCompositeOperation = 'destination-out';
   cx.fillStyle = `rgba(0,0,0,${1 - Math.exp(-step * 17)})`;
   cx.fillRect(0, 0, innerWidth, innerHeight);
-  cx.globalCompositeOperation = 'lighter';
+  cx.globalCompositeOperation = 'source-over';
   const goals = new Map();
   sparks = sparks.filter((s) => {
     const f = (now - s.begin) / s.ms;
@@ -81,11 +81,10 @@ const tick = (now) => {
     const x = out * out * s.x + 2 * out * e * (s.x * 0.55 + to[0] * 0.45 + s.bend[0]) + e * e * to[0];
     const y = out * out * s.y + 2 * out * e * (s.y * 0.55 + to[1] * 0.45 + s.bend[1]) + e * e * to[1];
     const size = f <= 0 ? 1.5 : 1.5 + Math.sin(Math.PI * f) * 1.3;
-    cx.fillStyle = f <= 0 ? s.ink : s.color;
+    cx.fillStyle = f <= 0 ? s.ink : s.colour;
     cx.fillRect(x - size / 2, y - size / 2, size, size);
     return true;
   });
-  cx.globalCompositeOperation = 'source-over';
   rings = rings.filter((r) => {
     const f = (now - r.begin) / 900;
     if (f >= 1) return false;
@@ -95,8 +94,10 @@ const tick = (now) => {
     cx.beginPath();
     cx.arc(to[0], to[1], 8 + 62 * (1 - (1 - f) ** 3), 0, 7);
     cx.lineWidth = 3 * (1 - f);
-    cx.strokeStyle = `rgba(255,255,255,${0.85 * (1 - f)})`;
+    cx.globalAlpha = 1 - f;
+    cx.strokeStyle = r.colour;
     cx.stroke();
+    cx.globalAlpha = 1;
     return true;
   });
   if (sparks.length || rings.length) return requestAnimationFrame(tick);
@@ -111,12 +112,12 @@ const run = () => {
   requestAnimationFrame(tick);
 };
 
-const WARM = ['#ffd9a0', '#ffb37a', '#ff7f7f', '#ff5f8f', '#fff3d6'];
 /**
  * Dissolves `element` and lets it fly to `goal()`, a function that returns [x, y] on the page, or null while the place is hidden.
+ * On the way the dots take on `colour`.
  * Resolves when most of it has arrived.
  */
-export const dissolve = (element, goal, { ms = 1250, most = small() ? 700 : 1300 } = {}) =>
+export const dissolve = (element, goal, { ms = 1250, most = small() ? 700 : 1300, colour } = {}) =>
   new Promise((resolve) => {
     if (still || document.hidden) {
       element.style.opacity = 0;
@@ -134,7 +135,7 @@ export const dissolve = (element, goal, { ms = 1250, most = small() ? 700 : 1300
     const landed = () => {
       if (++arrived < points.length * 0.55 || done) return;
       done = true;
-      rings.push({ goal, begin: performance.now() });
+      rings.push({ goal, colour: colour ?? ink, begin: performance.now() });
       resolve();
     };
     for (const [x, y] of points) {
@@ -150,7 +151,7 @@ export const dissolve = (element, goal, { ms = 1250, most = small() ? 700 : 1300
         begin: begin + ((x - left) / width) * 260 + Math.random() * 180,
         ms: ms * (0.75 + Math.random() * 0.5),
         bend: [Math.cos(swirl) * reach, Math.sin(swirl) * reach - 60],
-        color: WARM[(Math.random() * WARM.length) | 0],
+        colour: colour ?? ink,
       });
     }
     element.style.opacity = 0;

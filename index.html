@@ -11,19 +11,22 @@
     <title>Spur Reisetagebuch</title>
     <meta
       name="claude:search"
-      content="Finds the travel diary in your WhatsApp chat and puts it on an interactive, softly lit globe, in German and English. Photo cards scroll past while the camera flies along the route, and globe and page take on the daylight of that moment. Colourful gradient map or satellite imagery. People add photos, voice notes, diary entries and messages, import a WhatsApp export, make postcards, and keep each moment private or share it. Also: travel map, trip diary, Reisetagebuch, Weltkugel."
+      content="Finds the trips in a WhatsApp chat and puts them on a globe, in German and English. Countries a trip went through take on its colour, and page and map change with the hour of each message. Flat colours, large type, or satellite imagery. People open or paste a chat, add photos, voice notes and diary entries, send trips as a link, postcard or film, and keep each moment private or share it. Also: travel map, trip diary, Reisetagebuch, Weltkugel."
     />
     <meta
       name="description"
-      content="You already wrote your travel diary. Spur finds it in your chats and puts it on a globe. Nothing leaves your browser."
+      content="Your travel diary is in your chats. Spur reads one, finds the trips and puts them on a globe. The chat stays in your browser."
     />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="You already wrote your travel diary" />
-    <meta property="og:description" content="Spur finds it in your chats and puts it on a globe. Nothing leaves your browser." />
+    <meta property="og:title" content="Your travel diary is in your chats" />
+    <meta
+      property="og:description"
+      content="Spur reads a chat, finds the trips and puts them on a globe. The chat stays in your browser."
+    />
     <meta property="og:url" content="https://mickkohler.github.io/spur/" />
     <meta property="og:image" content="https://mickkohler.github.io/spur/docs/share.jpg" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" content="#2e9cff" />
+    <meta name="theme-color" content="#9bdcf8" />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="apple-touch-icon" href="icon-180.png" />
     <link rel="icon" href="icon.svg" type="image/svg+xml" />
@@ -31,9 +34,8 @@
     <link rel="stylesheet" href="app.css" />
   </head>
   <body class="home">
-    <div class="air" aria-hidden="true"><i></i><i></i></div>
     <section class="stage" data-l="globe"><canvas id="globe" tabindex="0" role="application" data-l="globe"></canvas></section>
-    <div class="haze" aria-hidden="true"></div>
+    <div class="ground" aria-hidden="true"></div>
     <header class="bar">
       <button id="home" data-l="homeLink">Spur</button>
       <nav>
@@ -58,7 +60,7 @@
     <footer id="dial" hidden>
       <button id="play"></button>
       <div id="track" role="slider" tabindex="0" data-l="band" aria-valuemin="1">
-        <b><i class="sun"></i><i class="moon"></i></b>
+        <b></b>
       </div>
       <output id="time"></output>
     </footer>

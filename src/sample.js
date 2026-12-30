@@ -31,6 +31,7 @@ export const sampleMoments = (lang) => {
     id: 'demo-' + id,
     demo: true,
     z: { [A]: 'Europe/Lisbon', [B]: 'Europe/Oslo', [J]: 'Asia/Tokyo' }[trip],
+    colour: { [A]: 2, [B]: 1, [J]: 0 }[trip],
     trip,
     place,
     lat,

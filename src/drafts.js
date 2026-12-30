@@ -1,4 +1,5 @@
 // What was read becomes trips on trial: the page shows them, and only what stays is saved.
+import { colourFor } from './light.js';
 import { ownMoments } from './state.js';
 import { HOUR, kilometres, offsetFor, zoneOf } from './geo.js';
 import { fillPlaces, toMoments, toQuestions, toTrips } from './cluster.js';
@@ -162,6 +163,7 @@ export const keepTrips = async (trips, to, onStep = () => {}) => {
 export const asMoments = (trip) =>
   trip.moments.map((m, i) => ({
     id: `draft:${trip.name}:${i}`,
+    colour: trip.colour ?? colourFor(trip.name),
     place: m.place,
     lat: m.lat,
     lon: m.lon,
