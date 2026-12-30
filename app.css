@@ -629,6 +629,13 @@ claude-share {
 .arrive {
   --wait: 1.2s;
 }
+/* Until then the name still lies on the map, so it brings its own ground. */
+.arrive #home {
+  margin-left: -11px;
+  padding: 0 11px 2px;
+  border-radius: 12px;
+  background: var(--sky);
+}
 .arrive nav,
 .arrive .hello > *,
 .arrive .shelf {
@@ -1727,7 +1734,7 @@ dialog::backdrop {
     --edge: 20px;
   }
   .arrive {
-    --wait: 0.75s;
+    --wait: 0.95s;
   }
   /* How high the sheet reaches */
   body {
