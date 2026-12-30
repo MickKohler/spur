@@ -33,16 +33,54 @@ export const unzip = async (file) => {
   }
   return entries;
 };
-const LINE =
-  /^\[?(\d{1,4})[./-](\d{1,2})[./-](\d{1,4}),? (?:um )?(\d{1,2}):(\d\d)(?::\d\d)?\s*([AaPp])?\.?\s?[Mm]?\.?(?:\]| -|:) (.*)$/;
-const FILE =
-  /<(?:Anhang|attached): ([^>]+)>|([\w-]+\.(?:opus|m4a|ogg|jpe?g|webp|mp4|pdf|vcf)) \((?:Datei angehängt|file attached)\)/i;
+// A message begins with its date and time. Phones write them in many ways: "[02.04.26, 23:10:11]", "4/2/26, 11:10 PM -",
+// "2.4.2026 klo 23.10 -", "2. 4. 2026 23:10 -". Copied from WhatsApp Web or a phone, the time may come first and the year be missing.
+const DATE = String.raw`(\d{1,4})[./-] ?(\d{1,2})(?:[./-] ?(\d{1,4}))?\.?`;
+const TIME = String.raw`(\d{1,2})[:.](\d\d)(?:[:.]\d\d)?(?: ?([ap]\.? ?m\.?))?`;
+const DATE_FIRST = RegExp(`^(\\[?)${DATE},? (?:um |klo |at |kl\\.? )?${TIME}(?:\\]| -| \u2013|:) (.*)$`, 'i');
+const TIME_FIRST = RegExp(`^(\\[)${TIME}, ${DATE}\\] (.*)$`, 'i');
+/** One line as [day or month, month or day, year, hours, minutes, am or pm, the rest], or null. */
+const split = (l) => {
+  if (!/^\[?\d/.test(l)) return null;
+  let m = DATE_FIRST.exec(l);
+  // Without a year it only counts in brackets, or every "3.4 12:30 - ok" would be a message.
+  if (m && (m[4] || (m[1] && m[2].length < 3))) return m.slice(2);
+  m = TIME_FIRST.exec(l);
+  return m && [...m.slice(5, 8), ...m.slice(2, 5), m[8]];
+};
+/** Is the month the first number? The order in which the messages stand tells it, and how the dates are written. */
+const monthFirst = (dates) => {
+  const wrong = (month, day) => {
+    let n = 0;
+    let before = 0;
+    let way = 0;
+    for (const x of dates) {
+      if (+x[month] > 12) n += 1e6;
+      const at = (+x[2] || 0) * 400 + x[month] * 32 + +x[day];
+      if (before && at < before) n += 1000;
+      if (before) way += Math.abs(at - before);
+      before = at;
+    }
+    return n + Math.min(900, way / 400);
+  };
+  const [normal, us] = [wrong(1, 0), wrong(0, 1)];
+  if (Math.abs(us - normal) > 1e-9) return us < normal;
+  return (
+    dates.some((x) => /^[ap]m$/i.test(x[5])) && dates.every((x) => !/^0/.test(x[0]) && !/^0/.test(x[1]) && x[2]?.length !== 4)
+  );
+};
+const KINDS = 'opus|m4a|ogg|aac|jpe?g|png|heic|webp|gif|mp4|mov|pdf|vcf|docx?|xlsx?|pptx?|zip';
+// "<Anhang: 0001-PHOTO.jpg>", "IMG-1.jpg (Datei angehängt)", "2015-PHOTO-1.jpg <attached>", in whatever language
+const FILE = RegExp(
+  `< ?[^<>:]{3,24}: ?([^<>]+?\\.(?:${KINDS})) ?>|^([^\\n<>:"/|?*]{1,160}\\.(?:${KINDS})) [(<][^()<>]{4,28}[)>]`,
+  'i',
+);
 // Exported without media, a photo leaves these words behind.
 const LEFT_OUT =
   /<?(?:(Medien|Media|Bild|Foto|image|photo)|Video(?:notiz| note)?|Audio|Sticker|GIF|Dokument|document|Kontaktkarte|Contact card) (?:ausgeschlossen|weggelassen|omitted)>?/i;
 const DELETED = /^(?:Du hast diese Nachricht gelöscht|You deleted this message)\.?$/i;
 const NOISE =
-  /^(?:Diese Nachricht wurde gelöscht|This message was deleted)|Ende-zu-Ende-verschlüsselt|end-to-end encrypted|^(?:Verpasster|Missed) |^(?:UMFRAGE|POLL|EVENT):|^null$|(?:Live-Standort|Live location) /i;
+  /^(?:Diese Nachricht wurde gelöscht|This message was deleted)|Ende-zu-Ende-verschlüsselt|end-to-end encrypted|^(?:Verpasster|Missed) |^(?:Sprachanruf|Videoanruf|Voice call|Video call)(?:$|[.,] )|^(?:UMFRAGE|POLL|EVENT):|^null$|(?:Live-Standort|Live location) |^[^\n]{1,120}\.(?:pdf|docx?|xlsx?|pptx?|zip) •/i;
 const EDITED = / ?<(?:Diese Nachricht wurde bearbeitet|This message was edited)\.?>/gi;
 const SPOT = /(?:maps\.google\.com\/\?q=|google\.com\/maps[^ ]*?[?@=]|maps\.apple\.com[^ ]*?ll=)(-?\d+\.\d+),(-?\d+\.\d+)/;
 
@@ -50,32 +88,37 @@ const SPOT = /(?:maps\.google\.com\/\?q=|google\.com\/maps[^ ]*?[?@=]|maps\.appl
  * Reads an export into [{ u, who, text, file, photo, at, own }]. `file` is an attachment, `photo` says that a picture was sent,
  * `at` is a shared location, `own` marks messages that only you can have written.
  * toUtc(y, m, d, h, min): times in an export are in the time zone the phone had when exporting.
+ * Copied messages can lack the year. Then it is the last time that this date has come by.
  */
-export const parse = (txt, toUtc = (y, m, d, h, i) => new Date(y, m - 1, d, h, i).getTime()) => {
+export const parse = (txt, toUtc = (y, m, d, h, i) => new Date(y, m - 1, d, h, i).getTime(), now = Date.now()) => {
   const raw = [];
   for (const l of txt
     .replace(/[\u200e\u200f\u202a-\u202e\ufeff]/g, '')
     .replace(/[\u202f\u00a0]/g, ' ')
     .split(/\r?\n/)) {
-    const m = LINE.exec(l);
+    const m = split(l);
     if (m) raw.push(m);
-    else if (raw.length) raw.at(-1)[7] += '\n' + l;
+    else if (raw.length) raw.at(-1)[6] += '\n' + l;
   }
-  const us = !raw.some((m) => +m[1] > 12) && raw.some((m) => +m[2] > 12);
+  const us = monthFirst(raw.filter((m) => m[0].length < 3));
   const out = [];
   for (const m of raw) {
-    let [, a, b, c, h, i, ap, rest] = m;
+    let [a, b, c, h, i, ap, rest] = m;
     const k = rest.indexOf(': ');
     if (k < 1 || k > 60) continue;
     let y, mo, d;
     if (a.length === 4) [y, mo, d] = [a, b, c];
     else [y, mo, d] = us ? [c, a, b] : [c, b, a];
-    y = +y < 100 ? 2000 + +y : +y;
     h = +h;
     if (ap) {
       h %= 12;
       if (/p/i.test(ap)) h += 12;
     }
+    if (y === undefined) {
+      y = new Date(now).getFullYear();
+      if (toUtc(y, +mo, +d, h, +i) > now + 864e5) y--;
+    }
+    y = +y < 100 ? 2000 + +y : +y;
     const said = rest.slice(k + 2).trim();
     const f = FILE.exec(said);
     const g = SPOT.exec(said);

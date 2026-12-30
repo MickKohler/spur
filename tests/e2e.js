@@ -74,7 +74,17 @@ const place = (page) => page.locator('.card.on h2').innerText();
 const arrive = (page, name) => page.waitForFunction((n) => document.querySelector('.card.on h2')?.innerText === n, name);
 const said = (page, pattern) =>
   page.waitForFunction((p) => new RegExp(p).test(document.querySelector('#toast.on')?.innerText), pattern);
+/** Waits until something has stopped moving. On a slow computer the click would otherwise scroll it somewhere else. */
+const atRest = async (page, selector) => {
+  for (let i = 0, before = ''; i < 60; i++) {
+    const now = JSON.stringify(await page.locator(selector).first().boundingBox());
+    if (now === before) return;
+    before = now;
+    await page.waitForTimeout(120);
+  }
+};
 const action = async (page, name) => {
+  await atRest(page, '.card.on summary');
   await page.click('.card.on summary');
   const menu = await page.locator('.card.on details div').boundingBox();
   assert.ok(menu.y > 0 && menu.y + menu.height <= page.viewportSize().height, 'the whole menu can be seen');
@@ -312,6 +322,43 @@ const tests = {
     await page.waitForSelector('.trip .card');
     await page.click('#home');
     await page.waitForFunction(() => document.querySelectorAll('.rail button').length === 2);
+  },
+
+  async 'Messages copied from WhatsApp Web are pasted'(page, shot) {
+    const paste = (words) =>
+      page.evaluate((words) => {
+        const event = new Event('paste', { bubbles: true });
+        event.clipboardData = { files: [], getData: () => words };
+        document.body.dispatchEvent(event);
+      }, words);
+    const wide = page.viewportSize().width > 760;
+    await add(page, '#a-chat');
+    assert.equal(await page.locator('.tophone canvas').count(), wide ? 1 : 0, 'a laptop shows the way to the phone');
+    assert.equal(await page.locator('[data-p=laptop]').count(), wide ? 1 : 0);
+    await shot('laptop');
+    // One sentence alone has neither name nor time.
+    await paste('Alle sitzen am Wasser und keiner geht heim');
+    await said(page, 'mehrere Nachrichten');
+    await paste(
+      [
+        '[10:02, 20.6.2026] Ben: Gelandet in Oslo',
+        '[23:10, 20.6.2026] Ben: Es ist elf und immer noch hell draußen, alle sitzen am Wasser und keiner geht heim',
+        '[23:59, 20.6.2026] Anna: ok',
+      ].join('\n'),
+    );
+    await page.click('.who button >> text=Ben');
+    await found(page);
+    assert.equal(await page.locator('.tophone').count(), 0);
+    assert.match(await text(page, '.found'), /Oslo[\s\S]*23:10 Uhr[\s\S]*immer noch hell/);
+    await page.click('#r-keep');
+    await page.waitForSelector('.trip .card');
+    // The stamp leads a phone straight to this page, without the opening.
+    const scanned = await page.context().newPage();
+    await scanned.goto(url + '#chat');
+    await scanned.waitForSelector('.ask');
+    assert.equal(new URL(scanned.url()).hash, '');
+    await scanned.goBack();
+    await scanned.waitForSelector('body.home .rail');
   },
 
   async 'Photos nobody can place are asked about once'(page, shot) {

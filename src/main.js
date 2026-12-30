@@ -191,6 +191,17 @@ addEventListener('drop', (e) => {
   go.read({ files });
 });
 
+/** Copied messages can be pasted anywhere, except where somebody is writing. */
+addEventListener('paste', (e) => {
+  const busy = e.target.closest?.('input, textarea') || document.querySelector('dialog[open]');
+  if (!canWrite() || busy || !e.clipboardData) return;
+  const files = [...e.clipboardData.files];
+  const text = e.clipboardData.getData('text/plain');
+  if (S.view === 'write') return files.length && addPhotos(files);
+  if (files.length) go.read({ files });
+  else if (text.trim()) go.read({ text });
+});
+
 /* ---------- Start ---------- */
 onChange(() => {
   if (S.view === 'home') showHome();
@@ -227,7 +238,7 @@ const start = async (kept) => {
   scene.photo = photoSrc;
   startGlobe();
   setSatellite(S.satellite);
-  document.fonts?.load('700 40px "Spur Display"').then(redraw);
+  document.fonts?.load('700 40px "Spur Display"').then(layout);
   Object.assign(cam, { lon: 100, lat: 24, k: 0.92 });
   if (kept?.draft) showWrite({ restore: kept.draft });
   else if (kept?.trip) openTrip(kept.trip, kept.index);
@@ -235,6 +246,13 @@ const start = async (kept) => {
   if (S.view !== 'home') return;
   if (S.solo && (await openLink(location.hash))) return note('trip', S.sent.name);
   if (await received()) return;
+  // The stamp on the ask page leads here: straight to the chat, which is on this phone.
+  if (S.solo && location.hash === '#chat') {
+    history.replaceState(null, '', location.pathname);
+    showHome();
+    note('home');
+    return go.read();
+  }
   // Newcomers see the opening first. Everybody else has trips of their own, or has seen it.
   if (S.solo) await connected;
   const newcomer = !S.seen && !S.local.length && canWrite();

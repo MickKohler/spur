@@ -122,6 +122,69 @@ test('WhatsApp: German, iOS, US and ISO lines', () => {
   assert.deepEqual(parse('kein Chat', wall), []);
 });
 
+test('WhatsApp: the many ways phones write a date', () => {
+  const april = '2026-4-13-23-10';
+  for (const line of [
+    '[13.04.26, 23:10:11] Mia: hi',
+    '13.04.26, 23:10 - Mia: hi',
+    '4/13/26, 11:10 PM - Mia: hi',
+    '\u200e[13/04/2026, 11:10:11\u202fp.m.] Mia: hi',
+    '13/4/26, 11:10 p. m. - Mia: hi',
+    '[13.04.26 23.10.11] Mia: hi',
+    '13.4.2026 klo 23.10 - Mia: hi',
+    '13.04.2026 kl. 23.10 - Mia: hi',
+    '13. 4. 2026, 23:10 - Mia: hi',
+    '2026-04-13, 23:10 - Mia: hi',
+    '[2026/04/13, 23:10:11] Mia: hi',
+    // copied from WhatsApp Web
+    '[23:10, 13.4.2026] Mia: hi',
+    '[11:10 PM, 4/13/2026] Mia: hi',
+  ]) {
+    const [m, ...rest] = parse(line, wall);
+    assert.deepEqual([m?.u, m?.who, m?.text, rest.length], [april, 'Mia', 'hi', 0], line);
+  }
+  // Neither number says which one is the month. Then the order of the messages does, or the way it is written.
+  const dates = (...days) =>
+    parse(days.map((d) => `${d}, 10:00 - Mia: hi`).join('\n'), wall).map((m) => m.u.split('-').slice(1, 3).join('-'));
+  assert.deepEqual(dates('02.04.26', '05.04.26', '12.04.26', '01.05.26'), ['4-2', '4-5', '4-12', '5-1']);
+  assert.deepEqual(dates('4/2/26', '4/5/26', '4/12/26', '5/1/26'), ['4-2', '4-5', '4-12', '5-1']);
+  assert.equal(parse('4/2/26, 11:10 PM - Mia: hi', wall)[0].u, '2026-4-2-23-10');
+  assert.equal(parse('4/2/26, 11:10 p. m. - Mia: hi', wall)[0].u, '2026-2-4-23-10');
+  // Copied on a phone, the year is missing: the last time this date has come by.
+  const utc = (y, m, d, h, i) => Date.UTC(y, m - 1, d, h, i);
+  const copied = parse('[30.12., 23:10] Mia: hi\n[2.1., 08:00] Al: ok', utc, Date.UTC(2026, 0, 5));
+  assert.deepEqual(
+    copied.map((m) => new Date(m.u).toISOString().slice(0, 16)),
+    ['2025-12-30T23:10', '2026-01-02T08:00'],
+  );
+  // Dates in the middle of a message do not start a new one.
+  for (const line of [
+    '3.4. 12:30 Abfahrt: Gleis 5',
+    '12.5. um 18:30 bei uns: Pizza',
+    '2026-04-13 23:10:00',
+    '10:30 Treffen: Bahnhof',
+  ])
+    assert.equal(parse(`13.04.26, 23:10 - Mia: Plan\n${line}`, wall)[0].text, `Plan\n${line}`);
+});
+
+test('WhatsApp: attachments in other languages and older versions', () => {
+  const one = (text) => parse(`13.04.26, 23:10 - Mia: ${text}`, wall)[0];
+  for (const text of [
+    '< attached: 0042-PHOTO.jpg >',
+    '\u200e<pi\u00e8ce jointe : 0042-PHOTO.jpg>',
+    '0042-PHOTO.jpg <\u200eattached>',
+    '0042-PHOTO.jpg (archivo adjunto)',
+  ])
+    assert.deepEqual([one(text).file, one(text).photo, one(text).text], ['0042-PHOTO.jpg', true, ''], text);
+  assert.deepEqual(
+    [one('Ticket Rom Bari.pdf (Datei angeh\u00e4ngt)').text, one('Ticket Rom Bari.pdf \u2022 \u200e2 Seiten').text],
+    ['', ''],
+  );
+  assert.equal(one('Sprachanruf. \u200e7 Min.').text, '');
+  assert.equal(one('Voice call, \u200eNo answer').text, '');
+  assert.equal(one('Sprachanruf war super').text, 'Sprachanruf war super');
+});
+
 test('WhatsApp: photos keep their caption, voice notes their file', () => {
   const one = (line) => parse(line, wall)[0];
   const ios = one('\u200e[12.04.26, 08:15:33] Mia: Blick vom Dach \u200e<Anhang: 00012-PHOTO-2026-04-12-08-15-33.jpg>');

@@ -16,6 +16,8 @@ const NAME = 'spur-name';
 const HOME = 'https://mickkohler.github.io/spur/';
 const address = () =>
   S.solo && /^https?:/.test(location.protocol) ? location.origin + location.pathname.replace(/index\.html$/, '') : HOME;
+/** The ask page as a phone can open it, which on a laptop is one scan away. */
+export const forPhone = () => (/^(?:localhost|127\.|\[)/.test(location.hostname) ? HOME : address()) + '#chat';
 const remembered = () => {
   try {
     return localStorage.getItem(NAME) || '';
