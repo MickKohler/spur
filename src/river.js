@@ -3,6 +3,8 @@ import { small, still } from './dom.js';
 import { point, utc } from './state.js';
 import { curveThrough, layout, onScreen, onTick, positionAt, redraw, scene, setFollow } from './globe.js';
 import { dissolve, hurry } from './fx.js';
+import { photosReady } from './paint.js';
+import { photoSrc } from './storage.js';
 
 const EVENTS = ['pointerdown', 'keydown', 'wheel'];
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -28,6 +30,7 @@ export const runRiver = async ({ rows, moments, k, seconds, lead = 2, rest = 600
     hurry();
     finish();
   };
+  photosReady(moments.filter((m) => m.photos[0]).map((m) => photoSrc(m.photos[0]))); // so that they are there when the words arrive
   const trip = { name: 'river', ms: moments, curve: curveThrough(moments), k };
   let p = 0;
   let goal = 0;

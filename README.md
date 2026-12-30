@@ -23,9 +23,19 @@ Out of eight hundred photos you sent maybe eleven, and a few sentences with them
 | ![A postcard whose stamp holds the whole trip](docs/stamp.jpg) | **3. Send it.** The stamp on the postcard *is* the trip: a code with every stop and every word, 282 bytes for the example. Scan it, and the trip opens. There is no server in between. Or send a link, or a film made on your device. Whoever gets a trip can keep it next to their own, with your name on it. Stamps are for collecting. |
 | ![A year ago today in Naples](docs/home.jpg) | **4. Come back.** The home page reminds you of an anniversary, or of the place where it is as late right now as it was back then. |
 
-Photos join in as well, dropped together with the chat or later. Phones remove the location before a web page gets the picture, so a photo finds its place by its time, next to what you wrote. WhatsApp, Telegram, Instagram and Messenger exports work. On Android you can share a chat straight to Spur.
+### Try the stamp
 
-![Three phone screens](docs/phone.jpg)
+This postcard holds the whole example trip. Point your phone at it.
+
+<img src="docs/scan.jpg" alt="A postcard from Kyoto. Its stamp is a code that contains the trip" width="760">
+
+The trip sits behind the `#` in the address. Browsers never send that part to a server.
+
+### What it reads
+
+Exports from WhatsApp, Telegram, Instagram and Messenger, or messages pasted from WhatsApp Web. On Android you can share a chat straight to Spur. Photos join in, together with the chat or later. Phones remove the location before a web page gets the picture, so a photo finds its place by its time, next to what you wrote.
+
+![Four phone screens: the opening, the home page a year later, a stop in Kyoto, a trip somebody sent](docs/phone.jpg)
 
 ## Measured
 

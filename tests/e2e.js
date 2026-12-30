@@ -357,6 +357,8 @@ const tests = {
     await scanned.goto(url + '#chat');
     await scanned.waitForSelector('.ask');
     assert.equal(new URL(scanned.url()).hash, '');
+    // Firefox leaves a page at once if nobody has touched it yet.
+    await scanned.click('[data-p=other]');
     await scanned.goBack();
     await scanned.waitForSelector('body.home .rail');
   },

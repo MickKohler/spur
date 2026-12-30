@@ -159,6 +159,15 @@ test('WhatsApp: the many ways phones write a date', () => {
     copied.map((m) => new Date(m.u).toISOString().slice(0, 16)),
     ['2025-12-30T23:10', '2026-01-02T08:00'],
   );
+  // Whoever copies a whole page from WhatsApp Web gets its dividers as well.
+  const page = parse(
+    '[23:10, 13.4.2026] Mia: Erste Zeile\nzweite Zeile\n23:10\nGESTERN\n[08:00, 14.4.2026] Al: ok\n14.4.2026',
+    wall,
+  );
+  assert.deepEqual(
+    page.map((m) => m.text),
+    ['Erste Zeile\nzweite Zeile', 'ok'],
+  );
   // Dates in the middle of a message do not start a new one.
   for (const line of [
     '3.4. 12:30 Abfahrt: Gleis 5',
@@ -595,6 +604,15 @@ test('The numbers on the page behind Spur are true', () => {
   }
   assert.deepEqual(Object.keys(about.de), Object.keys(about.en));
 });
+test('The stamp in the README opens the example trip', () => {
+  // Read from docs/scan.jpg with a scanner. Whoever changes the format has to print a new one.
+  const trip = decodeTrip(
+    '#T:F6069RIPYJVLHVUJ0ED40EFT.XF8L7A6083R/7Y55YJ0ED40SFDN:D066A60S.QCYXW0NJ0E950LS0/GD/SYR/N-E68RCR4QD6P0GL0MY.RIX7-BA2:OR5-J*I*ADS1M4KQPM-VM3M:IR1QG-YT-PD.8PIJ4SDXBT9R2JTPVEBGPE6CS06OGEX*SEUHF6JFG51Z1IAIS0P5FG9HRS3*WK4FO8U.R9.XQA1805I4U/U8XKILSI/3-2O0GSJPBGQ-*16VK1XS2Y-U6SAE0RC830563D5H3SEHUQ9*BTIXD0FBRO.D1.SASHC.8IABOISU-LX56:G4P3.CK-RMGXPJABPH8HQATB*8-7A4H6:*AZYPA3BPR2-K3*2ED4G/QIH3N/EXE8XERTNC1Z:6LC.1LYNX.BWSVSHV9JLWEP/BIJH',
+  );
+  assert.deepEqual([trip.name, trip.from, trip.stops.length], ['Japan, first attempt', 'Mick', 5]);
+  assert.match(trip.stops[2].texts[0].text, /a cat and a man with a broom/);
+});
+
 test('Links that were sent once keep working', () => {
   // Written down when the format was finished. If this fails, the format has changed and needs a new version number.
   const back = decodeTrip(OLD_LINK);
