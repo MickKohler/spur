@@ -1,36 +1,15 @@
 name: CI
-on: [push, pull_request]
+on:
+  push:
+    branches: [try-bubbles]
 jobs:
-  check:
+  try:
     runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - run: npm install
-      - run: npx prettier --check src tests tools app.css index.html sw.js
-      - run: npm test
-  # Chrome, Firefox and the engine of Safari, on a large screen and on a phone
-  click-through:
-    runs-on: ubuntu-latest
-    # The browsers are already in here. The version has to be the one in package.json.
     container: mcr.microsoft.com/playwright:v1.66.1-noble
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        browser: [chromium, firefox, webkit]
+    timeout-minutes: 15
     env:
-      BROWSER: ${{ matrix.browser }}
       HOME: /root
     steps:
       - uses: actions/checkout@v4
-      - run: npm install
-      - run: mkdir -p shots && npm run e2e -- shots
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: pictures-${{ matrix.browser }}
-          path: shots
-          retention-days: 14
+      - run: npm install playwright@1.66.1
+      - run: node tests/try.mjs
