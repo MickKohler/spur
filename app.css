@@ -2272,6 +2272,12 @@ dialog::backdrop {
   }
 }
 /* Large monitors: everything grows a little, instead of getting lost. */
+/* In a narrow window the small print leaves the globe its side. */
+@media (min-width: 761px) and (max-width: 1100px) and (min-height: 501px) {
+  .hello .note {
+    max-width: 40vw;
+  }
+}
 @media (min-width: 1800px) and (min-height: 900px) {
   :root {
     --feed: 540px;

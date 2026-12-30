@@ -116,6 +116,27 @@ const found = async (page) => {
   await page.keyboard.press('Shift');
   await page.waitForSelector('.result');
 };
+/** Once the globe is where it belongs, it touches none of the words at home. */
+const clearOfWords = async (page) => {
+  await page.waitForSelector('.hello h1');
+  // Playwright does not wait for asynchronous conditions, so the module is loaded first.
+  await page.evaluate(async () => (window.GLOBE = await import('/src/globe.js')) && null);
+  await page.waitForFunction(() => ['x', 'y', 'r'].every((k) => Math.abs(GLOBE.stage[k] - GLOBE.goal[k]) < 1));
+  const touched = await page.evaluate(() => {
+    const { stage } = GLOBE;
+    const range = document.createRange();
+    return [...document.querySelectorAll('.hello :is(h1, .sub, .note)')].flatMap((e) => {
+      range.selectNodeContents(e);
+      const hits = [...range.getClientRects()].filter(({ left, right, top, bottom }) => {
+        const x = Math.max(left - stage.x, stage.x - right, 0);
+        const y = Math.max(top - stage.y, stage.y - bottom, 0);
+        return Math.hypot(x, y) < stage.r;
+      });
+      return hits.length ? [e.textContent] : [];
+    });
+  });
+  assert.deepEqual(touched, [], 'the globe touches these words');
+};
 const openTrip = async (page, i = 0) => {
   await page.locator('.rail button').nth(i).click();
   await page.waitForSelector('.trip .card.on');
@@ -404,6 +425,7 @@ const tests = {
   },
 
   async 'Look at a trip, switch views and language'(page, shot) {
+    await clearOfWords(page);
     await openTrip(page);
     await page.waitForTimeout(2200);
     assert.equal(await place(page), 'Tokio');
@@ -427,6 +449,9 @@ const tests = {
     await page.evaluate(() => [...document.querySelectorAll('.card')].at(-1).scrollIntoView({ block: 'center' }));
     await arrive(page, 'Hiroshima');
     await page.waitForFunction(() => document.querySelector('#time').textContent === '08:15');
+    await page.click('#home');
+    await page.waitForSelector('body.home .hello');
+    await clearOfWords(page);
   },
 
   async 'The camera goes where the trip is'(page) {
