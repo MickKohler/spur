@@ -81,7 +81,7 @@ export const showRead = ({ sample = false, files = null, text = '', from = null 
         ? `<button class="go" id="r-paste">${t('pasteGo')}</button><button class="soft" id="r-chat">${t('fileOpen')}</button>`
         : `<button class="go" id="r-chat">${t('chatOpen')}</button>`
     }<button class="soft" id="r-photos">${t('photosOpen')}</button></div>
-    <p class="note">${t('noChat')} <button class="t" id="r-sample">${t('sampleOpen')}</button></p>
+    <p class="note">${t('noChat')} <button class="t" id="r-sample">${t('sampleOpen')}</button> ${t('or')} <button class="t" id="r-plan">${t('planOpen')}</button></p>
     ${/iphone|android/.test(from) ? `<p class="note">${t('greyExport')}</p>` : ''}<p class="note" id="r-plane" hidden>${t('airplane')}</p></div>`);
   // Once everything is stored for offline use, the promise can be put to the test.
   if (navigator.serviceWorker?.controller) $('r-plane').hidden = false;
@@ -93,6 +93,7 @@ export const showRead = ({ sample = false, files = null, text = '', from = null 
   $('r-chat').onclick = () => pickFiles('chatfile', (list) => readFiles(list));
   $('r-photos').onclick = () => pickFiles('files', (list) => readFiles(list));
   $('r-sample').onclick = () => readSample();
+  $('r-plan').onclick = () => go.plan();
 };
 
 /** The chat itself lies on the phone, so a stamp takes you there. */

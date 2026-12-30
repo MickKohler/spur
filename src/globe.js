@@ -69,7 +69,8 @@ export const layout = () => {
   W = innerWidth;
   H = innerHeight;
   painter.size(W, H, dpr);
-  const home = S.view === 'home';
+  const view = S.view === 'plan' ? 'write' : S.view;
+  const home = view === 'home';
   // Messages run by, the page itself comes later.
   const flowing = ['flowing', 'opening'].some((name) => document.body.classList.contains(name));
   if (small()) {
@@ -77,7 +78,7 @@ export const layout = () => {
     const aside = S.view === 'read' && !scene.trip;
     goal.x = aside ? W * 1.02 : W / 2;
     // It leaves the lower half to the messages.
-    goal.y = H * (aside ? 0.075 : flowing ? 0.4 : { home: 0.575, trip: 0.22, read: 0.17, write: 0.13, about: 0.12 }[S.view]);
+    goal.y = H * (aside ? 0.075 : flowing ? 0.4 : { home: 0.575, trip: 0.22, read: 0.17, write: 0.13, about: 0.12 }[view]);
     goal.r = aside
       ? W * 0.33
       : {
@@ -86,13 +87,13 @@ export const layout = () => {
           read: H * 0.16,
           write: H * 0.1,
           about: H * 0.1,
-        }[S.view];
+        }[view];
     if (home && !flowing) Object.assign(goal, roomBelowWords());
   } else {
     // At home the globe is larger than the space it has. Everywhere else it stands beside the text.
     const column = home ? 0 : document.querySelector('.ground').offsetWidth;
     goal.x = home ? W * 0.745 : column + (W - column) / 2;
-    goal.y = H * { home: 0.52, trip: 0.47, read: 0.5, write: 0.5, about: 0.5 }[S.view];
+    goal.y = H * { home: 0.52, trip: 0.47, read: 0.5, write: 0.5, about: 0.5 }[view];
     goal.r = home ? Math.min(W * 0.37, H * 0.55) : Math.min((W - column) * 0.44, H * 0.4);
     if (home && !flowing) goal.x = Math.min(W * 0.84, besideWords(goal));
   }

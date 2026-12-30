@@ -2,7 +2,7 @@
 // a new version installs in the background and takes over with the next visit.
 // The block below is written by tools/stamp.mjs, a test makes sure it is current.
 /* stamp */
-const VERSION = '6cef22df80';
+const VERSION = '37f4f0c0c3';
 const SHELL = [
   'index.html',
   'app.css',
@@ -36,6 +36,7 @@ const SHELL = [
   'src/photos.js',
   'src/placefield.js',
   'src/places.js',
+  'src/plan.js',
   'src/postcard.js',
   'src/qr.js',
   'src/read.js',

@@ -97,6 +97,11 @@ const wholeTrip = async (page, name) => {
   await page.click('.head summary');
   await page.click(`[data-b=${name}]`);
 };
+const editTrip = async (page) => {
+  await page.evaluate(() => (document.querySelector('#panel').scrollTop = 0));
+  await page.click('#t-edit');
+  await page.waitForSelector('body.plan .stop');
+};
 const menu = async (page, name) => {
   await page.click('#menu summary');
   await page.click(`[data-item=${name}]`);
@@ -316,9 +321,9 @@ const tests = {
     await page.click('#r-no');
     await wait(page, 'body.home');
     await openTrip(page);
-    await wholeTrip(page, 'name');
-    await page.fill('#n-name', 'Einmal um die Welt');
-    await page.click('.rename .go');
+    await editTrip(page);
+    await page.fill('#p-name', 'Einmal um die Welt');
+    await page.click('#p-save');
     await page.waitForFunction(() => /Einmal um die Welt/.test(document.querySelector('h1')?.innerText));
     await page.reload();
     await openTrip(page);
@@ -666,6 +671,68 @@ const tests = {
     await page.reload();
     await page.waitForTimeout(500);
     assert.equal((await stored(page)).length, 0);
+  },
+
+  async 'Create a whole trip by hand and edit all of it'(page, shot) {
+    const stop = (i) => page.locator('.stop').nth(i);
+    const fill = async (i, name, day) => {
+      await stop(i).locator('.where input').fill('');
+      await stop(i).locator('.where input').pressSequentially(name, { delay: 15 });
+      await stop(i).locator('.where li button').first().waitFor();
+      await page.keyboard.press('Enter');
+      if (day) await stop(i).locator('[data-k=day]').fill(day);
+    };
+    const places = () => page.locator('.card h2').allInnerTexts();
+    await page.click('#plan');
+    await page.click('#p-save');
+    await said(page, 'mindestens einen Ort');
+    await fill(0, 'New York', '2025-08-03');
+    await page.click('#p-add');
+    assert.equal(await stop(1).locator('[data-k=day]').inputValue(), '2025-08-04', 'the next stop starts a day later');
+    await fill(1, 'Boston', '2025-08-11');
+    // Entered last, but in between by date.
+    await page.click('#p-add');
+    await fill(2, 'Philadelph', '2025-08-06');
+    await stop(2).locator('textarea').fill('Käse auf allem.');
+    await page.waitForTimeout(500);
+    await page.reload();
+    await page.click('#plan');
+    assert.equal(await page.locator('.stop').count(), 3, 'an unfinished trip is still there');
+    await choose(page, '.stop [data-do=photos]', fixture('0.jpg'));
+    await page.waitForSelector('.stop .thumbs button');
+    await shot('reise-anlegen');
+    await page.click('#p-save');
+    await page.waitForSelector('body.trip .card');
+    assert.deepEqual(await places(), ['New York', 'Philadelphia', 'Boston']);
+    assert.equal(await text(page, 'h1'), 'Von New York nach Boston');
+    assert.equal(await page.locator('.shots img').count(), 1);
+    const before = await stored(page);
+    assert.deepEqual([...new Set(before.map((m) => m.o))], [-4], 'summer time on the East Coast');
+
+    await editTrip(page);
+    await page.fill('#p-name', 'East Coast');
+    await stop(1).locator('[data-do=remove]').click();
+    await page.click('#p-add');
+    await fill(2, 'Portland');
+    await page.click('#p-save');
+    await page.waitForSelector('body.trip .card');
+    const [first, , last] = await places();
+    assert.deepEqual([first, last], ['New York', 'Portland']);
+    assert.equal(await text(page, 'h1'), 'East Coast');
+    // What was removed comes back under the new name, with everything in it.
+    await page.click('#toast button');
+    await page.waitForFunction(() => document.querySelectorAll('.card').length === 4);
+    const after = await stored(page);
+    assert.deepEqual([...new Set(after.map((m) => m.trip))], ['East Coast']);
+    assert.equal(after.filter((m) => before.some((b) => b.id === m.id)).length, 3, 'nothing is saved twice');
+    assert.equal(after.find((m) => m.place === 'Philadelphia').text, 'Käse auf allem.');
+    assert.equal(after.find((m) => m.place === 'New York').photos.length, 1);
+
+    await page.click('#t-add');
+    assert.equal(await page.locator('.stop').count(), 5, 'the end of a trip has a way to add a place');
+    await page.click('#p-no');
+    await page.waitForSelector('body.trip .card');
+    assert.equal((await stored(page)).length, 4, 'cancelling changes nothing');
   },
 
   async 'Private stays private'(page) {

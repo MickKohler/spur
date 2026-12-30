@@ -1,11 +1,11 @@
 // Looking at a trip: cards scroll past, and the camera flies along with them.
-import { $, $$, esc, focusTitle, lightbox, panel, pickFiles, sheet, small, still, toast } from './dom.js';
+import { $, $$, esc, focusTitle, lightbox, panel, pickFiles, small, still, toast } from './dom.js';
 import { S, canWrite, point, senderOf, trips, tripStats, utc } from './state.js';
 import { HOUR } from './geo.js';
 import { curveThrough, damp, following, layout, onTick, positionAt, redraw, scene, setFollow, setTap, zoomFor } from './globe.js';
 import { altitude, css, lightAt, sunAt } from './light.js';
 import { CREDIT } from './sample.js';
-import { photoSrc, removeSoon, save, tripNameTaken } from './storage.js';
+import { photoSrc, removeSoon, save } from './storage.js';
 import { clock, hush, playVoice, waveform } from './audio.js';
 import { morphTo } from './motion.js';
 import { date, locale, t } from './i18n.js';
@@ -29,7 +29,6 @@ let shown = -1;
 let ride = null; // a scroll we animate ourselves
 let playing = false;
 let rest = 0;
-let renaming = false;
 
 export const current = () => (trip ? { name: trip.name, index: shown } : null);
 
@@ -244,13 +243,13 @@ const nextStep = () => {
 };
 const tripMenu = () =>
   `<details class="more"><summary aria-label="${t('more')}">${ICON.more}</summary><div>
-    ${isOwn() ? `<button data-b="photos">${t('importPhotos')}</button><button data-b="name">${t('rename')}</button>` : ''}<button data-b="all">${t('removeTrip')}</button></div></details>`;
+    ${isOwn() ? `<button data-b="photos">${t('importPhotos')}</button>` : ''}<button data-b="all">${t('removeTrip')}</button></div></details>`;
 const render = () => {
   const from = senderOf(trip);
   panel(`<header class="head"><button class="t back">${ICON.back}${t('allTrips')}</button>
       ${from === null ? '' : `<p class="from">${esc(t('sentBy', from))}</p>`}<h1>${esc(trip.name)}</h1><p>${esc(statsLine())}</p>
-      <div class="ways">${S.sent && canWrite() ? `<button class="go" id="t-keep">${t('keepSent')}</button>` : ''}<button class="${S.sent && canWrite() ? 'soft' : 'go'}" id="t-send">${t('send')}</button>${isOwn() || (canWrite() && trip.ms[0].by) ? tripMenu() : ''}</div></header>
-    ${trip.ms.map(cardFor).join('')}${nextStep()}<div class="tail"></div>`);
+      <div class="ways">${S.sent && canWrite() ? `<button class="go" id="t-keep">${t('keepSent')}</button>` : ''}<button class="${S.sent && canWrite() ? 'soft' : 'go'}" id="t-send">${t('send')}</button>${isOwn() ? `<button class="soft" id="t-edit">${t('editTrip')}</button>` : ''}${isOwn() || (canWrite() && trip.ms[0].by) ? tripMenu() : ''}</div></header>
+    ${trip.ms.map(cardFor).join('')}${isOwn() ? `<button class="t" id="t-add">${t('addStop')}</button>` : ''}${nextStep()}<div class="tail"></div>`);
   cards = $$('.card');
   feed.querySelector('.back').onclick = () => go.home();
   $('t-send').onclick = () => showSend(trip, Math.max(0, shown));
@@ -259,10 +258,12 @@ const render = () => {
       $('t-keep').disabled = true;
       keepSent(Math.max(0, shown));
     };
+  if ($('t-edit')) $('t-edit').onclick = () => go.plan({ name: trip.name });
+  if ($('t-add')) $('t-add').onclick = () => go.plan({ name: trip.name, add: true });
   const pick = () => pickFiles('files', (files) => go.read({ files }));
   const next = feed.querySelector('.invite .go');
   if (next) next.onclick = isOwn() ? pick : () => go.read();
-  const wholeTrip = { photos: pick, name: rename, all: dropTrip };
+  const wholeTrip = { photos: pick, all: dropTrip };
   $$('[data-b]').forEach((b) => {
     b.onclick = () => {
       b.closest('details').open = false;
@@ -311,28 +312,6 @@ const dropTrip = () => {
   removeSoon(ms, t('removedTrip'), () => openTrip(name, index));
   go.home();
 };
-const rename = () => {
-  const { name, ms } = trip;
-  const index = shown;
-  const box = sheet(`<form class="rename"><h2>${t('rename')}</h2><input id="n-name" maxlength="80" aria-label="${t('tripName')}">
-    <button class="go">${t('renameGo')}</button></form>`);
-  const input = $('n-name');
-  input.value = name;
-  input.select();
-  box.querySelector('form').onsubmit = async (e) => {
-    e.preventDefault();
-    const to = input.value.trim();
-    if (!to || to === name) return box.close();
-    if (tripNameTaken(to)) return toast(t('nameTaken'));
-    box.querySelector('.go').textContent = t('saving');
-    renaming = true;
-    for (const x of ms) if (!(await save({ ...x, trip: to }, x))) break;
-    renaming = false;
-    box.close();
-    openTrip(to, index);
-  };
-};
-
 /** Opens a trip at moment `index`. If it no longer exists, goes home. */
 export const openTrip = (name, index = 0) => {
   const found = trips().find((x) => x.name === name);
@@ -378,7 +357,7 @@ const signature = (ms) => JSON.stringify(ms.map((m) => Object.entries(m).sort(([
 let later;
 /** The data changed (another tab or device): update the view without getting in the way. */
 export const refreshTrip = () => {
-  if (!trip || trip.ms[0].demo || trip.ms[0].sent || renaming) return;
+  if (!trip || trip.ms[0].demo || trip.ms[0].sent) return;
   const id = trip.ms[shown]?.id;
   const now = trips().find((x) => x.name === trip.name);
   if (!now) return go.home();

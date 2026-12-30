@@ -106,7 +106,7 @@ const render = () => {
       ${t('onTrip')} <input id="f-trip" value="${esc(d.trip)}" list="f-trips" placeholder="${t('tripName')}" aria-label="${t('trip')}" maxlength="80"></div>
     <datalist id="f-trips">${names.map((n) => `<option value="${esc(n)}">`).join('')}</datalist>
     <textarea id="f-text" aria-label="${t('diary')}" placeholder="${t('tell')}">${esc(d.text)}</textarea>
-    <div id="f-thumbs"></div><div id="f-voice"></div>
+    <div id="f-thumbs" class="thumbs"></div><div id="f-voice"></div>
     <p class="line" id="f-msgbox" ${d.message ? '' : 'hidden'}>${t('toWhom')} <input id="f-to" value="${esc(d.to)}" placeholder="${t('whom')}" aria-label="${t('recipient')}"> ${t('iWrote')} <input id="f-mt" value="${esc(d.message)}" placeholder="${t('what')}" aria-label="${t('message')}"></p>
     <div class="acts"><button type="button" class="t" id="f-pic">${t('addPhoto')}</button><button type="button" class="t" id="f-rec">${t('record')}</button><button type="button" class="t" id="f-msg" aria-expanded="${!!d.message}">${t('addMessage')}</button></div>
     ${S.solo ? '' : `<p class="line slim">${t('whoSees')} <button type="button" class="t" id="f-see"></button>.</p>`}

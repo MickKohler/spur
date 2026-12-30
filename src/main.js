@@ -6,6 +6,7 @@ import { connect, loadBackup, onChange, photoSrc } from './storage.js';
 import { showHome } from './home.js';
 import { current, openTrip, refreshTrip, resizeTrip, stopPlaying } from './trip.js';
 import { addPhotos, draftSnapshot, leaveWrite, showWrite } from './write.js';
+import { addPhotos as addToStop, leavePlan, showPlan } from './plan.js';
 import { leaveRead, readFiles, showRead } from './read.js';
 import { showAbout } from './about.js';
 import { openLink } from './share.js';
@@ -20,12 +21,14 @@ const leave = () => {
   skipOpening();
   stopPlaying();
   leaveWrite();
+  leavePlan();
   leaveRead();
 };
 const views = {
   home: () => showHome(),
   trip: (name, index) => openTrip(name, index),
   write: (options) => showWrite(options),
+  plan: (options) => showPlan(options),
   read: (options) => showRead(options),
   about: () => showAbout(),
 };
@@ -150,7 +153,7 @@ addEventListener('keydown', (e) => {
 $('plus').onclick = () => {
   const option = (id, title, text) => `<button id="${id}"><b>${t(title)}</b><span>${t(text)}</span></button>`;
   const box = sheet(
-    `<h2>${t('addTitle')}</h2>${option('a-chat', 'importChat', 'importChatWhy')}${option('a-photos', 'importPhotos', 'importPhotosWhy')}${option('a-new', 'newMoment', 'newMomentWhy')}`,
+    `<h2>${t('addTitle')}</h2>${option('a-chat', 'importChat', 'importChatWhy')}${option('a-photos', 'importPhotos', 'importPhotosWhy')}${option('a-trip', 'newTrip', 'newTripWhy')}${option('a-new', 'newMoment', 'newMomentWhy')}`,
   );
   const choose = (id, f) => {
     $(id).onclick = () => {
@@ -160,6 +163,7 @@ $('plus').onclick = () => {
   };
   choose('a-chat', () => go.read());
   choose('a-photos', () => pickFiles('files', (files) => go.read({ files })));
+  choose('a-trip', () => go.plan());
   choose('a-new', () => go.write({}));
 };
 $('home').onclick = () => {
@@ -188,7 +192,9 @@ addEventListener('drop', (e) => {
   dragging(false);
   const files = [...e.dataTransfer.files];
   if (!files.length || !canWrite()) return;
-  if (S.view === 'write' && files.every((f) => f.type.startsWith('image/'))) return addPhotos(files);
+  const pictures = files.every((f) => f.type.startsWith('image/'));
+  if (S.view === 'write' && pictures) return addPhotos(files);
+  if (S.view === 'plan') return pictures && addToStop(files);
   go.read({ files });
 });
 
@@ -199,6 +205,7 @@ addEventListener('paste', (e) => {
   const files = [...e.clipboardData.files];
   const text = e.clipboardData.getData('text/plain');
   if (S.view === 'write') return files.length && addPhotos(files);
+  if (S.view === 'plan') return files.length && addToStop(files);
   if (files.length) go.read({ files });
   else if (text.trim()) go.read({ text });
 });

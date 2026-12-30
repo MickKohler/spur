@@ -23,7 +23,8 @@ const card = (trip, i) => {
 };
 const newcomer = () => `<div class="hello first"><h1>${t('hero')}</h1><p class="sub">${t('heroWhy')}</p>
   <div class="ways"><button class="go" id="begin">${t('heroGo')}</button><button class="soft" id="example">${t('heroExample')}</button></div>
-  <p class="note">${t(S.solo ? 'heroPrivate' : 'heroPrivateLive')} <button class="t" id="why">${t('heroHow')}</button></p></div>`;
+  <p class="note">${t(S.solo ? 'heroPrivate' : 'heroPrivateLive')} <button class="t" id="why">${t('heroHow')}</button></p>
+  <p class="note">${t('heroNoChat')} <button class="t" id="plan">${t('heroPlan')}</button></p></div>`;
 const returning = (hint) =>
   hint
     ? `<div class="hello"><h1>${esc(hint.title)}</h1><p class="sub">${esc(hint.line)}</p>
@@ -64,6 +65,7 @@ export const showHome = () => {
   on('begin', () => go.read());
   on('example', () => go.read({ sample: true }));
   on('why', () => go.about());
+  on('plan', () => go.plan());
   const open = (i, moment = 0) => {
     const button = $$('[data-i]')[i];
     if (moment === 0 && button) morphFrom(button.querySelector('img'), 14);

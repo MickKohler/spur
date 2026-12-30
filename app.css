@@ -1391,19 +1391,20 @@ textarea {
   resize: none;
   field-sizing: content;
 }
-#f-text:focus {
+#f-text:focus,
+.stop textarea:focus {
   outline: 0;
 }
-#f-thumbs {
+.thumbs {
   display: flex;
   gap: 10px;
   flex-wrap: wrap;
   margin-top: 12px;
 }
-#f-thumbs button {
+.thumbs button {
   position: relative;
 }
-#f-thumbs img {
+.thumbs img {
   height: 104px;
   width: 104px;
   object-fit: cover;
@@ -1411,10 +1412,10 @@ textarea {
   display: block;
   transition: opacity 0.3s;
 }
-#f-thumbs button:hover img {
+.thumbs button:hover img {
   opacity: 0.55;
 }
-#f-thumbs button::after {
+.thumbs button::after {
   content: attr(data-off);
   position: absolute;
   left: 7px;
@@ -1451,6 +1452,81 @@ textarea {
 }
 .foot .go {
   flex: 1;
+}
+
+/* ---------- A whole trip ---------- */
+.planner h1 {
+  font-size: clamp(30px, 3vw, 44px);
+}
+.planner .sub {
+  font-size: 17px;
+  max-width: 44ch;
+}
+#p-name {
+  width: 100%;
+  margin: 18px 0 8px;
+  padding: 4px 0;
+  background: none;
+  border: 0;
+  border-bottom: 2px solid var(--line);
+  font:
+    700 28px/1.3 'Spur Display',
+    sans-serif;
+  letter-spacing: -0.025em;
+}
+#p-name:focus {
+  outline: 0;
+  border-color: currentColor;
+}
+.stop {
+  padding: 24px 0 14px;
+  border-bottom: 2px solid var(--line);
+}
+.stop .line {
+  margin: 0;
+}
+.stop .line.first {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+}
+.stop .p-where,
+.stop .p-where input {
+  flex: 1;
+  width: 100%;
+  margin-left: 0;
+}
+.stop .where {
+  display: block;
+}
+.stop .line.slim {
+  margin-top: 8px;
+}
+.stop .line.slim input {
+  min-width: 0;
+  font-size: 18px;
+}
+.stop textarea {
+  margin-top: 14px;
+  min-height: 1.6em;
+  font-size: 19px;
+}
+.stop .kept {
+  margin: 10px 0 0;
+}
+.stop .kept .t,
+.p-voice .t {
+  min-height: 0;
+  font-size: 15px;
+}
+.p-voice {
+  margin-top: 10px;
+}
+#p-add,
+#t-add {
+  margin: 14px 0 26px;
+  font-size: 19px;
 }
 
 /* ---------- Dialogs ---------- */
@@ -1491,14 +1567,6 @@ dialog::backdrop {
   display: block;
   font-size: 19px;
 }
-.rename {
-  gap: 14px;
-  min-height: 0;
-}
-.rename h2 {
-  margin: 0 !important;
-}
-.rename input,
 #s-url,
 #s-from {
   background: var(--faint);
@@ -1922,6 +1990,8 @@ dialog::backdrop {
   }
   .head .ways {
     margin-top: 12px;
+    flex-wrap: nowrap;
+    gap: 14px;
   }
   .card {
     margin-bottom: 48px;
@@ -2010,6 +2080,16 @@ dialog::backdrop {
   }
   .line {
     font-size: 22px;
+  }
+  /* Day and time stay on one line. */
+  .stop .line.slim {
+    display: flex;
+    align-items: baseline;
+    font-size: 17px;
+  }
+  .stop .line.slim input {
+    font-size: 16px;
+    padding: 0 2px;
   }
   .write .bar #home {
     visibility: visible;
