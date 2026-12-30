@@ -385,6 +385,21 @@ test('Places: German words that are also villages, and regions with their articl
     assert.equal(where(text), expected, text);
 });
 
+test('Places: popular destinations lie in the right country', () => {
+  const destinations = JSON.parse(file('tests/fixtures/destinations.json'));
+  const wrong = [];
+  for (const [country, names] of Object.entries(destinations))
+    for (const name of names.split(', '))
+      for (const origin of [
+        [8.4, 49], // from Germany
+        [-95, 40], // from the US
+      ]) {
+        const options = index.names.get(normalize(name));
+        if (!options || whichOne(options, [], origin).country !== country) wrong.push(`${name} (${country})`);
+      }
+  assert.deepEqual(wrong, []);
+});
+
 test('Places: every other spelling belongs to a place in the list', () => {
   assert.deepEqual([...cityNames.keys()], [], 'names without a city');
   assert.ok(listed.size > 80);

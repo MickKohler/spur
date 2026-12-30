@@ -36,7 +36,7 @@ export const about = {
         'meldet es in 849 Monaten Alltag, in denen keine versteckt war. Mindestens eine davon war echt: Jemand war wirklich in Japan.',
       ],
       [
-        '238 von 238',
+        '244 von 244',
         'Orten, bei denen es sich in 39.447 gesprochenen deutschen Sätzen sicher ist, gibt es wirklich. Im ersten Versuch wurde aus „an Corona erkrankt“ noch eine Reise nach Corona in Kalifornien.',
       ],
       ['292 Byte', 'braucht eine Reise mit fünf Halten und allen Worten. So viel passt in gut zwei SMS.'],
@@ -142,7 +142,7 @@ export const about = {
         'is what it reports in 849 months of everyday life with nothing hidden. At least one of them was real: somebody actually went to Japan.',
       ],
       [
-        '238 of 238',
+        '244 of 244',
         'places it is sure about in 39,447 spoken German sentences really are places. The first run still turned “an Corona erkrankt” (down with Covid) into a trip to Corona, California.',
       ],
       ['282 bytes', 'hold a trip with five stops and every word. That is about two text messages.'],

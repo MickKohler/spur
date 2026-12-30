@@ -43,11 +43,11 @@ Exports from WhatsApp, Telegram, Instagram and Messenger, or messages pasted fro
 |---|---|
 | Does it find a trip among everyday messages? | 72 of 72 hidden trips, 215 of 216 stops, 81 % of their stories |
 | Does it invent trips? | 8 reported in 849 months of everyday life with nothing hidden. At least one was real: somebody actually went to Japan. |
-| Does it take German words for places? | In 39,447 spoken German sentences it is sure about a place 238 times, and all 238 are names of places. The first run still turned "an Corona erkrankt" (down with Covid) into a trip to Corona, California. |
+| Does it take German words for places? | In 39,447 spoken German sentences it is sure about a place 244 times, and all 244 are names of places. The first run still turned "an Corona erkrankt" (down with Covid) into a trip to Corona, California. |
 | How long does it take? | About 0.1 s for a chat with a few thousand messages |
 | Does anything leave the browser? | No. A content security policy forbids it, and every click test fails on any request that is not for Spur's own files. |
 
-Everyday life is the [NUS SMS Corpus](https://github.com/kite1988/nus-sms-corpus) (Chen and Kan, 2013), real text messages from 46 people. The hidden trips are written by hand, so with real travellers Spur will miss more than this suggests. The German sentences come from [Common Voice](https://github.com/common-voice/common-voice), all 238 finds were checked by reading them. Repeat both with `node tools/measure.mjs` and `node tools/places.mjs`.
+Everyday life is the [NUS SMS Corpus](https://github.com/kite1988/nus-sms-corpus) (Chen and Kan, 2013), real text messages from 46 people. The hidden trips are written by hand, so with real travellers Spur will miss more than this suggests. The German sentences come from [Common Voice](https://github.com/common-voice/common-voice), all 244 finds were checked by reading them. Repeat both with `node tools/measure.mjs` and `node tools/places.mjs`.
 
 ## Decisions, and what they cost
 
@@ -75,7 +75,7 @@ The next step is five people, one chat each, and watching without helping. For t
 
 ## Under the hood
 
-- **Places without tracking.** `src/mentions.js` tells "landed in Lisbon" from "are you in Lisbon?", "mum is in Hamburg" and "nach Essen suchen" (Essen is a city, and German for food). `src/assemble.js` turns such signs into stays and trips: "tomorrow to Matera" places the next evening's story there, a train cannot reach Lagos in Nigeria, and a place you name every month is home.
+- **Places without tracking.** `src/mentions.js` tells "landed in Lisbon" from "are you in Lisbon?", "mum is in Hamburg" and "nach Essen suchen" (Essen is a city, and German for food). `src/assemble.js` turns such signs into stays and trips: "tomorrow to Matera" places the next evening's story there, a train cannot reach Lagos in Nigeria, and a place you name every month is home. A test keeps 998 popular destinations in the right country, because Bali is also a town in India.
 - **A trip in 282 bytes.** `src/squeeze.js` predicts each bit from what came before, having read a page of travel talk first. For such short texts it needs a third less than ZIP. `src/qr.js` writes the code itself, `src/link.js` the format. Locations are rounded to about 300 m.
 - **Words turn into light.** `src/fx.js` samples the letters of a message as they are laid out on the page and lets them fly to a point on the turning globe.
 - **One painter, three stages.** `src/paint.js` draws the globe for the page, the postcard and the film. It only computes the coast in view, about fifty times less work per frame on a slow phone. A test compares it with the complete map, pixel by pixel.

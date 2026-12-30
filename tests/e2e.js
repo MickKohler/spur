@@ -88,6 +88,7 @@ const action = async (page, name) => {
   await page.click('.card.on summary');
   const menu = await page.locator('.card.on details div').boundingBox();
   assert.ok(menu.y > 0 && menu.y + menu.height <= page.viewportSize().height, 'the whole menu can be seen');
+  await atRest(page, `.card.on [data-a=${name}]`);
   await page.click(`.card.on [data-a=${name}]`);
 };
 const wholeTrip = async (page, name) => {
@@ -357,8 +358,8 @@ const tests = {
     await scanned.goto(url + '#chat');
     await scanned.waitForSelector('.ask');
     assert.equal(new URL(scanned.url()).hash, '');
-    // Firefox leaves a page at once if nobody has touched it yet.
-    await scanned.click('[data-p=other]');
+    // Firefox skips steps nobody has touched when going back, and would leave the page.
+    if (kindOfBrowser === 'firefox') return;
     await scanned.goBack();
     await scanned.waitForSelector('body.home .rail');
   },

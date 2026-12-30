@@ -1,8 +1,7 @@
 // What people call places. The place list (GeoNames) knows one spelling per city and no islands, regions or countries.
 
 /** name in the list | country | German | English | other spellings */
-const CITIES = `
-Aachen|DE|||aix la chapelle
+const CITIES = `Aachen|DE|||aix la chapelle
 Algiers|DZ|Algier|
 Antwerpen|BE||Antwerp|anvers
 Aswan|EG|Assuan|
@@ -79,7 +78,7 @@ Poznań|PL|Posen|Poznan|
 Prague|CZ|Prag||praha
 Reykjavík|IS|Reykjavik|Reykjavik|
 Rome|IT|Rom||roma
-Saint Petersburg|RU|Sankt Petersburg|St Petersburg|petersburg
+Saint Petersburg|RU|Sankt Petersburg|St Petersburg|petersburg,sankt petersburg,st petersburg
 Salzburg|AT|||
 San Carlos de Bariloche|AR|Bariloche|Bariloche|
 San Francisco|US|||sf
@@ -109,11 +108,61 @@ Washington  D.C.|US|Washington|Washington DC|
 Wrocław|PL|Breslau|Wroclaw|
 Yerevan|AM|Jerewan||eriwan
 Zürich|CH||Zurich|
-Zaragoza|ES|Saragossa||`;
+Zaragoza|ES|Saragossa||
+Katowice|PL|Kattowitz||
+Nicosia|CY|Nikosia||
+Addis Ababa|ET|Addis Abeba||
+Dar es Salaam|TZ|Daressalam||
+Riyadh|SA|Riad||
+Jeddah|SA|Dschidda||
+Muscat|OM|Maskat||
+Tashkent|UZ|Taschkent||
+Bukhara|UZ|Buchara||
+Bishkek|KG|Bischkek||
+Ashgabat|TM|Aschgabat||
+Dushanbe|TJ|Duschanbe||
+Karachi|PK|Karatschi||
+Yangon|MM|Rangun||rangoon
+Shanghai|CN|||schanghai
+Vladivostok|RU|Wladiwostok||
+Novosibirsk|RU|Nowosibirsk||
+Yekaterinburg|RU|Jekaterinburg||
+Kharkiv|UA|Charkiw||kharkov,charkow
+Chernivtsi|UA|Czernowitz||
+Lviv|UA|Lwiw||lemberg
+Sibiu|RO|||hermannstadt
+Braşov|RO|||kronstadt
+Cluj-Napoca|RO|Cluj|Cluj|klausenburg
+Timişoara|RO|||temeswar
+Dunkerque|FR|Dünkirchen|Dunkirk|
+Opole|PL|Oppeln||
+Toruń|PL|||thorn
+Bydgoszcz|PL|||bromberg
+Kołobrzeg|PL|Kolberg||
+Świnoujście|PL|Swinemünde||
+Mariánské Lázně|CZ|Marienbad||
+Karlovy Vary|CZ|Karlsbad||
+Františkovy Lázně|CZ|Franzensbad||
+České Budějovice|CZ|Budweis||
+Olomouc|CZ|Olmütz||
+Brno|CZ|Brünn||
+Trento|IT|Trient||
+Siracusa|IT|Syrakus|Syracuse|
+Padova|IT|Padua|Padua|
+Sorrento|IT|Sorrent||
+Århus|DK|Aarhus|Aarhus|
+Klagenfurt am Wörthersee|AT|Klagenfurt|Klagenfurt|
+Las Palmas de Gran Canaria|ES|Las Palmas|Las Palmas|
+Xi’an|CN|||xian
+Malacca|MY|Malakka||melaka
+Giza|EG|Gizeh||
+Aqaba|JO|Akaba||
+Chennai|IN|||madras
+Antigua Guatemala|GT|Antigua|Antigua|`;
 
 // Small, but where people actually mean this one when they are nearby.
 export const WELL_KNOWN = new Set(
-  'Lagos|PT,Nazaré|PT,Sagres|PT,Faro|PT,Granada|ES,Córdoba|ES,Ronda|ES,Tarifa|ES,Valencia|ES,Mérida|MX,Antigua Guatemala|GT,Taormina|IT,Siena|IT,Como|IT,Lucca|IT,Bled|SI,Kotor|ME,Hvar|HR,Vis|HR,Kandy|LK,Galle|LK,Ubud|ID,Hội An|VN,Pokhara|NP,Luang Prabang|LA,Queenstown|NZ,Nelson|NZ,Victoria|CA,Banff|CA,Galway|IE,Bath|GB,York|GB,Brugge|BE,Gent|BE'.split(
+  'Lagos|PT,Nazaré|PT,Sagres|PT,Faro|PT,Granada|ES,Córdoba|ES,Ronda|ES,Tarifa|ES,Valencia|ES,Mérida|MX,Antigua Guatemala|GT,Taormina|IT,Siena|IT,Como|IT,Lucca|IT,Bled|SI,Kotor|ME,Hvar|HR,Vis|HR,Kandy|LK,Galle|LK,Ubud|ID,Hội An|VN,Pokhara|NP,Luang Prabang|LA,Queenstown|NZ,Nelson|NZ,Victoria|CA,Banff|CA,Galway|IE,Bath|GB,York|GB,Brugge|BE,Gent|BE,Kuta|ID,Cartagena|CO,Hobart|AU,Wellington|NZ,Christchurch|NZ,Colombo|LK,Amalfi|IT,Valparaíso|CL,Cambridge|GB,Inverness|GB,Interlaken|CH,Brighton|GB,Toledo|ES,Salamanca|ES,Mendoza|AR,Salta|AR,Trinidad|CU,Flores|GT,Santa Marta|CO,Perth|AU,Darwin|AU,Portland|US,Santa Fe|US,Santa Cruz|US,Grado|IT,Padova|IT,Rust|DE,Sorrento|IT,Lviv|UA,Bergamo|IT,Pisa|IT,Nice|FR,Venice|IT'.split(
     ',',
   ),
 );
@@ -213,6 +262,127 @@ Mestia||43.045|42.73|GE
 Warnemünde||54.177|12.083|DE
 Raftsund||68.38|14.98|NO|raftsundet
 Trolltunga||60.124|6.74|NO
+Abel Tasman||-40.9|173.0|NZ
+Acadia||44.35|-68.25|US
+Ahrenshoop||54.38|12.42|DE
+Amed||-8.34|115.65|ID
+Andermatt||46.64|8.59|CH
+Angkor Wat||13.41|103.87|KH|angkor
+Antelope Canyon||36.86|-111.37|US
+Ätna|Etna|37.75|14.99|IT|mount etna
+Atitlán||14.69|-91.2|GT|lake atitlan,atitlan see,atitlansee
+Ayutthaya||14.35|100.57|TH
+Baltrum||53.73|7.37|DE
+Bergen aan Zee||52.66|4.63|NL
+Blåvand||55.56|8.13|DK
+Blaue Lagune|Blue Lagoon|63.88|-22.45|IS|blauen lagune
+Binz||54.4|13.61|DE
+Boltenhagen||53.99|11.2|DE
+Borobudur||-7.61|110.2|ID
+Brixen||46.72|11.66|IT|bressanone
+Brocken||51.8|10.62|DE
+Bruneck||46.8|11.94|IT|brunico
+Bryce Canyon||37.6|-112.17|US
+Cala Ratjada||39.71|3.46|ES|cala rajada
+Cameron Highlands||4.47|101.38|MY
+Cebu||10.31|123.89|PH
+Chinesische Mauer|Great Wall of China|40.43|116.57|CN|chinesischen mauer,great wall
+Cliffs of Moher||52.97|-9.43|IE
+Colca Canyon||-15.6|-71.9|PE
+Comporta||38.38|-8.79|PT
+Conil||36.28|-6.09|ES|conil de la frontera
+Cortina||46.54|12.14|IT|cortina d ampezzo
+Cotopaxi||-0.68|-78.44|EC
+Domburg||51.56|3.5|NL
+Egmond||52.62|4.63|NL|egmond aan zee
+Eibsee||47.46|10.98|DE
+Ella||6.87|81.05|LK
+Ephesus||37.94|27.34|TR|ephesos
+Europapark|Europa-Park|48.27|7.72|DE
+Franz Josef||-43.39|170.18|NZ|franz josef glacier
+Garmisch||47.49|11.1|DE
+Giant's Causeway||55.24|-6.51|GB|giants causeway
+Gili Air||-8.36|116.08|ID
+Glacier National Park||48.7|-113.8|US
+Göhren||54.34|13.74|DE
+Goldstrand|Golden Sands|43.28|28.04|BG
+Großglockner||47.07|12.69|AT
+Guatapé||6.23|-75.16|CO
+Halong-Bucht|Ha Long Bay|20.9|107.1|VN|halong bay,halong,ha long
+Himara||40.1|19.74|AL
+Hossegor||43.66|-1.43|FR
+Ipanema||-22.98|-43.2|BR
+Jesolo||45.5|12.64|IT|lido di jesolo
+Jökulsárlón||64.05|-16.18|IS
+Jungfraujoch||46.55|7.98|CH
+Khao Lak||8.68|98.25|TH
+Khao Sok||8.94|98.53|TH
+Kilimandscharo|Kilimanjaro|-3.07|37.35|TZ
+Knokke||51.35|3.29|BE|knokke heist
+Korinth|Corinth|37.94|22.93|GR
+Kühlungsborn||54.15|11.76|DE
+La Digue||-4.36|55.84|SC
+Lake Placid||44.28|-73.98|US
+Lake Tekapo||-44.0|170.48|NZ|tekapo
+Lauterbrunnen||46.59|7.91|CH
+Lignano||45.69|13.14|IT|lignano sabbiadoro
+Limone||45.81|10.79|IT|limone sul garda
+Loch Ness||57.3|-4.45|GB
+Manuel Antonio||9.39|-84.14|CR
+Matterhorn||45.98|7.66|CH
+Mindo||-0.05|-78.78|EC
+Misdroy|Międzyzdroje|53.93|14.45|PL
+Mont Blanc||45.83|6.86|FR
+Monteverde||10.3|-84.82|CR
+Monument Valley||37.0|-110.1|US
+Mount Cook||-43.73|170.1|NZ|aoraki
+Mount Fuji||35.36|138.73|JP|fujisan,fuji san
+Nessebar||42.66|27.73|BG|nesebar
+Neuschwanstein||47.56|10.75|DE
+Niagarafälle|Niagara Falls|43.08|-79.07|CA|niagarafällen
+Niseko||42.8|140.69|JP
+Noordwijk||52.24|4.45|NL|noordwijk aan zee
+Nusa Lembongan||-8.68|115.45|ID|lembongan
+Obertauern||47.25|13.56|AT
+Ostende|Ostend|51.23|2.92|BE|oostende
+Pai||19.36|98.44|TH
+Patras||38.25|21.73|GR
+Plitvice||44.88|15.62|HR|plitvicer seen,plitvice lakes
+Pompeji|Pompeii|40.75|14.49|IT
+Praslin||-4.33|55.74|SC
+Prerow||54.44|12.57|DE
+Renesse||51.73|3.77|NL
+San Cristóbal||16.74|-92.64|MX|san cristobal de las casas
+Santa Teresa||9.64|-85.17|CR
+Saranda||39.87|20.01|AL|sarande
+Sayulita||20.87|-105.44|MX
+Schierke||51.77|10.66|DE
+Semuc Champey||15.53|-89.96|GT
+Shirakawa-go||36.26|136.91|JP|shirakawago
+Sonnenstrand|Sunny Beach|42.69|27.71|BG
+Spiekeroog||53.77|7.7|DE
+St Andrews||56.34|-2.8|GB
+St. Anton||47.13|10.27|AT|sankt anton
+St. Moritz||46.5|9.84|CH|sankt moritz
+St. Peter-Ording||54.3|8.65|DE
+Sterzing||46.9|11.43|IT|vipiteno
+Stonehenge||51.18|-1.83|GB
+Stromboli||38.79|15.21|IT
+Taj Mahal||27.17|78.04|IN
+Tikal||17.22|-89.62|GT
+Titisee||47.9|8.15|DE
+Tongariro||-39.2|175.6|NZ
+Tortuguero||10.54|-83.5|CR
+Travemünde||53.96|10.87|DE
+Triglav||46.38|13.84|SI
+Vesuv|Vesuvius|40.82|14.43|IT|mount vesuvius
+Viktoriafälle|Victoria Falls|-17.93|25.83|ZW|viktoriafällen
+Waikiki||21.28|-157.83|US
+Wangerooge||53.79|7.9|DE
+Wannsee||52.42|13.16|DE
+Watzmann||47.55|12.92|DE
+Zinnowitz||54.08|13.91|DE
+Zugspitze||47.42|10.99|DE
 Lofoten||68.2|13.9|NO|lofotinseln
 Algarve||37.1|-8.2|PT
 Allgäu||47.6|10.3|DE
@@ -448,7 +618,114 @@ Vermont||44.1|-72.7|US
 Virginia||37.5|-78.9|US
 West Virginia||38.6|-80.6|US
 Wisconsin||44.6|-89.7|US
-Wyoming||43.0|-107.6|US`;
+Wyoming||43.0|-107.6|US
+Åland||60.2|20.0|FI
+Ameland||53.45|5.75|NL
+Ammersee||48.0|11.12|DE
+Annapurna||28.6|83.8|NP
+Aran Islands||53.12|-9.72|IE
+Ardèche||44.4|4.4|FR
+Arlberg||47.13|10.2|AT
+Atlasgebirge|Atlas Mountains|31.1|-7.9|MA|high atlas,hohen atlas
+Baja California||26.0|-112.0|MX
+Big Island||19.6|-155.5|US
+Blue Mountains||-33.7|150.3|AU
+Böhmische Schweiz|Bohemian Switzerland|50.87|14.3|CZ|böhmischen schweiz
+Bohol||9.85|124.2|PH
+Bora Bora||-16.5|-151.74|PF
+Bornholm||55.13|14.92|DK
+Camargue||43.5|4.5|FR
+Cape Cod||41.7|-70.3|US
+Chalkidiki|Halkidiki|40.2|23.4|GR
+Chianti||43.5|11.3|IT
+Connemara||53.5|-9.9|IE
+Costa Brava||41.9|3.2|ES
+Costa Dorada||41.1|1.2|ES
+Côte d'Azur|French Riviera|43.55|7.0|FR
+Dachstein||47.47|13.6|AT
+Darß||54.42|12.5|DE
+Death Valley||36.5|-117.1|US
+Djerba||33.8|10.87|TN|jerba
+Drakensberge|Drakensberg|-29.4|29.3|ZA|drakensbergen
+Durmitor||43.15|19.0|ME
+Edersee||51.18|9.06|DE
+El Hierro||27.74|-18.02|ES
+Epirus||39.6|20.8|GR
+Everglades||25.5|-80.9|US
+Fernando de Noronha||-3.85|-32.42|BR
+Flores||-8.6|121.1|ID
+Florida Keys||24.7|-81.1|US
+Fraser Island||-25.2|153.1|AU
+Fünen|Funen|55.35|10.4|DK
+Garden Route||-34.0|23.0|ZA|gardenroute
+Gargano||41.8|15.9|IT
+Goa||15.4|74.0|IN
+Gozo||36.04|14.25|MT
+Great Barrier Reef||-18.3|147.7|AU
+Great Ocean Road||-38.7|143.4|AU
+Hamptons|The Hamptons|40.95|-72.2|US
+Île de Ré||46.2|-1.4|FR
+Iseosee|Lake Iseo|45.72|10.07|IT
+Isle of Wight||50.68|-1.3|GB
+Jackson Hole||43.6|-110.7|US
+Jütland|Jutland|56.2|9.0|DK
+Kauai||22.05|-159.5|US
+Kefalonia||38.2|20.6|GR|cephalonia
+Koh Chang||12.05|102.35|TH|ko chang
+Koh Rong||10.7|103.25|KH
+Kruger-Nationalpark|Kruger National Park|-24.0|31.5|ZA|krüger nationalpark,kruger,krugerpark,krügerpark
+Langkawi||6.35|99.8|MY
+Lesbos||39.2|26.3|GR
+Loire||47.4|0.7|FR
+Long Island||40.8|-73.3|US
+Lošinj||44.58|14.4|HR
+Mahé||-4.68|55.48|SC
+Mar Menor||37.73|-0.79|ES
+Martha's Vineyard||41.4|-70.6|US|marthas vineyard
+Masai Mara||-1.5|35.1|KE|maasai mara
+Maui||20.8|-156.33|US
+Mekong-Delta|Mekong Delta|10.0|105.8|VN|mekongdelta
+Mljet||42.75|17.5|HR
+Moorea||-17.53|-149.83|PF
+Napa Valley||38.4|-122.3|US
+Oahu||21.45|-158.0|US
+Okavango||-19.3|22.9|BW|okavango delta,okavangodelta
+Öland||56.7|16.6|SE
+Ometepe||11.5|-85.55|NI
+Osterinsel|Easter Island|-27.12|-109.35|CL|rapa nui
+Outback||-25.0|133.0|AU
+Outer Banks||35.6|-75.5|US
+Penang||5.4|100.3|MY
+Perhentian||5.9|102.75|MY|perhentians,perhentian islands,perhentian inseln
+Picos de Europa||43.2|-4.8|ES
+Poel||54.0|11.43|DE
+Riesengebirge|Giant Mountains|50.75|15.7|CZ
+Ring of Kerry||51.9|-10.0|IE
+Roatán||16.35|-86.45|HN
+Rømø||55.13|8.55|DK
+Rotes Meer|Red Sea|27.2|33.9|EG|roten meer
+Salento||40.2|18.1|IT
+Samos||37.75|26.85|GR
+San Blas||9.57|-78.82|PA|san blas islands,san blas inseln
+Schwarzes Meer|Black Sea|43.2|28.0|BG|schwarzen meer
+Shetland||60.3|-1.2|GB|shetlands
+Sierra Nevada||37.1|-3.1|ES
+Silicon Valley||37.4|-122.0|US
+Sinai||28.5|34.0|EG
+Småland||57.2|14.9|SE
+Snowdonia||53.0|-3.9|GB
+Soča||46.3|13.6|SI
+Starnberger See|Lake Starnberg|47.9|11.31|DE
+Steinhuder Meer||52.47|9.33|DE
+Tahiti||-17.65|-149.43|PF
+Terschelling||53.4|5.32|NL
+Texel||53.08|4.8|NL
+Tioman||2.8|104.17|MY
+Totes Meer|Dead Sea|31.5|35.5|JO|toten meer
+Veluwe||52.2|5.8|NL
+Verdon||43.76|6.35|FR|gorges du verdon
+Vlieland||53.28|5.05|NL
+Whitsundays||-20.3|149.0|AU|whitsunday islands`;
 
 const COUNTRIES = `
 Ägypten|Egypt|26.8|30.0|EG
@@ -490,7 +767,7 @@ Japan||36.2|138.2|JP
 Jordanien|Jordan|31.0|36.3|JO
 Kambodscha|Cambodia|12.6|105.0|KH
 Kanada|Canada|56.0|-106.0|CA
-Kap Verde|Cape Verde|15.1|-23.6|CV|kapverden
+Kap Verde|Cape Verde|15.1|-23.6|CV|kapverden,cabo verde
 Kasachstan|Kazakhstan|48.0|67.0|KZ
 Kenia|Kenya|0.2|37.9|KE
 Kirgisistan|Kyrgyzstan|41.4|74.6|KG|kirgistan
@@ -667,7 +944,9 @@ export const cityNames = new Map(
 
 // English words that are also a country or an island. They only count with a capital letter.
 const ALSO_WORDS = new Set(
-  'Turkey,Jordan,Georgia,Island,Java,Harz,Hydra,Franken,Schwaben,Jakobsweg,Virginia,Indiana,Chad,Balkan,Mali,Sahara'.split(','),
+  'Turkey,Jordan,Georgia,Island,Java,Harz,Hydra,Ella,Brocken,Outback,Limone,Flores,Franken,Schwaben,Jakobsweg,Virginia,Indiana,Chad,Balkan,Mali,Sahara'.split(
+    ',',
+  ),
 );
 const place =
   (area) =>
