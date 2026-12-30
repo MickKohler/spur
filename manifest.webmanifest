@@ -1,13 +1,46 @@
 {
+  "id": "./",
   "name": "Spur",
   "short_name": "Spur",
-  "description": "A travel journal on a globe that builds itself from your photos and chats.",
+  "description": "You already wrote your travel diary. Spur finds it in your chats and puts it on a globe.",
   "start_url": "./",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#74c8f2",
-  "theme_color": "#74c8f2",
+  "background_color": "#2e9cff",
+  "theme_color": "#2e9cff",
   "icons": [
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
     { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }
-  ]
+  ],
+  "share_target": {
+    "action": "./receive",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "files": [
+        {
+          "name": "files",
+          "accept": [
+            "text/plain",
+            ".txt",
+            "application/zip",
+            ".zip",
+            "image/*",
+            ".jpg",
+            ".jpeg",
+            ".png",
+            ".webp",
+            "audio/*",
+            ".opus",
+            ".m4a",
+            "video/*",
+            ".mp4",
+            "application/octet-stream"
+          ]
+        }
+      ]
+    }
+  }
 }

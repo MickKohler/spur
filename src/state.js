@@ -1,10 +1,11 @@
 // Shared state and the data model. A moment is a plain object:
-// { id, trip, place, lat, lon, t: "2026-04-02T23:10" (local time), o: hours from UTC, text, msg, chat, photos, voice, shared }
+// { id, trip, place, lat, lon, t: "2026-04-02T23:10" (local time), o: hours from UTC, z: "Asia/Tokyo",
+//   text, msg, chat, photos, voice, shared }
 import { HOUR, kilometres } from './geo.js';
 import { lang } from './i18n.js';
 import { sampleMoments } from './sample.js';
 
-const flag = (key) => {
+export const flag = (key) => {
   try {
     const v = localStorage.getItem(key);
     return v === null ? null : v === '1';
@@ -19,7 +20,7 @@ export const setFlag = (key, on) => {
 };
 
 export const S = {
-  view: 'home', // home | trip | write
+  view: 'home', // home | trip | write | read | about
   owner: true,
   guest: false,
   live: false, // connected to the claude.ai database
@@ -28,6 +29,8 @@ export const S = {
   shared: [],
   local: [],
   pending: new Set(), // deleted, but can still be undone
+  sent: null, // a trip that came with the link: { name, from, ms }
+  seen: flag('spur-seen') === true, // the opening has been played
   showDemo: flag('spur-demo'),
   satellite: flag('spur-sat') === true,
 };
@@ -40,10 +43,13 @@ export const ownMoments = () => [...S.mine, ...S.shared, ...S.local].filter(usab
 const samples = {};
 export const demoMoments = () => (samples[lang] ??= sampleMoments(lang));
 export const demoOn = () => S.showDemo ?? (S.mine.length + S.shared.length + S.local.length === 0 && (S.owner || !S.live));
-export const allMoments = () =>
+const everything = () =>
   [...(S.guest ? S.shared : [...S.mine, ...S.shared]), ...S.local, ...(demoOn() ? demoMoments() : [])].filter(
     (m) => usable(m) && (!S.guest || m.shared),
   );
+
+/** All that can be seen right now. A trip that came with a link stands alone. */
+export const allMoments = () => (S.sent ? S.sent.ms : everything());
 
 export const groupTrips = (moments) => {
   const byName = new Map();

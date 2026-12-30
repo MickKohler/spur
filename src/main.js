@@ -1,34 +1,59 @@
-// Entry point: connects the views, the header and the storage.
-import { $, $$, toast } from './dom.js';
-import { S, canWrite, trips } from './state.js';
+// Entry point: connects the views, the header, the way back and the storage.
+import { $, $$, esc, pickFiles, sheet, toast } from './dom.js';
+import { S, canWrite, demoOn, ownMoments, setFlag, trips } from './state.js';
 import { cam, layout, redraw, scene, setSatellite, startGlobe } from './globe.js';
-import { connect, onChange, photoSrc } from './storage.js';
-import { bulkImport, showAdd, showHome } from './home.js';
+import { connect, loadBackup, onChange, photoSrc } from './storage.js';
+import { showHome } from './home.js';
 import { current, openTrip, refreshTrip, resizeTrip, stopPlaying } from './trip.js';
 import { addPhotos, draftSnapshot, leaveWrite, showWrite } from './write.js';
-import { chatIntro, readChat } from './chatimport.js';
+import { leaveRead, readFiles, showRead } from './read.js';
+import { showAbout } from './about.js';
+import { openLink } from './share.js';
+import { playOpening, skipOpening } from './opening.js';
+import { saveBackup } from './files.js';
 import { lang, rememberLang, t } from './i18n.js';
 import { go } from './router.js';
 
-Object.assign(go, {
-  home: () => {
-    stopPlaying();
-    leaveWrite();
-    showHome();
-  },
-  trip: (name, index) => {
-    leaveWrite();
-    openTrip(name, index);
-  },
-  write: (options) => {
-    stopPlaying();
-    showWrite(options);
-  },
-  chat: () => {
-    stopPlaying();
-    leaveWrite();
-    chatIntro();
-  },
+/* ---------- Views, and the way back ---------- */
+const leave = () => {
+  skipOpening();
+  stopPlaying();
+  leaveWrite();
+  leaveRead();
+};
+const views = {
+  home: () => showHome(),
+  trip: (name, index) => openTrip(name, index),
+  write: (options) => showWrite(options),
+  read: (options) => showRead(options),
+  about: () => showAbout(),
+};
+let returning = false;
+// The back button of a phone leads to the page before, not out of Spur.
+const note = (view, name) => {
+  if (returning || !S.solo) return;
+  const here = history.state;
+  const state = { view, name };
+  const same = here?.view === view && here?.name === name;
+  try {
+    if (same || !here) history.replaceState(state, '');
+    else history.pushState(state, '', view === 'home' ? location.pathname : undefined);
+  } catch {}
+};
+for (const [view, show] of Object.entries(views))
+  go[view] = (...args) => {
+    leave();
+    show(...args);
+    note(view, view === 'trip' ? args[0] : undefined);
+  };
+addEventListener('popstate', ({ state }) => {
+  if (document.querySelector('dialog[open]')) document.querySelector('dialog[open]').close();
+  returning = true;
+  const { view = 'home', name } = state || {};
+  if (view === 'trip' && trips().some((x) => x.name === name)) go.trip(name);
+  else if (view === 'read' || view === 'about') go[view]();
+  else go.home();
+  returning = false;
 });
 
 /* ---------- Header ---------- */
@@ -36,29 +61,92 @@ const labels = () => {
   document.documentElement.lang = lang;
   $$('[data-t]').forEach((e) => (e.textContent = t(e.dataset.t)));
   $$('[data-l]').forEach((e) => e.setAttribute('aria-label', t(e.dataset.l)));
-  $('lang').lang = lang === 'de' ? 'en' : 'de';
+  $('style').querySelector('span').textContent = t(S.satellite ? 'map' : 'satellite');
 };
-$('plus').onclick = showAdd;
-$('home').onclick = () => go.home();
-$('v-map').onclick = () => setSatellite(false);
-$('v-sat').onclick = () => setSatellite(true);
-$('lang').onclick = () => {
-  const here = S.view === 'trip' ? current() : null;
-  const demoTrip = here && trips().find((x) => x.name === here.name)?.ms[0];
-  rememberLang(lang === 'de' ? 'en' : 'de');
-  labels();
-  // Example trips have a different name in each language, but the same order.
-  const name = demoTrip?.demo ? trips().find((x) => x.ms.some((m) => m.id === demoTrip.id))?.name : here?.name;
-  if (name) go.trip(name, here.index);
-  else go.home();
+const menu = $('menu');
+const items = {
+  language: () => {
+    const here = S.view === 'trip' ? current() : null;
+    const demo = here && trips().find((x) => x.name === here.name)?.ms[0];
+    rememberLang(lang === 'de' ? 'en' : 'de');
+    labels();
+    // Example trips have a different name in each language, but the same order.
+    const name = demo?.demo ? trips().find((x) => x.ms.some((m) => m.id === demo.id))?.name : here?.name;
+    if (name) go.trip(name, here.index);
+    else if (S.view === 'about') go.about();
+    else go.home();
+  },
+  about: () => go.about(),
+  demo: () => {
+    S.showDemo = !demoOn();
+    setFlag('spur-demo', S.showDemo);
+    go.home();
+  },
+  guest: () => {
+    S.guest = !S.guest;
+    const here = S.view === 'trip' ? current() : null;
+    if (here && trips().some((x) => x.name === here.name)) go.trip(here.name);
+    else go.home();
+  },
+  backup: saveBackup,
+  restore: () =>
+    pickFiles('backupfile', async ([file]) => {
+      try {
+        toast(t('restoreDone', await loadBackup(file)));
+      } catch {
+        toast(t('restoreBad'));
+      }
+    }),
 };
-$('asguest').onclick = () => {
-  S.guest = !S.guest;
-  $('asguest').setAttribute('aria-pressed', S.guest);
-  const here = S.view === 'trip' ? current() : null;
-  if (here && trips().some((x) => x.name === here.name)) go.trip(here.name);
-  else go.home();
+menu.ontoggle = () => {
+  if (!menu.open) return;
+  const list = [
+    ['language', t('language')],
+    ['about', t('about')],
+  ];
+  if (canWrite()) list.push(['demo', t(demoOn() ? 'demoHide' : 'demoShow')]);
+  if (!S.solo && S.owner) list.push(['guest', t(S.guest ? 'asOwner' : 'asGuest')]);
+  if (S.solo && ownMoments().length) list.push(['backup', t('backup')]);
+  if (S.solo) list.push(['restore', t('restore')]);
+  const box = menu.querySelector('div');
+  box.innerHTML = list.map(([id, text]) => `<button data-item="${id}">${esc(text)}</button>`).join('');
+  box.querySelectorAll('button').forEach((b) => {
+    b.onclick = () => {
+      menu.open = false;
+      items[b.dataset.item]();
+    };
+  });
 };
+addEventListener('pointerdown', (e) => $$('details.more[open]').forEach((d) => d.contains(e.target) || (d.open = false)));
+addEventListener('keydown', (e) => {
+  const open = e.key === 'Escape' && document.querySelector('details.more[open]');
+  if (!open) return;
+  open.open = false;
+  open.querySelector('summary').focus();
+});
+
+/** The ways to add something, in one sheet. */
+$('plus').onclick = () => {
+  const option = (id, title, text) => `<button id="${id}"><b>${t(title)}</b><span>${t(text)}</span></button>`;
+  const box = sheet(
+    `<h2>${t('addTitle')}</h2>${option('a-chat', 'importChat', 'importChatWhy')}${option('a-photos', 'importPhotos', 'importPhotosWhy')}${option('a-new', 'newMoment', 'newMomentWhy')}`,
+  );
+  const choose = (id, f) => {
+    $(id).onclick = () => {
+      box.close();
+      f();
+    };
+  };
+  choose('a-chat', () => go.read());
+  choose('a-photos', () => pickFiles('files', (files) => go.read({ files })));
+  choose('a-new', () => go.write({}));
+};
+$('home').onclick = () => {
+  if (S.view !== 'home') return go.home();
+  // On the home page the name plays the opening once more.
+  playOpening().then(() => S.view === 'home' && showHome());
+};
+$('style').onclick = () => setSatellite(!S.satellite);
 
 /* ---------- Dropping files ---------- */
 let depth = 0;
@@ -79,16 +167,12 @@ addEventListener('drop', (e) => {
   dragging(false);
   const files = [...e.dataTransfer.files];
   if (!files.length || !canWrite()) return;
-  const chat = files.find((f) => /\.(zip|txt)$/i.test(f.name));
-  if (chat) readChat(chat);
-  else if (S.view === 'write' && $('f-text')) addPhotos(files);
-  else if (files.length === 1) go.write({ files });
-  else bulkImport(files);
+  if (S.view === 'write' && files.every((f) => f.type.startsWith('image/'))) return addPhotos(files);
+  go.read({ files });
 });
 
 /* ---------- Start ---------- */
 onChange(() => {
-  $('asguest').hidden = S.solo || !S.owner;
   if (S.view === 'home') showHome();
   else if (S.view === 'trip') refreshTrip();
 });
@@ -99,20 +183,54 @@ new ResizeObserver(() => {
   resizing = setTimeout(resizeTrip, 80);
 }).observe(document.body);
 
-const start = (kept) => {
+/** Files that another app handed over, for example WhatsApp on Android. The service worker has put them aside. */
+const received = async () => {
+  if (!new URLSearchParams(location.search).has('received')) return false;
+  history.replaceState(null, '', location.pathname);
+  try {
+    const box = await caches.open('spur-received');
+    const files = [];
+    for (const key of await box.keys()) {
+      const answer = await box.match(key);
+      const name = decodeURIComponent(answer.headers.get('x-name') || 'chat.txt');
+      files.push(new File([await answer.blob()], name, { type: answer.headers.get('content-type') || '' }));
+      await box.delete(key);
+    }
+    if (files.length) return !!readFiles(files);
+  } catch {}
+  return false;
+};
+
+const start = async (kept) => {
   labels();
-  $('asguest').hidden = true;
   scene.photo = photoSrc;
   startGlobe();
   setSatellite(S.satellite);
-  showHome();
-  Object.assign(cam, { lon: -40, lat: 20, k: 0.9 });
+  document.fonts?.load('700 40px "Spur Display"').then(redraw);
+  Object.assign(cam, { lon: 100, lat: 24, k: 0.92 });
   if (kept?.draft) showWrite({ restore: kept.draft });
   else if (kept?.trip) openTrip(kept.trip, kept.index);
-  connect();
-  document.fonts?.load('700 40px "Spur Display"').then(() => {
-    redraw();
-  });
+  const connected = connect();
+  if (S.view !== 'home') return;
+  if (await openLink(location.hash)) return;
+  if (await received()) return;
+  // Newcomers see the opening first. Everybody else has trips of their own, or has seen it.
+  if (!S.seen && !globalThis.claude?.use) await connected;
+  const newcomer = !S.seen && !S.local.length && canWrite();
+  if (newcomer) document.body.classList.add('opening');
+  showHome();
+  note('home');
+  if (!newcomer) return;
+  await playOpening();
+  if (S.view !== 'home') return;
+  document.body.classList.remove('opening');
+  showHome();
+  arrive();
+};
+/** The page comes in softly, once. */
+const arrive = () => {
+  document.body.classList.add('arrive');
+  setTimeout(() => document.body.classList.remove('arrive'), 2600);
 };
 const hot = globalThis.claude?.hot;
 hot?.snapshot?.(() =>

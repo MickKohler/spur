@@ -3,7 +3,8 @@ import { $, esc, panel, pickFiles, small, toast } from './dom.js';
 import { S, ownTrips, trips, utc } from './state.js';
 import { cam, flyTo, layout, scene, setFollow, setTap, stopFlight } from './globe.js';
 import { clock, hush, playVoice, startRecording, waveform } from './audio.js';
-import { countryName, label, nameNear, search, utcOffset, warmUp } from './places.js';
+import { allCities, label, nameNear, search, timeAt } from './places.js';
+import { bindPlaceField, placeField } from './placefield.js';
 import { isImage, readPhoto, shrink } from './photos.js';
 import { photoSrc, save, storePhoto } from './storage.js';
 import { date, t } from './i18n.js';
@@ -87,7 +88,7 @@ export const showWrite = ({ moment = null, files = null, restore = null } = {}) 
   scene.clock = Date.now();
   scene.pin = draft.lat === null ? null : [draft.lon, draft.lat];
   setTap((ll) => setPlace({ lat: +ll[1].toFixed(4), lon: +ll[0].toFixed(4) }, { fly: false }));
-  warmUp();
+  allCities();
   render();
   layout();
   if (scene.pin) flyTo({ lon: draft.lon, lat: draft.lat, k: 3.2 });
@@ -100,7 +101,7 @@ const render = () => {
   const names = ownTrips().map((x) => x.name);
   const d = draft;
   panel(`<form id="form" autocomplete="off">
-    <div class="line first">${t('wasIn')} <span class="where"><input id="f-place" value="${esc(d.place)}" placeholder="${t('where')}" aria-label="${t('place')}" role="combobox" aria-expanded="false" aria-controls="f-sug" aria-autocomplete="list"><ul id="f-sug" role="listbox" hidden></ul></span><br>
+    <div class="line first">${t('wasIn')} <span id="f-where">${placeField(d.place)}</span><br>
       ${t('at')} <input id="f-t" type="datetime-local" value="${esc(d.t)}" aria-label="${t('when')}"><br>
       ${t('onTrip')} <input id="f-trip" value="${esc(d.trip)}" list="f-trips" placeholder="${t('tripName')}" aria-label="${t('trip')}" maxlength="80"></div>
     <datalist id="f-trips">${names.map((n) => `<option value="${esc(n)}">`).join('')}</datalist>
@@ -179,54 +180,13 @@ const setPlace = async (place, { fly = true } = {}) => {
   flyTo(fly ? { lon: d.lon, lat: d.lat, k: Math.max(cam.k, 3.2) } : {}, 1100);
 };
 const placeSearch = () => {
-  const input = $('f-place');
-  const list = $('f-sug');
-  const close = () => {
-    list.hidden = true;
-    input.setAttribute('aria-expanded', false);
-  };
-  input.oninput = async () => {
-    Object.assign(draft, { place: input.value, named: true });
-    keepDraft();
-    const query = input.value;
-    const hits = await search(query);
-    if (input.value !== query) return;
-    list.innerHTML = hits
-      .map(
-        (c, i) =>
-          `<li role="option"><button type="button" data-c="${i}">${esc(label(c))} <small>${esc(countryName(c.country))}</small></button></li>`,
-      )
-      .join('');
-    list.hidden = !hits.length;
-    input.setAttribute('aria-expanded', !list.hidden);
-    list.querySelectorAll('button').forEach((b) => {
-      b.onclick = () => {
-        const c = hits[b.dataset.c];
-        setPlace({ lat: c.lat, lon: c.lon, name: label(c) });
-        close();
-        input.focus();
-      };
-    });
-  };
-  const buttons = () => [...list.querySelectorAll('button')];
-  input.onkeydown = (e) => {
-    if (list.hidden) return;
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      buttons()[0].click();
-    } else if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      buttons()[0].focus();
-    } else if (e.key === 'Escape') close();
-  };
-  list.onkeydown = (e) => {
-    const all = buttons();
-    const i = all.indexOf(document.activeElement);
-    if (e.key === 'ArrowDown') (e.preventDefault(), all[Math.min(all.length - 1, i + 1)].focus());
-    if (e.key === 'ArrowUp') (e.preventDefault(), (all[i - 1] || input).focus());
-    if (e.key === 'Escape') (close(), input.focus());
-  };
-  input.onblur = () => setTimeout(() => !list.contains(document.activeElement) && close(), 200);
+  bindPlaceField($('f-where'), {
+    onType: (text) => {
+      Object.assign(draft, { place: text, named: true });
+      keepDraft();
+    },
+    onPick: setPlace,
+  }).id = 'f-place';
 };
 
 /* ---------- Photos and sound ---------- */
@@ -330,6 +290,7 @@ const submit = async () => {
     busy(false);
     return toast(e?.message || t('uploadBad'));
   }
+  const time = await timeAt(d.lat, d.lon, d.t);
   const saved = await save(
     {
       trip: d.trip.trim() || date(d.t, { month: 'long', year: 'numeric' }),
@@ -337,7 +298,8 @@ const submit = async () => {
       lat: d.lat,
       lon: d.lon,
       t: d.t.slice(0, 16),
-      o: d.o ?? (await utcOffset(d.lat, d.lon, d.t)),
+      o: d.o ?? time.o,
+      z: time.z,
       text: d.text.trim(),
       msg: d.message.trim() ? { to: d.to.trim() || t('someone'), text: d.message.trim() } : null,
       chat: d.old?.chat || [],

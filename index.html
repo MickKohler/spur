@@ -2,7 +2,7 @@
 <html lang="de">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <title>Spur Reisetagebuch</title>
     <meta
       name="claude:search"
@@ -25,21 +25,28 @@
   <body class="home">
     <div class="air" aria-hidden="true"><i></i><i></i></div>
     <section class="stage" data-l="globe"><canvas id="globe" tabindex="0" role="application" data-l="globe"></canvas></section>
+    <div class="haze" aria-hidden="true"></div>
     <header class="bar">
       <button id="home" data-l="homeLink">Spur</button>
-      <nav data-l="viewLabel">
-        <span class="switch"
-          ><button id="v-map" data-t="map">Karte</button><button id="v-sat" data-t="satellite">Satellit</button><i></i
-        ></span>
-        <button id="lang" data-t="language">English</button>
-        <button id="asguest" aria-pressed="false" data-t="asGuest" hidden>Ansicht für andere</button>
+      <nav>
+        <button id="style" data-l="styleLabel"><i></i><span></span></button>
         <claude-share></claude-share>
+        <details class="more" id="menu">
+          <summary data-l="more">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="5.5" cy="12" r="2" />
+              <circle cx="12" cy="12" r="2" />
+              <circle cx="18.5" cy="12" r="2" />
+            </svg>
+          </summary>
+          <div></div>
+        </details>
         <button id="plus" data-l="addTitle">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
         </button>
       </nav>
     </header>
-    <main id="panel"><p data-t="loading">Der Globus lädt …</p></main>
+    <main id="panel"></main>
     <footer id="dial" hidden>
       <button id="play"></button>
       <div id="track" role="slider" tabindex="0" data-l="band" aria-valuemin="1">
@@ -52,6 +59,7 @@
     <div id="toast" role="status" popover="manual"><span></span><button class="t" hidden></button></div>
     <dialog id="add"></dialog>
     <dialog id="zoom"></dialog>
+    <dialog id="send"></dialog>
     <input id="files" type="file" accept="image/*" multiple hidden />
     <input id="chatfile" type="file" accept=".zip,.txt,application/zip,text/plain" hidden />
     <input id="backupfile" type="file" accept=".json,application/json" hidden />

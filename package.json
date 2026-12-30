@@ -1,7 +1,7 @@
 {
   "name": "spur",
-  "version": "0.3.0",
-  "description": "A travel journal on a globe that builds itself from your photos and chats.",
+  "version": "0.4.0",
+  "description": "You already wrote your travel diary. Spur finds it in your chats and puts it on a globe.",
   "type": "module",
   "private": true,
   "license": "MIT",
@@ -9,9 +9,11 @@
     "start": "python3 -m http.server 8123",
     "test": "node --test tests/unit.test.js",
     "e2e": "node tests/e2e.js",
-    "format": "prettier --write src tests app.css index.html"
+    "stamp": "node tools/stamp.mjs",
+    "format": "prettier --write src tests tools app.css index.html sw.js"
   },
   "devDependencies": {
+    "jsqr": "^1.4.0",
     "playwright": "^1.50.0",
     "prettier": "^3.4.0"
   }

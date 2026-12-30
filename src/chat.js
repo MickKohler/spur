@@ -36,10 +36,21 @@ export const unzip = async (file) => {
 const LINE =
   /^\[?(\d{1,4})[./-](\d{1,2})[./-](\d{1,4}),? (?:um )?(\d{1,2}):(\d\d)(?::\d\d)?\s*([AaPp])?\.?\s?[Mm]?\.?(?:\]| -|:) (.*)$/;
 const FILE =
-  /(?:<(?:Anhang|attached): ([^>]+)>|([\w-]+\.(?:opus|m4a|ogg|jpe?g|webp|mp4|pdf)) \((?:Datei angehängt|file attached)\))/i;
+  /<(?:Anhang|attached): ([^>]+)>|([\w-]+\.(?:opus|m4a|ogg|jpe?g|webp|mp4|pdf|vcf)) \((?:Datei angehängt|file attached)\)/i;
+// Exported without media, a photo leaves these words behind.
+const LEFT_OUT =
+  /<?(?:(Medien|Media|Bild|Foto|image|photo)|Video(?:notiz| note)?|Audio|Sticker|GIF|Dokument|document|Kontaktkarte|Contact card) (?:ausgeschlossen|weggelassen|omitted)>?/i;
+const DELETED = /^(?:Du hast diese Nachricht gelöscht|You deleted this message)\.?$/i;
 const NOISE =
-  /^<?(Medien (ausgeschlossen|weggelassen)|Media omitted|(Bild|Video|Audio|Sticker|GIF|Dokument|image|video|audio|sticker|document)[^.]{0,20}(weggelassen|omitted))>?$|Diese Nachricht wurde gelöscht|Du hast diese Nachricht gelöscht|You deleted this message|This message was deleted|^Verpasster|^Missed|^null$/i;
-// toUtc(y, m, d, h, min): times in an export are in the time zone the phone had when exporting.
+  /^(?:Diese Nachricht wurde gelöscht|This message was deleted)|Ende-zu-Ende-verschlüsselt|end-to-end encrypted|^(?:Verpasster|Missed) |^(?:UMFRAGE|POLL|EVENT):|^null$|(?:Live-Standort|Live location) /i;
+const EDITED = / ?<(?:Diese Nachricht wurde bearbeitet|This message was edited)\.?>/gi;
+const SPOT = /(?:maps\.google\.com\/\?q=|google\.com\/maps[^ ]*?[?@=]|maps\.apple\.com[^ ]*?ll=)(-?\d+\.\d+),(-?\d+\.\d+)/;
+
+/**
+ * Reads an export into [{ u, who, text, file, photo, at, own }]. `file` is an attachment, `photo` says that a picture was sent,
+ * `at` is a shared location, `own` marks messages that only you can have written.
+ * toUtc(y, m, d, h, min): times in an export are in the time zone the phone had when exporting.
+ */
 export const parse = (txt, toUtc = (y, m, d, h, i) => new Date(y, m - 1, d, h, i).getTime()) => {
   const raw = [];
   for (const l of txt
@@ -50,8 +61,8 @@ export const parse = (txt, toUtc = (y, m, d, h, i) => new Date(y, m - 1, d, h, i
     if (m) raw.push(m);
     else if (raw.length) raw.at(-1)[7] += '\n' + l;
   }
-  const us = !raw.some((m) => +m[1] > 12) && raw.some((m) => +m[2] > 12),
-    out = [];
+  const us = !raw.some((m) => +m[1] > 12) && raw.some((m) => +m[2] > 12);
+  const out = [];
   for (const m of raw) {
     let [, a, b, c, h, i, ap, rest] = m;
     const k = rest.indexOf(': ');
@@ -65,93 +76,41 @@ export const parse = (txt, toUtc = (y, m, d, h, i) => new Date(y, m - 1, d, h, i
       h %= 12;
       if (/p/i.test(ap)) h += 12;
     }
-    let text = rest.slice(k + 2).trim();
-    const f = FILE.exec(text),
-      g = /(?:maps\.google\.com\/\?q=|google\.com\/maps[^ ]*?[?@=]|maps\.apple\.com[^ ]*?ll=)(-?\d+\.\d+),(-?\d+\.\d+)/.exec(
-        text,
-      );
+    const said = rest.slice(k + 2).trim();
+    const f = FILE.exec(said);
+    const g = SPOT.exec(said);
+    const gone = LEFT_OUT.exec(said);
+    const own = DELETED.test(said);
+    // What remains next to a photo is its caption.
+    const text = said.replace(FILE, '').replace(LEFT_OUT, '').replace(EDITED, '').trim();
+    const file = f ? (f[1] || f[2]).trim() : null;
     out.push({
       u: toUtc(y, +mo, +d, h, +i),
-      who: rest.slice(0, k),
-      text:
-        f || g || NOISE.test(text)
-          ? ''
-          : text.replace(/ ?<Diese Nachricht wurde bearbeitet\.?>| ?<This message was edited>/g, ''),
-      file: f ? (f[1] || f[2]).trim() : null,
+      who: rest.slice(0, k).replace(/^~ ?/, ''),
+      text: g || own || NOISE.test(text) || /^\S+\.vcf/i.test(text) ? '' : text,
+      file,
+      photo: file ? /\.(jpe?g|png|heic)$/i.test(file) : !!gone?.[1],
       at: g ? [+g[1], +g[2]] : null,
+      ...(own && { own }),
     });
   }
   return out;
 };
-// How much of a story is a message? Simple rules that can be explained, instead of AI.
-export const score = (t, place = '') => {
-  if (!t || t.length < 14 || /https?:|www\.|@\d{6}|\b\d{6,}\b|IBAN/i.test(t)) return -9;
-  let s = Math.min(4, t.length / 32) - (t.length > 320 ? 3 : 0);
-  if (/\b(ich|ick|mir|mich|wir|uns|hab|bin|i|me|my|we|us|i'm|i've)\b/i.test(t)) s += 1.2;
-  if (/!{1,}|\b[A-ZÄÖÜ]{3,}\b/.test(t)) s += 0.9;
-  if (/\p{Extended_Pictographic}/u.test(t)) s += 0.6;
-  if (
-    /\b(grad|gerade|heute|endlich|hier|plötzlich|nie|noch nie|krass|unfassbar|verpasst|verlaufen|geschafft|angekommen|schön|gegessen|gesehen|regnet|sonne|kilometer|km|just|today|finally|here|suddenly|never|crazy|missed|lost|made it|arrived|beautiful|ate|saw|raining|sun)\b/i.test(
-      t,
-    )
-  )
-    s += 1.5;
-  if (place && t.toLowerCase().includes(place.toLowerCase())) s += 1.5;
-  if (/\?\s*$/.test(t)) s -= 1.8;
-  if (
-    /^((mach|schick|bring|komm|meld|ruf)e? (ich|gleich|mich|dich|später)|(will|i'll|i will) (do|send|bring|call))/i.test(t) &&
-    t.length < 60
-  )
-    s -= 3;
-  if (t.length < 24) s -= 0.6;
-  if (
-    /^(ok|okay|ja|jo|nein|ne|haha|danke|passt|klar|yes|no|thanks|sure|lol|good night|good morning|gn8|gute nacht|guten morgen|alles klar)\b/i.test(
-      t,
-    ) &&
-    t.length < 45
-  )
-    s -= 2.5;
-  if (/\b(überweis\w*|passwort|pin|paypal|miete|rechnung|termin|password|rent|invoice|appointment|transfer)\b/i.test(t)) s -= 3;
-  return s;
+
+/** Everyone in the chat, the most talkative first. */
+export const people = (messages) => {
+  const count = new Map();
+  for (const m of messages) count.set(m.who, (count.get(m.who) || 0) + 1);
+  return [...count].sort((a, b) => b[1] - a[1]).map(([name]) => name);
 };
-export const DEMO = {
-  de: {
-    me: 'Ich',
-    to: 'Jonas',
-    text: `01.04.26, 21:40 - Ich: hast du den Schlüssel?
-02.04.26, 15:02 - Jonas: und?? gelandet?
-02.04.26, 15:31 - Ich: Ja
-02.04.26, 16:20 - Ich: Hab grad an einem Automaten heißen Kaffee in der DOSE gezogen. Ich ziehe hierher
-02.04.26, 16:21 - Jonas: haha
-02.04.26, 16:48 - Ich: Ok gute Nacht
-06.04.26, 02:58 - Ich: Der Zug hatte 40 Sekunden Verspätung und der Schaffner hat sich entschuldigt. Zweimal
-06.04.26, 03:10 - Jonas: überweist du mir noch die 23 Euro?
-06.04.26, 03:12 - Ich: mach ich heute abend
-06.04.26, 22:35 - Ich: Bin um FÜNF aufgestanden. Freiwillig. Hier ist noch kein Mensch, nur eine Katze die mich verfolgt
-06.04.26, 22:36 - Ich: https://example.com/route
-06.04.26, 22:52 - Ich: Sie ist immer noch da
-09.04.26, 13:55 - Ich: Der Koch hat mir gezeigt dass ich die Suppe falsch esse. Ich esse sie jetzt lauter
-09.04.26, 14:02 - Jonas: foto?
-12.04.26, 01:40 - Ich: Rufe später an, will das hier nicht tippen. War ein stiller Morgen heute`,
-  },
-  en: {
-    me: 'Me',
-    to: 'Jonas',
-    text: `01/04/2026, 21:40 - Me: do you have the key?
-02/04/2026, 15:02 - Jonas: so?? landed?
-02/04/2026, 15:31 - Me: Yes
-02/04/2026, 16:20 - Me: Just got hot coffee in a CAN out of a vending machine. I am moving here
-02/04/2026, 16:21 - Jonas: haha
-02/04/2026, 16:48 - Me: Ok good night
-06/04/2026, 02:58 - Me: The train was 40 seconds late today and the conductor apologised. Twice
-06/04/2026, 03:10 - Jonas: can you send me the 23 euros?
-06/04/2026, 03:12 - Me: will do it later
-06/04/2026, 22:35 - Me: I got up at FIVE. Voluntarily. Nobody here yet, just a cat that is following me
-06/04/2026, 22:36 - Me: https://example.com/route
-06/04/2026, 22:52 - Me: She is still there
-09/04/2026, 13:55 - Me: The cook just showed me that I am eating my soup wrong. I am eating it louder now
-09/04/2026, 14:02 - Jonas: photo?
-12/04/2026, 01:40 - Me: I will call later, I do not want to type this. It was a quiet morning here
-29/04/2026, 09:00 - Jonas: back?`,
-  },
+/** "WhatsApp Chat mit Anna.zip" -> "Anna" */
+export const chatName = (file) => /(?:mit|with|-) (.+?)(?: ?\(\d+\))?\.(?:txt|zip)$/i.exec(file || '')?.[1] ?? null;
+/** Works out which of them is you, or returns null: by a message only you could delete, by the file name, or by last time. */
+export const whoAmI = (messages, file, before = null) => {
+  const own = messages.find((m) => m.own);
+  if (own) return own.who;
+  const names = people(messages);
+  const other = chatName(file);
+  if (names.length === 2 && names.includes(other)) return names.find((n) => n !== other);
+  return names.includes(before) ? before : null;
 };

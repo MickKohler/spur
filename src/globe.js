@@ -1,7 +1,8 @@
-// The globe: camera, drawing, turning and zooming. What there is to see is in `scene`.
+// The globe on the page: camera, turning and zooming. What there is to see is in `scene`, how it looks in paint.js.
 import { $, small, still, toast, hideToast } from './dom.js';
 import { RAD, distance, wrapLon } from './geo.js';
 import { altitude, atmosphere, css, inkOn, isLight, mix, sunAt } from './light.js';
+import { Painter, STEPS, loadWorld, mapThere, onPhoto, toVector } from './paint.js';
 import { Earth } from './earth.js';
 import { S, point, setFlag } from './state.js';
 import { t } from './i18n.js';
@@ -13,18 +14,15 @@ export const scene = {
   trip: null, // trip: { ms, k, curve }
   at: null, // trip: position { ll, time, i, f }
   index: 0,
+  shown: Infinity, // trip: how many stops can be seen yet
+  sky: 40, // height of the sun over the home page, in degrees
   pin: null, // write: chosen place
 };
 export const cam = { lon: 12, lat: 28, k: 1 };
 
 const canvas = $('globe');
-const cx = canvas.getContext('2d');
-const landLayer = document.createElement('canvas');
-const lx = landLayer.getContext('2d');
-const { geoOrthographic, geoPath, geoCircle, geoInterpolate, geoCentroid } = globalThis.d3;
-const proj = geoOrthographic().precision(0.4);
-const path = geoPath(proj, cx);
-const outline = geoPath(proj);
+const painter = Painter(canvas);
+const { geoInterpolate, geoCentroid } = globalThis.d3;
 let W = 0;
 let H = 0;
 let dpr = 1;
@@ -32,34 +30,37 @@ let dpr = 1;
 const stage = { x: 0, y: 0, r: 0 };
 const goal = { x: 0, y: 0, r: 300 };
 let dirty = true;
+let step = 0.016; // seconds since the last frame
 let slow = false; // weak device: draw fewer pixels and stop turning on its own
 let flight = null;
 let follow = null; // a function that returns where the camera should be, or null when it is free
 let spinning = !still;
 let held = false;
 const spin = { lon: 0, lat: 0 }; // momentum after a drag
-const maps = {};
-let lights = [];
 
 export const redraw = () => (dirty = true);
 export const layout = () => {
   dpr = slow ? 1 : Math.min(2, devicePixelRatio || 1);
   W = innerWidth;
   H = innerHeight;
-  for (const c of [canvas, landLayer])
-    if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) {
-      c.width = Math.round(W * dpr);
-      c.height = Math.round(H * dpr);
-    }
+  painter.size(W, H, dpr);
+  const home = S.view === 'home';
   if (small()) {
-    goal.x = W / 2;
-    goal.y = H * { home: 0.455, trip: 0.23, write: 0.13 }[S.view];
-    goal.r = { home: Math.min(W * 0.44, H * 0.22), trip: Math.min(W * 0.44, H * 0.19), write: H * 0.1 }[S.view];
+    // While there is only text to read, the globe looks in from the corner.
+    const aside = S.view === 'about' || (S.view === 'read' && !scene.trip);
+    goal.x = aside ? W * 1.02 : W / 2;
+    goal.y = aside
+      ? H * 0.075
+      : H * { home: 0.575, trip: 0.23, read: document.body.classList.contains('flowing') ? 0.4 : 0.18, write: 0.13 }[S.view];
+    goal.r = aside
+      ? W * 0.33
+      : { home: Math.min(W * 0.44, H * 0.21), trip: Math.min(W * 0.44, H * 0.19), read: H * 0.16, write: H * 0.1 }[S.view];
   } else {
-    const column = S.view === 'home' ? 0 : $('panel').offsetWidth + 40;
-    goal.x = S.view === 'home' ? W * 0.6 : column + (W - column) / 2;
-    goal.y = H * { home: 0.43, trip: 0.47, write: 0.5 }[S.view];
-    goal.r = S.view === 'home' ? Math.min(W * 0.33, H * 0.39) : Math.min((W - column) * 0.44, H * 0.4);
+    // At home the globe is larger than the space it has. Everywhere else it stands beside the text.
+    const column = home ? 0 : $('panel').offsetWidth + 40;
+    goal.x = home ? W * 0.745 : column + (W - column) / 2;
+    goal.y = H * { home: 0.52, trip: 0.47, read: 0.5, write: 0.5, about: 0.5 }[S.view];
+    goal.r = home ? Math.min(W * 0.37, H * 0.55) : Math.min((W - column) * 0.44, H * 0.4);
   }
   if (!stage.r || still) Object.assign(stage, goal);
   dirty = true;
@@ -84,7 +85,7 @@ export const flyTo = (to, ms = 1500) => {
     dirty = true;
     return;
   }
-  flight = { from: start, target, begin: performance.now(), ms };
+  flight = { from: start, target, begin: performance.now(), ms: Math.max(1, ms) };
 };
 /** From now on the camera sticks to what `f` returns, with a flight to get there. */
 export const setFollow = (f, ms = 1400) => {
@@ -108,12 +109,6 @@ export const zoomFor = (moments) => {
 };
 
 /* ---------- Route ---------- */
-const STEPS = 32;
-const toVector = ([lon, lat]) => [
-  Math.cos(lat * RAD) * Math.cos(lon * RAD),
-  Math.cos(lat * RAD) * Math.sin(lon * RAD),
-  Math.sin(lat * RAD),
-];
 const toLonLat = ([x, y, z]) => [Math.atan2(y, x) / RAD, Math.atan2(z, Math.hypot(x, y)) / RAD];
 /** One soft curve through all moments (Catmull-Rom on the sphere), STEPS points per leg. */
 export const curveThrough = (moments) => {
@@ -157,6 +152,9 @@ export const positionAt = (trip, p, utc) => {
   return { ll, time, i, f, k: k * (mid / k) ** Math.sin(Math.PI * f), offset: a.o + (b.o - a.o) * Math.round(f) };
 };
 
+/** Where a place is on the page right now, or null if it is on the far side. */
+export const onScreen = (ll) => painter.project(ll);
+
 /* ---------- Satellite ---------- */
 const satCanvas = document.createElement('canvas');
 let earth = null;
@@ -172,8 +170,7 @@ export const setSatellite = (on) => {
   S.satellite = on;
   document.documentElement.classList.toggle('satellite', on);
   setFlag('spur-sat', on);
-  $('v-sat').setAttribute('aria-pressed', on);
-  $('v-map').setAttribute('aria-pressed', !on);
+  $('style').querySelector('span').textContent = t(on ? 'map' : 'satellite');
   $('src').hidden = !on;
   dirty = true;
   if (!on || earth.ready || loading) return;
@@ -189,325 +186,6 @@ export const setSatellite = (on) => {
     .finally(() => (loading = false));
 };
 if (earth) earth.onload = redraw;
-
-/* ---------- Drawing ---------- */
-const visible = (ll) => distance(ll, [cam.lon, cam.lat]) < 1.5;
-const rgba = (rgb, a) => `rgba(${rgb.map(Math.round)},${a})`;
-const circle = (g, x, y, r) => {
-  g.beginPath();
-  g.arc(x, y, Math.max(0, r), 0, 7);
-};
-const glowAt = (g, x, y, r, rgb, a) => {
-  const c = g.createRadialGradient(x, y, 0, x, y, r);
-  c.addColorStop(0, rgba(rgb, a));
-  c.addColorStop(1, rgba(rgb, 0));
-  g.fillStyle = c;
-  g.fillRect(x - r, y - r, 2 * r, 2 * r);
-};
-
-// Colours are fixed to the ground, so each part of the world keeps its own.
-const PAINT = [
-  [[8, 50], '#ff7f6b'],
-  [[-10, 28], '#ffc14d'],
-  [[25, 2], '#ff9d4a'],
-  [[32, -30], '#ffd45e'],
-  [[45, 30], '#ff8e9e'],
-  [[80, 22], '#ff6f91'],
-  [[70, 58], '#ffa3b5'],
-  [[105, 35], '#c78bff'],
-  [[130, 62], '#8f9bff'],
-  [[138, 36], '#ff7ab8'],
-  [[118, 0], '#ff9a6b'],
-  [[134, -25], '#ffb05c'],
-  [[-100, 58], '#6fe0c8'],
-  [[-98, 38], '#56d8a4'],
-  [[-85, 14], '#a5e36a'],
-  [[-60, -8], '#4fd08a'],
-  [[-65, -38], '#7ddfd0'],
-  [[-42, 72], '#e8f6ff'],
-  [[0, -85], '#f2f8ff'],
-  [[18, 66], '#ff9fc6'],
-].map(([ll, h]) => [ll, [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))]);
-
-// Up close only a small part of the coast is in view. Points far outside it are thinned out,
-// and that thinned map is reused until the camera has moved on.
-let local = null;
-const mapInView = () => {
-  if (cam.k < 2.4 || !maps.fine) return maps.coarse || maps.fine;
-  const here = [cam.lon, cam.lat];
-  const view = Math.asin(Math.min(1, Math.hypot(W, H) / 2 / (cam.k * stage.r)));
-  if (local && distance(here, local.at) + view < local.radius && local.radius < view * 6) return local;
-  const radius = Math.min(3.2, view * 2.6);
-  const near = Math.cos(radius);
-  const c = toVector(here);
-  const inside = (ll) => {
-    const v = toVector(ll);
-    return v[0] * c[0] + v[1] * c[1] + v[2] * c[2] > near;
-  };
-  // Only long coastlines are thinned. A small island reduced to three points in a row would turn inside out
-  // and flood the whole map with land, so small ones are kept whole or left out.
-  const LONG = 220;
-  const thin = (ring) =>
-    ring.length < LONG ? ring : ring.filter((ll, i) => i === 0 || i === ring.length - 1 || i % 14 === 0 || inside(ll));
-  const wanted = (polygon) => polygon[0].length >= LONG || polygon[0].some(inside);
-  local = {
-    at: here,
-    radius,
-    land: {
-      type: 'MultiPolygon',
-      coordinates: maps.fine.land.coordinates.filter(wanted).map((p) => p.map(thin)),
-    },
-    borders: { type: 'MultiLineString', coordinates: maps.fine.borders.coordinates.filter((l) => l.some(inside)) },
-  };
-  return local;
-};
-
-const drawMap = (air, sun, onTrip) => {
-  const r = cam.k * stage.r;
-  const { x, y } = stage;
-  // atmosphere
-  const halo = cx.createRadialGradient(x, y, r * 0.98, x, y, r * 1.22);
-  halo.addColorStop(0, 'rgba(255,255,255,.55)');
-  halo.addColorStop(0.35, 'rgba(255,255,255,.18)');
-  halo.addColorStop(1, 'rgba(255,255,255,0)');
-  cx.fillStyle = halo;
-  cx.fillRect(0, 0, W, H);
-  // sea, lit from the upper left
-  const sea = cx.createRadialGradient(x - r * 0.35, y - r * 0.45, r * 0.05, x, y, r * 1.05);
-  sea.addColorStop(0, css(mix(air.sea, [255, 255, 255], 0.28)));
-  sea.addColorStop(0.45, css(air.sea));
-  sea.addColorStop(1, css(air.deep));
-  circle(cx, x, y, r);
-  cx.fillStyle = sea;
-  cx.fill();
-  const map = mapInView();
-  if (map) {
-    const coast = new Path2D();
-    outline.context(coast)(map.land);
-    lx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    lx.clearRect(0, 0, W, H);
-    lx.globalCompositeOperation = 'source-over';
-    const lit = (rgb) => rgb.map((v, i) => (v * air.tint[i]) / 255);
-    lx.fillStyle = css(lit(PAINT[0][1]));
-    lx.fill(coast);
-    lx.globalCompositeOperation = 'source-atop';
-    for (const [ll, rgb] of PAINT) {
-      const d = distance(ll, [cam.lon, cam.lat]);
-      if (d > 2.1) continue;
-      // behind the horizon the anchor slides along the edge
-      const a = Math.atan2(...screenDirection(ll));
-      const s = Math.sin(Math.min(d, Math.PI / 2)) * r;
-      glowAt(lx, x + Math.sin(a) * s, y - Math.cos(a) * s, r * 0.62, lit(rgb), 0.92);
-    }
-    lx.beginPath();
-    outline.context(lx)(map.borders);
-    lx.strokeStyle = 'rgba(255,255,255,.38)';
-    lx.lineWidth = Math.min(1.6, 0.6 + cam.k * 0.07);
-    lx.stroke();
-    // a little depth: the lower left lies in shade, the upper right in light
-    const light = lx.createLinearGradient(0, H, W, 0);
-    light.addColorStop(0, 'rgba(120,40,190,.24)');
-    light.addColorStop(0.5, 'rgba(255,255,255,0)');
-    light.addColorStop(1, 'rgba(255,238,170,.34)');
-    lx.fillStyle = light;
-    lx.fillRect(0, 0, W, H);
-    cx.save();
-    cx.translate(0, Math.min(6, 1.5 + cam.k * 0.4));
-    cx.fillStyle = 'rgba(20,20,110,.2)';
-    cx.fill(coast);
-    cx.restore();
-    cx.drawImage(landLayer, 0, 0, W, H);
-  }
-  // night falls softly instead of in one hard line
-  if (!onTrip) {
-    const night = geoCircle().center([wrapLon(sun[0] + 180), -sun[1]]);
-    cx.fillStyle = 'rgba(24,18,110,.034)';
-    for (let a = 102; a >= 64; a -= slow ? 4 : 1.6) {
-      cx.beginPath();
-      path(night.radius(a)());
-      cx.fill();
-    }
-  }
-  const glow = onTrip ? Math.min(2.2, 1.1 + cam.k * 0.08) : Math.max(0.8, stage.r / 300);
-  for (const c of lights) {
-    if (!visible(c) || altitude(c, sun) > -7) continue;
-    const [px, py] = proj(c);
-    if (px < 0 || px > W || py < 0 || py > H) continue;
-    cx.fillStyle = 'rgba(255,214,140,.25)';
-    circle(cx, px, py, glow * 2.2);
-    cx.fill();
-    cx.fillStyle = '#fff0c4';
-    circle(cx, px, py, glow * 0.7);
-    cx.fill();
-  }
-  // gloss and a darker rim make it a ball
-  const rim = cx.createRadialGradient(x - r * 0.3, y - r * 0.35, r * 0.2, x, y, r);
-  rim.addColorStop(0, 'rgba(255,255,255,.16)');
-  rim.addColorStop(0.5, 'rgba(255,255,255,0)');
-  rim.addColorStop(0.86, 'rgba(20,20,110,.05)');
-  rim.addColorStop(1, 'rgba(20,20,110,.38)');
-  circle(cx, x, y, r);
-  cx.fillStyle = rim;
-  cx.fill();
-};
-/** Direction from the centre of the view to a point, as [right, up]. */
-const screenDirection = ([lon, lat]) => {
-  const d = (lon - cam.lon) * RAD;
-  return [
-    Math.cos(lat * RAD) * Math.sin(d),
-    Math.cos(cam.lat * RAD) * Math.sin(lat * RAD) - Math.sin(cam.lat * RAD) * Math.cos(lat * RAD) * Math.cos(d),
-  ];
-};
-
-const stroke = (coordinates, width, color) => {
-  cx.beginPath();
-  path({ type: 'LineString', coordinates });
-  cx.lineCap = cx.lineJoin = 'round';
-  cx.lineWidth = width;
-  cx.strokeStyle = color;
-  cx.stroke();
-};
-const CORAL = '#ff4d5e';
-
-// Photos as round bubbles on the map. Each is drawn once in a small size and kept.
-const bubbles = new Map();
-const bubbleFor = (src) => {
-  if (!bubbles.has(src)) {
-    bubbles.set(src, null);
-    const image = new Image();
-    image.onload = () => {
-      const c = document.createElement('canvas');
-      c.width = c.height = 160;
-      const k = Math.max(160 / image.width, 160 / image.height);
-      c.getContext('2d').drawImage(
-        image,
-        (160 - image.width * k) / 2,
-        (160 - image.height * k) / 2,
-        image.width * k,
-        image.height * k,
-      );
-      bubbles.set(src, c);
-      dirty = true;
-    };
-    image.src = src;
-  }
-  return bubbles.get(src);
-};
-const sizes = new Map(); // current radius of each bubble, so that it can grow and shrink softly
-let step = 0.016;
-const bubble = (ll, id, src, radius) => {
-  if (!visible(ll)) return null;
-  const r = still ? radius : damp(sizes.get(id) ?? 0, radius, 9, step);
-  if (Math.abs(r - radius) > 0.15) dirty = true;
-  sizes.set(id, r);
-  const [x, y] = proj(ll);
-  if (r < 0.5) return [x, y, r];
-  const image = src && r > 9 && bubbleFor(src);
-  cx.save();
-  cx.shadowColor = 'rgba(12,16,70,.35)';
-  cx.shadowBlur = r * 0.7;
-  cx.shadowOffsetY = r * 0.18;
-  circle(cx, x, y, r);
-  cx.fillStyle = '#fff';
-  cx.fill();
-  cx.restore();
-  const inner = r - Math.max(2, r * 0.09);
-  circle(cx, x, y, inner);
-  if (image) {
-    cx.save();
-    cx.clip();
-    cx.drawImage(image, x - inner, y - inner, inner * 2, inner * 2);
-    cx.restore();
-  } else {
-    cx.fillStyle = CORAL;
-    cx.fill();
-  }
-  return [x, y, r];
-};
-const label = (text, x, y, size, strong) => {
-  cx.font = `${strong ? 700 : 600} ${size}px "Spur Display",sans-serif`;
-  cx.textAlign = 'center';
-  cx.textBaseline = 'middle';
-  cx.lineJoin = 'round';
-  cx.lineWidth = size * 0.28;
-  cx.strokeStyle = 'rgba(16,20,80,.5)';
-  cx.strokeText(text, x, y);
-  cx.fillStyle = '#fff';
-  cx.fillText(text, x, y);
-};
-
-const drawRoute = () => {
-  const { ms, curve } = scene.trip;
-  const { at } = scene;
-  if (curve.length) {
-    stroke(curve.flat(), 3, 'rgba(255,255,255,.55)');
-    const part = curve[at.i] ? curve[at.i].slice(0, Math.floor(at.f * STEPS) + 1) : [];
-    const done = [...curve.slice(0, at.i).flat(), ...part, at.ll];
-    if (done.length > 1) {
-      stroke(done, 11, 'rgba(255,77,94,.28)');
-      stroke(done, 6.5, '#fff');
-      stroke(done, 4, CORAL);
-    }
-  }
-  const boxes = [];
-  const order = ms.map((_, i) => i).sort((a, b) => (b === scene.index) - (a === scene.index));
-  const spots = [];
-  // The current moment claims its room first, but is drawn last, on top.
-  for (const i of order) {
-    const on = i === scene.index;
-    const p = visible(point(ms[i])) && proj(point(ms[i]));
-    if (!p) continue;
-    const full = on ? (small() ? 30 : 40) : ms.length > 24 ? 4 : small() ? 14 : 19;
-    const crowded = !on && boxes.some(([x, y, r]) => Math.hypot(x - p[0], y - p[1]) < r + full + 3);
-    const r = crowded ? 4 : full;
-    boxes.push([p[0], p[1], r]);
-    spots.push({ m: ms[i], on, r, named: on || (!crowded && full > 10) });
-  }
-  const names = [];
-  for (const { m, on, r, named } of spots.reverse()) {
-    const p = bubble(point(m), m.id, m.photos[0] && scene.photo(m.photos[0]), r);
-    if (!p || !named) continue;
-    const size = on ? 21 : 14;
-    const y = p[1] + p[2] + size * 0.95;
-    const half = m.place.length * size * 0.29;
-    const box = [p[0] - half, y - size * 0.6, p[0] + half, y + size * 0.6];
-    if (!on && names.some((q) => box[0] < q[2] && box[2] > q[0] && box[1] < q[3] && box[3] > q[1])) continue;
-    names.push(box);
-    label(m.place, p[0], y, size, on);
-  }
-  if (at.f > 0.002 && at.f < 0.998 && visible(at.ll)) {
-    const [x, y] = proj(at.ll);
-    glowAt(cx, x, y, 30, [255, 77, 94], 0.55);
-    circle(cx, x, y, 9);
-    cx.fillStyle = '#fff';
-    cx.fill();
-    circle(cx, x, y, 5.5);
-    cx.fillStyle = CORAL;
-    cx.fill();
-  }
-};
-const drawTrips = () => {
-  scene.trips.forEach((trip, i) => {
-    const on = i === scene.active;
-    trip.curve ??= curveThrough(trip.ms);
-    if (trip.curve.length) {
-      stroke(trip.curve.flat(), on ? 7 : 5, on ? '#fff' : 'rgba(255,255,255,.75)');
-      stroke(trip.curve.flat(), on ? 4 : 2.6, CORAL);
-    }
-  });
-  if (S.view !== 'home') return;
-  const front = [...scene.trips.keys()].slice(0, 30).sort((a, b) => (a === scene.active) - (b === scene.active));
-  for (const i of front) {
-    const trip = scene.trips[i];
-    const m = trip.ms.find((x) => x.photos.length) || trip.ms[0];
-    bubble(
-      point(m),
-      'trip:' + trip.name,
-      m.photos[0] && scene.photo(m.photos[0]),
-      i === scene.active ? (small() ? 30 : 42) : small() ? 15 : 22,
-    );
-  }
-};
 
 let lastTop = '';
 const themeColor = document.querySelector('meta[name=theme-color]');
@@ -526,37 +204,38 @@ const tint = (air) => {
   themeColor.content = color;
 };
 
+let night = 1; // how much of the night side is shown: all of it from afar, none on a trip
+let sky = null; // height of the sun that colours the page. It follows the scene a little late, so that light never jumps.
 const draw = () => {
-  const onTrip = S.view === 'trip' && scene.at;
+  const onTrip = scene.trip && scene.at;
   const sun = sunAt(scene.clock);
-  const air = atmosphere(onTrip ? altitude(scene.at.ll, sun) : 40);
+  const height = onTrip ? altitude(scene.at.ll, sun) : scene.sky;
+  sky = sky === null || still ? height : damp(sky, height, 5, step);
+  if (Math.abs(sky - height) > 0.05) dirty = true;
+  else sky = height;
+  const air = atmosphere(sky);
   tint(air);
-  cx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  cx.textAlign = 'start';
-  proj
-    .translate([stage.x, stage.y])
-    .scale(cam.k * stage.r)
-    .rotate([-cam.lon, -cam.lat])
-    .clipAngle(90)
-    .clipExtent([
-      [-20, -20],
-      [W + 20, H + 20],
-    ]);
-  cx.clearRect(0, 0, W, H);
-  if (S.satellite && earth?.ready) {
+  painter.aim(cam, stage);
+  const satellite = (sun, close) => {
     const moving = !!flight || (held && travelled > 40);
     const { x, y, r } = stage;
-    earth.draw({ w: W, h: H, dpr, cx: x, cy: y, R: cam.k * r, lon: cam.lon, lat: cam.lat, sun, dim: onTrip ? 1.35 : 1, moving });
-    cx.drawImage(satCanvas, 0, 0, W, H);
-  } else drawMap(air, sun, onTrip);
-  if (onTrip) drawRoute();
-  else drawTrips();
-  if (scene.pin) bubble(scene.pin, 'pin', null, 13);
+    earth.draw({ w: W, h: H, dpr, cx: x, cy: y, R: cam.k * r, lon: cam.lon, lat: cam.lat, sun, dim: close ? 1.35 : 1, moving });
+    return satCanvas;
+  };
+  for (const trip of scene.trips) trip.curve ??= curveThrough(trip.ms);
+  const picture = S.satellite && earth?.ready ? satellite : null;
+  night = still ? +!onTrip : damp(night, +!onTrip, 2.6, step);
+  if (Math.abs(night - +!onTrip) > 0.01) dirty = true;
+  if (painter.paint(scene, { air, seconds: step, home: S.view === 'home', picture, night })) dirty = true;
 };
+onPhoto(redraw);
 
 /* ---------- Render loop ---------- */
 const tickers = new Set();
-export const onTick = (f) => tickers.add(f);
+export const onTick = (f) => {
+  tickers.add(f);
+  return () => tickers.delete(f);
+};
 // Ten slow frames out of the last twenty while something moves, and the globe takes it easier from then on.
 let previous = 0;
 let recent = [];
@@ -586,7 +265,8 @@ const tick = (now) => {
   if (flight) {
     const { from, target, begin, ms } = flight;
     const to = { ...from, ...target() };
-    const f = Math.min(1, (now - begin) / ms);
+    // The time stamp of a frame can lie just before the start of the flight.
+    const f = Math.max(0, Math.min(1, (now - begin) / ms));
     const e = ease(f);
     [cam.lon, cam.lat] = geoInterpolate([from.lon, from.lat], [to.lon, to.lat])(e);
     cam.k = from.k * (to.k / from.k) ** e;
@@ -603,7 +283,7 @@ const tick = (now) => {
     turn(spin.lon * step * 60, spin.lat * step * 60);
     spin.lon *= Math.exp(-3.2 * step);
     spin.lat *= Math.exp(-3.2 * step);
-  } else if (spinning && S.view === 'home' && !held && maps.coarse) {
+  } else if (spinning && S.view === 'home' && !held && mapThere()) {
     cam.lon = wrapLon(cam.lon + step * 1.3);
     dirty = true;
   }
@@ -669,14 +349,14 @@ canvas.onpointerup = canvas.onpointercancel = (e) => {
     let best = -1;
     let bestD = 1;
     moments.forEach((m, i) => {
-      if (!visible(point(m))) return;
-      const [x, y] = proj(point(m));
-      const d = Math.hypot(x - e.clientX, y - e.clientY) / Math.max(24, sizes.get(m.id) || 0);
+      const p = painter.project(point(m));
+      if (!p) return;
+      const d = Math.hypot(p[0] - e.clientX, p[1] - e.clientY) / Math.max(24, painter.radius(m.id));
       if (d < bestD) [best, bestD] = [i, d];
     });
     return best;
   };
-  onTap(proj.invert([e.clientX, e.clientY]), hit);
+  onTap(painter.unproject([e.clientX, e.clientY]), hit);
 };
 canvas.addEventListener(
   'wheel',
@@ -694,68 +374,24 @@ canvas.onkeydown = (e) => {
   }
   const by = 8 / cam.k;
   const move = { ArrowLeft: [-by, 0], ArrowRight: [by, 0], ArrowUp: [0, by], ArrowDown: [0, -by] }[e.key];
-  if (!move || S.view === 'trip') return;
+  if (!move || S.view === 'trip' || S.view === 'read') return;
   e.preventDefault();
   releaseCamera();
   turn(...move);
 };
 
 /* ---------- Start ---------- */
-const loadMap = async (url, key) => {
-  const world = await (await fetch(url)).json();
-  const { countries } = world.objects;
-  maps[key] = {
-    land: globalThis.topojson.merge(world, countries.geometries),
-    borders: globalThis.topojson.mesh(world, countries, (a, b) => a !== b),
-  };
-  dirty = true;
-};
+let ready;
+/** Resolves as soon as there is a map to look at. */
+export const mapReady = new Promise((resolve) => (ready = resolve));
 export const startGlobe = () => {
   layout();
   requestAnimationFrame(tick);
-  loadMap('world-lo.json', 'coarse')
-    .catch(() => {})
-    .then(() => loadMap('world.json', 'fine'))
-    .catch(() => maps.coarse || toast(t('mapBad')));
-  fetch('lights.json')
-    .then((r) => r.json())
-    .then((l) => {
-      lights = l;
-      dirty = true;
-    })
-    .catch(() => {});
-};
-/** For the postcard: a small globe with the route, drawn on another canvas. */
-export const drawStamp = (g, x, y, r, trip, m, air) => {
-  const p = geoOrthographic()
-    .translate([x, y])
-    .scale(r)
-    .rotate([-m.lon + 8, -m.lat + 6])
-    .clipAngle(90);
-  const to = geoPath(p, g);
-  const sea = g.createRadialGradient(x - r * 0.4, y - r * 0.45, 0, x, y, r * 1.05);
-  sea.addColorStop(0, css(mix(air.sea, [255, 255, 255], 0.3)));
-  sea.addColorStop(1, css(air.deep));
-  circle(g, x, y, r);
-  g.fillStyle = sea;
-  g.fill();
-  if (maps.coarse) {
-    g.beginPath();
-    to(maps.coarse.land);
-    const nearest = PAINT.reduce((a, b) => (distance(b[0], point(m)) < distance(a[0], point(m)) ? b : a));
-    const land = g.createLinearGradient(x - r, y - r, x + r, y + r);
-    land.addColorStop(0, css(mix(nearest[1], [255, 255, 255], 0.25)));
-    land.addColorStop(1, css(nearest[1]));
-    g.fillStyle = land;
-    g.fill();
-  }
-  const [px, py] = p(point(m));
-  for (const [radius, color] of [
-    [0.12, '#fff'],
-    [0.08, CORAL],
-  ]) {
-    circle(g, px, py, r * radius);
-    g.fillStyle = color;
-    g.fill();
-  }
+  loadWorld(() => {
+    dirty = true;
+    if (mapThere()) ready();
+  }).then((good) => {
+    ready();
+    if (!good) toast(t('mapBad'));
+  });
 };

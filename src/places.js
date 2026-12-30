@@ -1,107 +1,48 @@
 // Finds and names places. The list (GeoNames) is only loaded when it is needed.
 import { RAD, offsetFor, zoneOf } from './geo.js';
+import { WELL_KNOWN, cityNames, moreplaces } from './names.js';
 import { lang, locale } from './i18n.js';
-
-const GERMAN = {
-  Tokyo: 'Tokio',
-  Lisbon: 'Lissabon',
-  Munich: 'München',
-  Cologne: 'Köln',
-  Vienna: 'Wien',
-  Prague: 'Prag',
-  Rome: 'Rom',
-  Milan: 'Mailand',
-  Venice: 'Venedig',
-  Florence: 'Florenz',
-  Naples: 'Neapel',
-  Copenhagen: 'Kopenhagen',
-  Brussels: 'Brüssel',
-  Warsaw: 'Warschau',
-  Athens: 'Athen',
-  Lisboa: 'Lissabon',
-  Nuremberg: 'Nürnberg',
-  Moscow: 'Moskau',
-  Beijing: 'Peking',
-  Cairo: 'Kairo',
-  Geneva: 'Genf',
-  Seville: 'Sevilla',
-  'New York City': 'New York',
-  'Mexico City': 'Mexiko-Stadt',
-  Singapore: 'Singapur',
-  Marrakesh: 'Marrakesch',
-  Bucharest: 'Bukarest',
-  Belgrade: 'Belgrad',
-  Hanover: 'Hannover',
-  'The Hague': 'Den Haag',
-  Kyiv: 'Kiew',
-  Krakow: 'Krakau',
-  Kraków: 'Krakau',
-  Havana: 'Havanna',
-  Genoa: 'Genua',
-  Reykjavík: 'Reykjavik',
-  Thessaloníki: 'Thessaloniki',
-  Gothenburg: 'Göteborg',
-  Göteborg: 'Göteborg',
-  Antwerp: 'Antwerpen',
-  Bruges: 'Brügge',
-  Nice: 'Nizza',
-  Strasbourg: 'Straßburg',
-  Zagreb: 'Zagreb',
-  Hanoi: 'Hanoi',
-};
-const ENGLISH = {
-  München: 'Munich',
-  Köln: 'Cologne',
-  Wien: 'Vienna',
-  Praha: 'Prague',
-  Roma: 'Rome',
-  Milano: 'Milan',
-  Venezia: 'Venice',
-  Firenze: 'Florence',
-  Napoli: 'Naples',
-  København: 'Copenhagen',
-  Lisboa: 'Lisbon',
-  Göteborg: 'Gothenburg',
-  Genève: 'Geneva',
-  Sevilla: 'Seville',
-};
 
 export const normalize = (s) =>
   s
     .toLowerCase()
     .replace(/ß/g, 'ss')
-    .replace(/ø/g, 'o')
+    .replace(/[øöœ]/g, 'o')
+    .replace(/đ/g, 'd')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^\p{L}\p{N} ]/gu, ' ');
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+
+/** The list as objects, largest city first. `word` marks names that are everyday words as well. */
+export const readCities = (text) =>
+  text
+    .split('\n')
+    .slice(1)
+    .filter(Boolean)
+    .map((line, rank) => {
+      const [name, country, lat, lon, word] = line.split(',');
+      const known = cityNames.get(`${name}|${country}`);
+      const city = { name, country, lat: +lat, lon: +lon, rank, area: 0, word: word === '1', key: normalize(name) };
+      if (WELL_KNOWN.has(`${name}|${country}`)) city.rank = Math.min(rank, 400);
+      if (!known) return city;
+      cityNames.delete(`${name}|${country}`); // only the largest one is meant
+      return { ...city, ...known, name, keys: [known.de, known.en, ...known.also].map(normalize) };
+    });
 
 let loading;
 const load = () =>
   (loading ??= fetch('cities.csv')
-    .then((r) => r.text())
-    .then((text) =>
-      text
-        .split('\n')
-        .slice(1)
-        .map((line) => {
-          const [name, country, lat, lon] = line.split(',');
-          return {
-            name,
-            key: normalize([name, GERMAN[name], ENGLISH[name]].filter(Boolean).join(' ')),
-            country,
-            lat: +lat,
-            lon: +lon,
-          };
-        }),
-    )
+    .then((r) => (r.ok ? r.text() : Promise.reject(Error('cities'))))
+    .then(readCities)
     .catch(() => {
       loading = null;
       return [];
     }));
-export const warmUp = load;
-export const label = (city) => (lang === 'de' ? GERMAN : ENGLISH)[city.name] || city.name;
+export const allCities = load;
+export const label = (place) => (lang === 'de' ? place.de : place.en) || place.name;
 
-let names = {};
+const names = {};
 export const countryName = (code) => {
   try {
     return (names[lang] ??= new Intl.DisplayNames(locale(), { type: 'region' })).of(code);
@@ -110,34 +51,46 @@ export const countryName = (code) => {
   }
 };
 
-/** Matches by population; only the start of a word counts. */
+const starts = (key, q) => key.startsWith(q) || key.includes(' ' + q);
+/** Cities by population, but an island or region that starts like this comes first. Only the start of a word counts. */
 export const search = async (query, limit = 6) => {
-  const q = normalize(query).trim();
+  const q = normalize(query);
   if (q.length < 2) return [];
-  const hits = [];
+  const hits = moreplaces
+    .filter((p) => p.area < 2 && [p.de, p.en, ...p.also].some((n) => normalize(n).startsWith(q)))
+    .slice(0, 2);
   for (const city of await load()) {
-    if (!city.key.startsWith(q) && !city.key.includes(' ' + q)) continue;
+    if (!starts(city.key, q) && !city.keys?.some((key) => starts(key, q))) continue;
     hits.push(city);
-    if (hits.length === limit) break;
+    if (hits.length >= limit) break;
   }
   return hits;
 };
 
 /** The largest city within 12 km, otherwise the nearest place. The list is sorted by population. */
-const nearest = async (lat, lon) => {
+export const nearestIn = (cities, lat, lon) => {
   const squeeze = Math.cos(lat * RAD);
+  const apart = (p) => (p.lat - lat) ** 2 + ((p.lon - lon) * squeeze) ** 2;
   let best = null;
   let bestD = 4;
-  for (const city of await load()) {
-    const d = (city.lat - lat) ** 2 + ((city.lon - lon) * squeeze) ** 2;
+  for (const city of cities) {
+    const d = apart(city);
     if (d < 0.0117) return city;
     if (d < bestD) [best, bestD] = [city, d];
   }
+  for (const p of moreplaces) {
+    const d = p.area ? Infinity : apart(p);
+    if (d < bestD) [best, bestD] = [p, d];
+  }
   return best;
 };
+export const placeNear = async (lat, lon) => nearestIn(await load(), lat, lon);
 export const nameNear = async (lat, lon) => {
-  const city = await nearest(lat, lon);
+  const city = await placeNear(lat, lon);
   return city ? label(city) : '';
 };
-export const utcOffset = async (lat, lon, wallTime) =>
-  offsetFor(zoneOf((await nearest(lat, lon))?.country, lat, lon), wallTime, lon);
+/** Time zone of a place, and its hours from UTC at a local time. */
+export const timeAt = async (lat, lon, wallTime) => {
+  const z = zoneOf((await placeNear(lat, lon))?.country, lat, lon) || null;
+  return { z, o: offsetFor(z, wallTime, lon) };
+};

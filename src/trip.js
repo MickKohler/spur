@@ -1,5 +1,5 @@
 // Looking at a trip: cards scroll past, and the camera flies along with them.
-import { $, $$, esc, focusTitle, lightbox, panel, sheet, small, still, toast } from './dom.js';
+import { $, $$, esc, focusTitle, lightbox, panel, pickFiles, sheet, small, still, toast } from './dom.js';
 import { S, canWrite, point, trips, tripStats, utc } from './state.js';
 import { HOUR } from './geo.js';
 import { curveThrough, damp, following, layout, onTick, positionAt, redraw, scene, setFollow, setTap, zoomFor } from './globe.js';
@@ -10,7 +10,7 @@ import { clock, hush, playVoice, waveform } from './audio.js';
 import { morphTo } from './motion.js';
 import { date, locale, t } from './i18n.js';
 import { go } from './router.js';
-import { showPostcard } from './postcard.js';
+import { showSend } from './share.js';
 
 const ICON = {
   play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.6v12.8c0 .9 1 1.4 1.7.9l9-6.4a1.1 1.1 0 0 0 0-1.8l-9-6.4c-.7-.5-1.7 0-1.7.9z"/></svg>',
@@ -185,7 +185,10 @@ addEventListener('keydown', (e) => {
 const minutes = (hm) => +hm.slice(0, 2) * 60 + +hm.slice(3);
 const entries = (m) => {
   const hm = m.t.slice(11, 16);
-  const sent = (text, to, w) => `<div class="sent"><p>${esc(text)}</p><small>${esc(t('to', to))}, ${esc(w)}</small></div>`;
+  const sent = (text, to, w) => {
+    const about = [to && t('to', to), (to || w !== hm) && w].filter(Boolean).join(', ');
+    return `<figure class="sent"><blockquote>${esc(text)}</blockquote>${about ? `<figcaption>${esc(about)}</figcaption>` : ''}</figure>`;
+  };
   const rows = [];
   if (m.text) rows.push([hm, `<p class="say">${esc(m.text)}</p>`]);
   if (m.msg) rows.push([hm, sent(m.msg.text, m.msg.to, hm)]);
@@ -201,10 +204,10 @@ const credits = (m) => {
   return `<p class="credit">${t('photo')}: ${names}, <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a></p>`;
 };
 const menu = (m) => {
-  const items = [['card', 'postcard']];
-  if (canWrite() && !m.demo) {
+  const items = [['card', 'send']];
+  if (isOwn()) {
     if (!S.solo) items.push(['see', m.shared ? 'unshare' : 'share']);
-    items.push(['edit', 'edit'], ['name', 'rename'], ['del', 'remove']);
+    items.push(['edit', 'edit'], ['del', 'remove']);
   }
   return `<details class="more"><summary aria-label="${t('more')}">${ICON.more}</summary><div>${items.map(([a, key]) => `<button data-a="${a}">${t(key)}</button>`).join('')}</div></details>`;
 };
@@ -233,11 +236,36 @@ const statsLine = () => {
     .filter(Boolean)
     .join(', ');
 };
+const isOwn = () => canWrite() && !trip.ms[0].demo && !trip.ms[0].sent;
+/** What to do next, at the end of a trip: pictures for your own, a trip of your own for everybody else. */
+const nextStep = () => {
+  if (isOwn() && trip.ms.some((m) => m.photos.length)) return '';
+  const [title, why, action] = isOwn()
+    ? ['addPictures', 'addPicturesWhy', 'addPicturesGo']
+    : ['yoursToo', 'yoursTooWhy', 'heroGo'];
+  return `<article class="invite"><h2>${t(title)}</h2><p>${t(why)}</p><button class="go">${t(action)}</button></article>`;
+};
+const tripMenu = () =>
+  `<details class="more"><summary aria-label="${t('more')}">${ICON.more}</summary><div>
+    <button data-b="photos">${t('importPhotos')}</button><button data-b="name">${t('rename')}</button><button data-b="all">${t('removeTrip')}</button></div></details>`;
 const render = () => {
-  panel(`<header class="head"><button class="round back" aria-label="${t('allTrips')}">${ICON.back}</button><div><h1>${esc(trip.name)}</h1><p>${esc(statsLine())}</p></div></header>
-    ${trip.ms.map(cardFor).join('')}<div class="tail"></div>`);
+  panel(`<header class="head"><button class="round back" aria-label="${t('allTrips')}">${ICON.back}</button>
+      <div>${S.sent ? `<p class="from">${esc(t('sentBy', S.sent.from))}</p>` : ''}<h1>${esc(trip.name)}</h1><p>${esc(statsLine())}</p>
+      <div class="ways"><button class="soft" id="t-send">${t('send')}</button>${isOwn() ? tripMenu() : ''}</div></div></header>
+    ${trip.ms.map(cardFor).join('')}${nextStep()}<div class="tail"></div>`);
   cards = $$('.card');
   feed.querySelector('.back').onclick = () => go.home();
+  $('t-send').onclick = () => showSend(trip, Math.max(0, shown));
+  const pick = () => pickFiles('files', (files) => go.read({ files }));
+  const next = feed.querySelector('.invite .go');
+  if (next) next.onclick = isOwn() ? pick : () => go.read();
+  const wholeTrip = { photos: pick, name: rename, all: dropTrip };
+  $$('[data-b]').forEach((b) => {
+    b.onclick = () => {
+      b.closest('details').open = false;
+      wholeTrip[b.dataset.b]();
+    };
+  });
   cards.forEach((card, i) => {
     const m = trip.ms[i];
     const voice = card.querySelector('.wave');
@@ -257,10 +285,9 @@ const render = () => {
       shots.onscroll = () => (count.textContent = `${Math.round(shots.scrollLeft / shots.clientWidth) + 1} / ${m.photos.length}`);
   });
 };
-addEventListener('pointerdown', (e) => $$('details.more[open]').forEach((d) => d.contains(e.target) || (d.open = false)));
 
 const actions = {
-  card: (m) => showPostcard(trip, m),
+  card: (m, i) => showSend(trip, i),
   edit: (m) => go.write({ moment: m }),
   see: async (m, i) => {
     const saved = await save({ ...m, shared: !m.shared }, m);
@@ -273,32 +300,34 @@ const actions = {
     removeSoon([m], t('removed'), () => openTrip(name, i));
     openTrip(name, Math.max(0, i - 1));
   },
-  name: (m, index) => {
-    const { name, ms } = trip;
-    const box =
-      sheet(`<form class="rename"><h2>${t('rename')}</h2><input id="n-name" maxlength="80" aria-label="${t('tripName')}">
-      <button class="go">${t('renameGo')}</button><button type="button" class="t" id="n-del">${t('removeTrip')}</button></form>`);
-    const input = $('n-name');
-    input.value = name;
-    input.select();
-    $('n-del').onclick = () => {
-      box.close();
-      removeSoon(ms, t('removedTrip'), () => openTrip(name, index));
-      go.home();
-    };
-    box.querySelector('form').onsubmit = async (e) => {
-      e.preventDefault();
-      const to = input.value.trim();
-      if (!to || to === name) return box.close();
-      if (tripNameTaken(to)) return toast(t('nameTaken'));
-      box.querySelector('.go').textContent = t('saving');
-      renaming = true;
-      for (const x of ms) if (!(await save({ ...x, trip: to }, x))) break;
-      renaming = false;
-      box.close();
-      openTrip(to, index);
-    };
-  },
+};
+/** Takes the whole trip away. For seven seconds it can be brought back. */
+const dropTrip = () => {
+  const { name, ms } = trip;
+  const index = shown;
+  removeSoon(ms, t('removedTrip'), () => openTrip(name, index));
+  go.home();
+};
+const rename = () => {
+  const { name, ms } = trip;
+  const index = shown;
+  const box = sheet(`<form class="rename"><h2>${t('rename')}</h2><input id="n-name" maxlength="80" aria-label="${t('tripName')}">
+    <button class="go">${t('renameGo')}</button></form>`);
+  const input = $('n-name');
+  input.value = name;
+  input.select();
+  box.querySelector('form').onsubmit = async (e) => {
+    e.preventDefault();
+    const to = input.value.trim();
+    if (!to || to === name) return box.close();
+    if (tripNameTaken(to)) return toast(t('nameTaken'));
+    box.querySelector('.go').textContent = t('saving');
+    renaming = true;
+    for (const x of ms) if (!(await save({ ...x, trip: to }, x))) break;
+    renaming = false;
+    box.close();
+    openTrip(to, index);
+  };
 };
 
 /** Opens a trip at moment `index`. If it no longer exists, goes home. */
@@ -312,7 +341,7 @@ export const openTrip = (name, index = 0) => {
   trip.curve = curveThrough(trip.ms);
   shown = -1;
   S.view = 'trip';
-  document.body.className = 'trip';
+  document.body.className = trip.ms[0].sent ? 'trip visiting' : 'trip';
   $('plus').hidden = !canWrite();
   scene.pin = null;
   render();
@@ -337,14 +366,15 @@ export const resizeTrip = () => {
   trip.k = zoomFor(trip.ms);
   measure();
   drawDial();
-  feed.scrollTop = scrollFor(at);
+  // Above the first stop is the title. Whoever is still there stays there.
+  if (at > 0.01) feed.scrollTop = scrollFor(at);
   place(at);
 };
 // The same moment can arrive with its fields in another order.
 const signature = (ms) => JSON.stringify(ms.map((m) => Object.entries(m).sort(([a], [b]) => (a < b ? -1 : 1))));
 /** The data changed (another tab or device): update the view without getting in the way. */
 export const refreshTrip = () => {
-  if (!trip || trip.ms[0].demo || renaming) return;
+  if (!trip || trip.ms[0].demo || trip.ms[0].sent || renaming) return;
   const id = trip.ms[shown]?.id;
   const now = trips().find((x) => x.name === trip.name);
   if (!now) return go.home();

@@ -30,6 +30,7 @@ export const sampleMoments = (lang) => {
   const m = (id, trip, place, lat, lon, t, o, more) => ({
     id: 'demo-' + id,
     demo: true,
+    z: { [A]: 'Europe/Lisbon', [B]: 'Europe/Oslo', [J]: 'Asia/Tokyo' }[trip],
     trip,
     place,
     lat,
@@ -44,6 +45,7 @@ export const sampleMoments = (lang) => {
     shared: true,
     ...more,
   });
+  const told = (w, de, en) => [{ w, to: L('die Jungs', 'the guys'), text: L(de, en) }];
   return [
     m('p1', A, 'Porto', 41.141, -8.613, '2024-09-12T18:55', 1, {
       photos: files('porto4'),
@@ -125,38 +127,44 @@ export const sampleMoments = (lang) => {
         text: L('Könnt ihr mein Zimmer untervermieten? Für immer?', 'Can you sublet my room? Forever?'),
       },
     }),
-    m('j1', J, L('Tokio', 'Tokyo'), 35.69, 139.7, '2026-04-02T23:10', 9, {
+    // This trip is what Spur makes of the chat in samplechat.js.
+    m('j1', J, L('Tokio', 'Tokyo'), 35.69, 139.692, '2026-04-02T23:10', 9, {
       photos: files('tokyo18', 'tokyo7'),
-      msg: {
-        to: L('die Jungs', 'the guys'),
-        text: L(
-          'Leute ich hab grad 40 Minuten den Ausgang vom Bahnhof gesucht. Shinjuku hat über 200 davon',
-          'Guys I just spent 40 minutes looking for the way out of the station. Shinjuku has more than 200 of them',
-        ),
-      },
+      chat: told(
+        '23:10',
+        'Leute ich hab grad 40 Minuten den Ausgang vom Bahnhof gesucht. Shinjuku hat über 200 davon',
+        'Guys I just spent 40 minutes looking for the way out of the station. Shinjuku has more than 200 of them',
+      ),
     }),
-    m('j2', J, 'Shizuoka', 34.975, 138.383, '2026-04-06T09:32', 9, {
+    m('j2', J, 'Shizuoka', 34.983, 138.383, '2026-04-06T09:32', 9, {
       photos: files('fuji12'),
-      text: L(
+      chat: told(
+        '09:32',
         'Rechte Fensterseite, hatten alle gesagt. Ich saß links und habe eine Stunde lang eine Lärmschutzwand gesehen. Dann hat mir ein Herr seinen Platz angeboten.',
         'Window seat on the right, they all said. I sat on the left and watched a noise barrier for an hour. Then a gentleman offered me his seat.',
       ),
     }),
-    m('j3', J, 'Kyoto', 34.967, 135.773, '2026-04-07T05:48', 9, {
+    m('j3', J, 'Kyoto', 35.021, 135.754, '2026-04-07T05:48', 9, {
       photos: files('kyoto12'),
-      text: L(
+      chat: told(
+        '05:48',
         'Um fünf aufgestanden. Zwanzig Minuten lang gehörte der ganze Berg mir, einer Katze und einem Mann mit Besen.',
         'Got up at five. For twenty minutes the whole mountain belonged to me, a cat and a man with a broom.',
       ),
     }),
-    m('j4', J, 'Osaka', 34.669, 135.501, '2026-04-09T20:40', 9, {
+    m('j4', J, 'Osaka', 34.694, 135.502, '2026-04-09T20:40', 9, {
       photos: files('osaka23'),
-      msg: { to: L('Mama', 'Mum'), text: L('Ja ich esse genug.', 'Yes I am eating enough.') },
+      chat: told(
+        '20:40',
+        'Der Koch hat mir gezeigt, dass ich die Suppe falsch esse. Ich esse sie jetzt lauter.',
+        'The cook showed me that I am eating my soup wrong. I am eating it louder now.',
+      ),
       shared: false,
     }),
-    m('j5', J, 'Hiroshima', 34.395, 132.454, '2026-04-12T08:15', 9, {
+    m('j5', J, 'Hiroshima', 34.4, 132.45, '2026-04-12T08:15', 9, {
       photos: files('hiro14'),
-      text: L(
+      chat: told(
+        '08:15',
         'Lange auf der Brücke gestanden. Eine Schulklasse singt am Fluss. Ich schreibe das später richtig auf.',
         'Stood on the bridge for a long time. A school class is singing by the river. I will write this down properly later.',
       ),
