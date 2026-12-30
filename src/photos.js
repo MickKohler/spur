@@ -48,6 +48,21 @@ export const shrink = async (file, asIs = false) => {
   return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(Error('blob'))), 'image/jpeg', 0.84));
 };
 
+/**
+ * A photo, ready to be drawn into a canvas. In Safari's engine an <img> can draw nothing while the page itself shows the same file,
+ * so the file is decoded once more, independent of the page.
+ */
+export const openPhoto = async (src) => {
+  try {
+    return await createImageBitmap(await (await fetch(src)).blob());
+  } catch {
+    const image = new Image();
+    image.src = src;
+    await image.decode();
+    return image;
+  }
+};
+
 /** A small square preview as an address. Fifty photos in full size at once would be too much for the memory of a phone. */
 export const preview = async (blob, size = 320) => {
   const bitmap = await createImageBitmap(blob, { imageOrientation: 'from-image' });

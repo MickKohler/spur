@@ -1,6 +1,6 @@
 // Looking at a trip: cards scroll past, and the camera flies along with them.
 import { $, $$, esc, focusTitle, lightbox, panel, pickFiles, sheet, small, still, toast } from './dom.js';
-import { S, canWrite, point, trips, tripStats, utc } from './state.js';
+import { S, canWrite, point, senderOf, trips, tripStats, utc } from './state.js';
 import { HOUR } from './geo.js';
 import { curveThrough, damp, following, layout, onTick, positionAt, redraw, scene, setFollow, setTap, zoomFor } from './globe.js';
 import { altitude, atmosphere, cardColors, css, sunAt } from './light.js';
@@ -10,7 +10,7 @@ import { clock, hush, playVoice, waveform } from './audio.js';
 import { morphTo } from './motion.js';
 import { date, locale, t } from './i18n.js';
 import { go } from './router.js';
-import { showSend } from './share.js';
+import { keepSent, showSend } from './share.js';
 
 const ICON = {
   play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.6v12.8c0 .9 1 1.4 1.7.9l9-6.4a1.1 1.1 0 0 0 0-1.8l-9-6.4c-.7-.5-1.7 0-1.7.9z"/></svg>',
@@ -236,7 +236,7 @@ const statsLine = () => {
     .filter(Boolean)
     .join(', ');
 };
-const isOwn = () => canWrite() && !trip.ms[0].demo && !trip.ms[0].sent;
+const isOwn = () => canWrite() && !trip.ms[0].demo && !trip.ms[0].sent && !trip.ms[0].by;
 /** What to do next, at the end of a trip: pictures for your own, a trip of your own for everybody else. */
 const nextStep = () => {
   if (isOwn() && trip.ms.some((m) => m.photos.length)) return '';
@@ -247,15 +247,21 @@ const nextStep = () => {
 };
 const tripMenu = () =>
   `<details class="more"><summary aria-label="${t('more')}">${ICON.more}</summary><div>
-    <button data-b="photos">${t('importPhotos')}</button><button data-b="name">${t('rename')}</button><button data-b="all">${t('removeTrip')}</button></div></details>`;
+    ${isOwn() ? `<button data-b="photos">${t('importPhotos')}</button><button data-b="name">${t('rename')}</button>` : ''}<button data-b="all">${t('removeTrip')}</button></div></details>`;
 const render = () => {
+  const from = senderOf(trip);
   panel(`<header class="head"><button class="round back" aria-label="${t('allTrips')}">${ICON.back}</button>
-      <div>${S.sent ? `<p class="from">${esc(t('sentBy', S.sent.from))}</p>` : ''}<h1>${esc(trip.name)}</h1><p>${esc(statsLine())}</p>
-      <div class="ways"><button class="soft" id="t-send">${t('send')}</button>${isOwn() ? tripMenu() : ''}</div></div></header>
+      <div>${from === null ? '' : `<p class="from">${esc(t('sentBy', from))}</p>`}<h1>${esc(trip.name)}</h1><p>${esc(statsLine())}</p>
+      <div class="ways">${S.sent && canWrite() ? `<button class="soft" id="t-keep">${t('keepSent')}</button>` : ''}<button class="soft" id="t-send">${t('send')}</button>${isOwn() || (canWrite() && trip.ms[0].by) ? tripMenu() : ''}</div></div></header>
     ${trip.ms.map(cardFor).join('')}${nextStep()}<div class="tail"></div>`);
   cards = $$('.card');
   feed.querySelector('.back').onclick = () => go.home();
   $('t-send').onclick = () => showSend(trip, Math.max(0, shown));
+  if ($('t-keep'))
+    $('t-keep').onclick = () => {
+      $('t-keep').disabled = true;
+      keepSent(Math.max(0, shown));
+    };
   const pick = () => pickFiles('files', (files) => go.read({ files }));
   const next = feed.querySelector('.invite .go');
   if (next) next.onclick = isOwn() ? pick : () => go.read();

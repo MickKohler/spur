@@ -1,6 +1,6 @@
 // Shared state and the data model. A moment is a plain object:
 // { id, trip, place, lat, lon, t: "2026-04-02T23:10" (local time), o: hours from UTC, z: "Asia/Tokyo",
-//   text, msg, chat, photos, voice, shared }
+//   text, msg, chat, photos, voice, shared, by: "Mick" (only if somebody sent it to you, "?" without a name) }
 import { HOUR, kilometres } from './geo.js';
 import { lang } from './i18n.js';
 import { sampleMoments } from './sample.js';
@@ -40,7 +40,11 @@ export const utc = (m) => Date.parse(m.t + ':00Z') - m.o * HOUR;
 export const point = (m) => [m.lon, m.lat];
 const usable = (m) => Number.isFinite(m.lat) && Number.isFinite(m.lon) && Number.isFinite(utc(m)) && !S.pending.has(m.id);
 
-export const ownMoments = () => [...S.mine, ...S.shared, ...S.local].filter(usable);
+/** Everything that is kept: your own moments, and trips other people sent you. */
+export const keptMoments = () => [...S.mine, ...S.shared, ...S.local].filter(usable);
+export const ownMoments = () => keptMoments().filter((m) => !m.by);
+/** Who a trip came from: a name, "" if they gave none, or null if it is your own. */
+export const senderOf = (trip) => (S.sent ? S.sent.from : trip.ms[0].by ? trip.ms[0].by.replace(/^\?$/, '') : null);
 const samples = {};
 export const demoMoments = () => (samples[lang] ??= sampleMoments(lang));
 export const demoOn = () =>

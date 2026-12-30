@@ -2205,16 +2205,13 @@ dialog::backdrop {
     visibility: visible;
   }
   /* Over the map, because below somebody is reading. */
-  :is(.trip, .result-view) #toast {
+  :is(.trip, .result-view, .home) #toast {
     inset: calc(70px + env(safe-area-inset-top)) auto auto 50%;
+    translate: -50% 0;
     max-width: 92vw;
   }
-  :is(.trip, .result-view) #toast:not(.on) {
+  :is(.trip, .result-view, .home) #toast:not(.on) {
     transform: translateY(-190px) scale(0.9);
-  }
-  .home #toast {
-    inset: auto auto calc(clamp(84px, 14dvh, 126px) + 44px) 50%;
-    translate: -50% 0;
   }
   #send {
     padding: 18px 16px 20px;
