@@ -370,6 +370,9 @@ nav {
 #plus:hover {
   transform: rotate(90deg);
 }
+.visiting #plus {
+  display: none;
+}
 #plus svg {
   width: 24px;
   fill: none;
@@ -1950,6 +1953,9 @@ dialog::backdrop {
     font-size: clamp(15px, 2.2dvh, 17px);
     margin-top: 10px;
     max-width: none;
+  }
+  .first h1 {
+    text-wrap: wrap;
   }
   .hello.first {
     flex: 1;

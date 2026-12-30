@@ -35,7 +35,7 @@ export const about = {
         '9 Reisen',
         'meldet es in 849 Monaten Alltag, in denen keine versteckt war. Mindestens eine davon war echt: Jemand war wirklich in Japan.',
       ],
-      ['294 Byte', 'braucht eine Reise mit fünf Halten und allen Worten. So viel passt in gut zwei SMS.'],
+      ['292 Byte', 'braucht eine Reise mit fünf Halten und allen Worten. So viel passt in gut zwei SMS.'],
       ['0', 'Nachrichten verlassen dabei deinen Browser.'],
     ],
     numbersNote:
@@ -137,7 +137,7 @@ export const about = {
         '9 trips',
         'is what it reports in 849 months of everyday life with nothing hidden. At least one of them was real: somebody actually went to Japan.',
       ],
-      ['294 bytes', 'hold a trip with five stops and every word. That is about two text messages.'],
+      ['282 bytes', 'hold a trip with five stops and every word. That is about two text messages.'],
       ['0', 'messages leave your browser on the way.'],
     ],
     numbersNote:

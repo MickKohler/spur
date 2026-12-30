@@ -30,11 +30,12 @@ const views = {
   about: () => showAbout(),
 };
 let returning = false;
+let now = null; // what the address bar stands for at the moment
 // The back button of a phone leads to the page before, not out of Spur.
 const note = (view, name) => {
+  const state = (now = { view, name });
   if (returning || !S.solo) return;
   const here = history.state;
-  const state = { view, name };
   const same = here?.view === view && here?.name === name;
   try {
     if (same || !here) history.replaceState(state, '');
@@ -44,11 +45,19 @@ const note = (view, name) => {
 for (const [view, show] of Object.entries(views))
   go[view] = (...args) => {
     leave();
+    if (view !== 'trip') S.sent = null; // a trip from a link is only visiting
     show(...args);
     note(view, view === 'trip' ? args[0] : undefined);
   };
-addEventListener('popstate', ({ state }) => {
-  if (document.querySelector('dialog[open]')) document.querySelector('dialog[open]').close();
+addEventListener('popstate', async ({ state }) => {
+  // With a window open, going back closes the window and nothing else.
+  const open = document.querySelector('dialog[open]');
+  if (open) {
+    open.close();
+    if (S.solo) history.pushState(now, '');
+    return;
+  }
+  if (S.solo && (await openLink(location.hash))) return;
   returning = true;
   const { view = 'home', name } = state || {};
   if (view === 'trip' && trips().some((x) => x.name === name)) go.trip(name);
@@ -145,7 +154,7 @@ $('plus').onclick = () => {
 $('home').onclick = () => {
   if (S.view !== 'home') return go.home();
   // On the home page the name plays the opening once more.
-  playOpening().then(() => S.view === 'home' && showHome());
+  showOpening();
 };
 $('style').onclick = () => setSatellite(!S.satellite);
 
@@ -214,7 +223,7 @@ const start = async (kept) => {
   else if (kept?.trip) openTrip(kept.trip, kept.index);
   const connected = connect();
   if (S.view !== 'home') return;
-  if (await openLink(location.hash)) return;
+  if (S.solo && (await openLink(location.hash))) return note('trip', S.sent.name);
   if (await received()) return;
   // Newcomers see the opening first. Everybody else has trips of their own, or has seen it.
   if (S.solo) await connected;
@@ -222,15 +231,14 @@ const start = async (kept) => {
   if (newcomer) document.body.classList.add('opening');
   showHome();
   note('home');
-  if (!newcomer) return;
+  if (newcomer) showOpening();
+};
+/** The opening, after which the page comes in softly. */
+const showOpening = async () => {
   await playOpening();
   if (S.view !== 'home') return;
   document.body.classList.remove('opening');
   showHome();
-  arrive();
-};
-/** The page comes in softly, once. */
-const arrive = () => {
   document.body.classList.add('arrive');
   setTimeout(() => document.body.classList.remove('arrive'), 2600);
 };

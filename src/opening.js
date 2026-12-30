@@ -18,6 +18,8 @@ export const playOpening = async () => {
   if (still || running()) return;
   const body = document.body.classList;
   body.add('opening');
+  // It begins at night, so the first words are light before the first picture is drawn.
+  document.documentElement.style.setProperty('--ink', '#ffffff');
   const demo = demoMoments();
   const moments = Object.values(KEPT).map((id) => demo.find((m) => m.id === id));
   const messages = parse(SAMPLE[lang].text, sampleClock);

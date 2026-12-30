@@ -162,6 +162,15 @@ const tests = {
     await choose(page, '#r-chat', fixture('WhatsApp Chat - Anna.zip'));
     await found(page);
     assert.match(await text(page, '.result h1'), /3 Reisen in\s2\.257 Nachrichten/);
+    // Spur has guessed who you are by the name of the file. If it is wrong, one tap corrects it.
+    assert.match(await text(page, '.result'), /was Mick K\. geschrieben hat/);
+    await page.click('#r-who');
+    await page.click('.who button:has-text("Anna")');
+    await found(page);
+    assert.match(await text(page, 'h1'), /Keine Reise gefunden/);
+    await page.click('#r-who');
+    await page.click('.who button:has-text("Mick")');
+    await found(page);
     const names = () => page.locator('.name input').evaluateAll((list) => list.map((x) => x.value));
     assert.deepEqual(await names(), ['Portugal', 'Neapel und Matera', 'Bergen und Stavanger']);
     // leave one trip out, rename one, drop a moment, take another message
@@ -415,6 +424,13 @@ const tests = {
     await page.waitForSelector('body.trip');
     await page.goForward();
     await page.waitForSelector('body.home');
+    // With a window open, going back only closes the window.
+    await openTrip(page);
+    await page.click('#t-send');
+    await page.waitForSelector('#send[open]');
+    await page.goBack();
+    await page.waitForSelector('#send:not([open])', { state: 'attached' });
+    assert.equal(await page.locator('body.trip').count(), 1);
   },
 
   async 'Write, record, edit, delete, undo'(page, shot) {

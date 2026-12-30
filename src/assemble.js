@@ -198,8 +198,9 @@ export const assemble = ({ messages, me, index, known = [], extra = [], nameOf =
     free = end;
 
     const groups = new Map();
+    const kept = known.filter((k) => k.u > begin - REACH && k.u < end + REACH);
     const groupFor = (u) => {
-      const close = known
+      const close = kept
         .map((k) => ({ ...k, gap: Math.abs(k.u - u) }))
         .filter((k) => k.gap < REACH)
         .sort((a, b) => a.gap - b.gap)[0];
