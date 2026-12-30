@@ -55,6 +55,7 @@ const loadLocal = async () => {
     S.local = await local('moments', (s) => s.getAll());
     navigator.storage?.persist?.().catch(() => {});
   } catch {}
+  S.loading = false;
   changed();
 };
 
@@ -76,11 +77,17 @@ export const connect = async () => {
   const listen = (path, key, isShared) =>
     db.collection(path).onSnapshot((snap) => {
       S[key] = rows(snap, isShared);
+      if (key === (S.owner ? 'mine' : 'shared')) S.loading = false;
       changed();
     }, failed);
   listen('moments', 'shared', true);
   if (S.owner) listen(`data/users/${uid}/lists/moments`, 'mine', false);
-  changed();
+  // Better an example than an empty globe, should the database stay silent.
+  setTimeout(() => {
+    if (!S.loading) return;
+    S.loading = false;
+    changed();
+  }, 4000);
 };
 
 const forget = (id) => {

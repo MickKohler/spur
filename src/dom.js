@@ -22,8 +22,11 @@ export const toast = (text, { hold = false, action = null, ms = 4500 } = {}) => 
     action?.run();
   };
   // An open dialog covers everything else, so the message has to join it on the top layer.
-  if (box.matches(':popover-open')) box.hidePopover();
-  if (document.querySelector('dialog[open]')) box.showPopover?.();
+  // Browsers without popovers do not even know the selector.
+  if (box.showPopover) {
+    if (box.matches(':popover-open')) box.hidePopover();
+    if (document.querySelector('dialog[open]')) box.showPopover();
+  }
   box.classList.add('on');
   clearTimeout(timer);
   if (!hold) timer = setTimeout(hideToast, ms);

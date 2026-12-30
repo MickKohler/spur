@@ -1,12 +1,14 @@
-// Clicks through the whole app: node tests/e2e.js [folder-for-screenshots]
+// Clicks through the whole app, on a large screen and on a phone: node tests/e2e.js [folder-for-screenshots]
+// BROWSER=firefox or BROWSER=webkit tries another browser, ONLY=text runs only the tests whose name contains it.
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { dirname, extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
-const { chromium } = createRequire(import.meta.url)('playwright');
 
+const kindOfBrowser = process.env.BROWSER || 'chromium';
+const playwright = createRequire(import.meta.url)('playwright');
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const fixture = (name) => join(root, 'tests/fixtures', name);
 const types = {
@@ -14,6 +16,7 @@ const types = {
   '.js': 'text/javascript',
   '.css': 'text/css',
   '.json': 'application/json',
+  '.webmanifest': 'application/manifest+json',
   '.svg': 'image/svg+xml',
   '.jpg': 'image/jpeg',
 };
@@ -31,15 +34,19 @@ await new Promise((ok) => server.listen(0, ok));
 const url = `http://localhost:${server.address().port}/`;
 const shots = process.argv[2];
 
-const browser = await chromium.launch({
-  args: [
-    '--use-gl=angle',
-    '--use-angle=swiftshader',
-    '--enable-unsafe-swiftshader',
-    '--use-fake-ui-for-media-stream',
-    '--use-fake-device-for-media-stream',
-  ],
-});
+const browser = await playwright[kindOfBrowser].launch(
+  kindOfBrowser === 'chromium'
+    ? {
+        args: [
+          '--use-gl=angle',
+          '--use-angle=swiftshader',
+          '--enable-unsafe-swiftshader',
+          '--use-fake-ui-for-media-stream',
+          '--use-fake-device-for-media-stream',
+        ],
+      }
+    : {},
+);
 const phone = { width: 390, height: 800 };
 const desk = { width: 1440, height: 860 };
 
@@ -71,39 +78,218 @@ const fakeClaude = () => {
 };
 
 // Small steps the tests share
+const text = (page, selector) => page.locator(selector).first().innerText();
 const place = (page) => page.locator('.card.on h2').innerText();
 const arrive = (page, name) => page.waitForFunction((n) => document.querySelector('.card.on h2')?.innerText === n, name);
+const said = (page, pattern) =>
+  page.waitForFunction((p) => new RegExp(p).test(document.querySelector('#toast.on')?.innerText), pattern);
 const action = async (page, name) => {
   await page.click('.card.on summary');
   await page.click(`.card.on [data-a=${name}]`);
 };
-const add = async (page, what) => {
-  await page.click('#plus');
-  await page.click(what);
+const wholeTrip = async (page, name) => {
+  await page.evaluate(() => (document.querySelector('#panel').scrollTop = 0));
+  await page.click('.head summary');
+  await page.click(`[data-b=${name}]`);
 };
+const menu = async (page, name) => {
+  await page.click('#menu summary');
+  await page.click(`[data-item=${name}]`);
+};
+const choose = async (page, selector, files) => {
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click(selector)]);
+  await chooser.setFiles(files);
+};
+const add = async (page, what, files) => {
+  await page.click('#plus');
+  if (files) await choose(page, what, files);
+  else await page.click(what);
+};
+/** Waits for the result of reading, without watching all messages run by. */
+const found = async (page) => {
+  await page.waitForSelector('.leave, .result', { state: 'attached' });
+  await page.keyboard.press('Shift');
+  await page.waitForSelector('.result');
+};
+const openTrip = async (page, i = 0) => {
+  await page.locator('.rail button').nth(i).click();
+  await page.waitForSelector('.trip .card.on');
+};
+const stored = (page) =>
+  page.evaluate(
+    () =>
+      new Promise(
+        (ok) =>
+          (indexedDB.open('spur', 1).onsuccess = (e) =>
+            (e.target.result.transaction('moments').objectStore('moments').getAll().onsuccess = (x) => ok(x.target.result))),
+      ),
+  );
 
 const tests = {
-  async 'View an example trip, switch views, postcard'(page, shot) {
-    await page.locator('.rail button').first().click();
+  async 'The opening shows what Spur does, once'(page, shot) {
+    await page.waitForSelector('.river .keep');
+    await page.waitForTimeout(3200);
+    await shot('eroeffnung');
+    assert.equal(await page.locator('body.opening').count(), 1);
+    await page.click('.leave');
+    await page.waitForSelector('body:not(.opening) #begin');
+    await page.waitForTimeout(3200);
+    assert.match(await text(page, 'h1'), /Reisetagebuch ist längst geschrieben/);
+    await shot('start');
+    await page.reload();
+    await page.waitForTimeout(700);
+    assert.equal(await page.locator('.river').count(), 0, 'not a second time');
+    assert.ok(await page.locator('#begin').isVisible());
+  },
+
+  async 'The example chat turns into a trip'(page, shot) {
+    await page.click('#example');
+    await page.waitForSelector('.leave');
+    await page.waitForTimeout(1500);
+    await shot('lesen');
+    await found(page);
+    const list = await text(page, '#panel');
+    assert.match(
+      list,
+      /Eine Reise in\s38 Nachrichten[\s\S]*Tokio[\s\S]*Shizuoka[\s\S]*Ort erkannt an: „Sitze im Zug[\s\S]*Kyoto/,
+    );
+    assert.match(list, /Warum diese\? /);
+    assert.doesNotMatch(list, /23 Euro|example\.com/);
+    await page.waitForTimeout(1200);
+    await shot('fund');
+    await page.click('#r-keep');
+    await page.waitForSelector('.trip .card');
+    assert.equal(await page.locator('.card').count(), 5);
+    await page.click('#toast button');
+    await page.waitForSelector('.ask');
+    assert.match(await text(page, 'h1'), /Wem hast du von unterwegs geschrieben/);
+    await shot('frage');
+  },
+
+  async 'Your own chat: three trips, corrected and kept'(page, shot) {
+    await page.click('#begin');
+    await choose(page, '#r-chat', fixture('WhatsApp Chat - Anna.zip'));
+    await found(page);
+    assert.match(await text(page, '.result h1'), /3 Reisen in\s2\.257 Nachrichten/);
+    const names = () => page.locator('.name input').evaluateAll((list) => list.map((x) => x.value));
+    assert.deepEqual(await names(), ['Portugal', 'Neapel und Matera', 'Bergen und Stavanger']);
+    // leave one trip out, rename one, drop a moment, take another message
+    await page.locator('[data-trip]').nth(1).click();
+    assert.match(await text(page, '#r-keep'), /2 Reisen behalten/);
+    await page.locator('.name input').first().fill('Bis ans Ende');
+    await page.locator('.trial').first().locator('[data-off]').nth(1).click();
+    const card = page.locator('.trial').nth(2).locator('.found').first();
+    await card.scrollIntoViewIfNeeded();
+    await card.locator('[data-more]').click();
+    await card.locator('.picks button', { hasText: 'ohne Lampe' }).click();
+    await card.locator('[data-more]').click();
+    // a wrong place can be put right
+    const wrong = page.locator('.trial').nth(2).locator('.found').last();
+    await wrong.locator('.place').click();
+    await wrong.locator('.where input').fill('Trollt');
+    await wrong.locator('.where li button', { hasText: 'Trolltunga' }).click();
+    await page.waitForFunction(() => [...document.querySelectorAll('.found .place')].some((x) => x.textContent === 'Trolltunga'));
+    await page.waitForTimeout(900);
+    await shot('korrigiert');
+    await page.click('#r-keep');
+    await page.waitForSelector('body.home .rail');
+    await said(page, 'Momente behalten');
+    assert.equal(await page.locator('.rail button').count(), 2);
+    const moments = await stored(page);
+    assert.ok(moments.every((m) => m.trip !== 'Neapel und Matera'));
+    assert.equal(moments.filter((m) => m.trip === 'Bis ans Ende').length, 4);
+    assert.ok(moments.some((m) => m.place === 'Trolltunga' && m.z === 'Europe/Oslo'));
+    const kept = JSON.stringify(moments);
+    assert.doesNotMatch(kept, /Vorlesung|Milch|schlaf gut/, 'nothing else from the chat is stored');
+    assert.match(kept, /Delfin gesehen\\nund der hat mich/);
+    await page.reload();
+    await openTrip(page, 1);
+    assert.match(await text(page, 'h1'), /Bis ans Ende/);
+    assert.match(await text(page, '.invite'), /Noch ohne Bilder/);
+    await shot('eigene');
+    await page.click('#home');
+    await page.waitForSelector('body.home');
+    // The same chat once more brings the trip that was left out, and nothing twice.
+    await page.click('#plus');
+    await page.click('#a-chat');
+    await choose(page, '#r-chat', fixture('WhatsApp Chat - Anna.zip'));
+    await found(page);
+    await page.click('#r-no');
+    await page.waitForSelector('body.home');
+  },
+
+  async 'Photos and a chat complete each other'(page, shot) {
+    const photos = [0, 1, 2, 3, 4].map((i) => fixture(i + '.jpg'));
+    await add(page, '#a-photos', photos);
+    await page.waitForSelector('.result');
+    await said(page, '1 Foto ohne Datum');
+    assert.equal(await page.locator('.name input').first().inputValue(), 'Paris und Sydney');
+    await page.waitForTimeout(900);
+    await shot('fotos');
+    await page.click('#r-keep');
+    await page.waitForSelector('.trip .card');
+    await add(page, '#a-chat');
+    await choose(page, '#r-chat', fixture('WhatsApp Chat mit Anna.zip'));
+    await found(page);
+    const list = await text(page, '#panel');
+    assert.match(list, /Kommt zu deiner Reise dazu/);
+    assert.match(list, /Paris[\s\S]*Eiffelturm[\s\S]*Mit Sprachnachricht[\s\S]*Auckland/);
+    assert.doesNotMatch(list, /Seid ihr da|Büro/);
+    await page.click('#r-keep');
+    await page.waitForSelector('.trip .card');
+    assert.equal(await page.locator('.card').count(), 3, 'the shared location in Auckland is added');
+    assert.match(await page.locator('.sent').first().innerText(), /Eiffelturm[\s\S]*an Anna/);
+    if (kindOfBrowser === 'chromium') assert.equal(await page.locator('.wave').count(), 1);
+    // Reading the photos again adds nothing, a photo without a place finds one by its time.
+    await page.click('#home');
+    await add(page, '#a-photos', [fixture('3.jpg')]);
+    await page.waitForSelector('.result');
+    assert.match(await text(page, '.found'), /Sydney/);
+    await page.click('#r-no');
+    await wait(page, 'body.home');
+    await openTrip(page);
+    await wholeTrip(page, 'name');
+    await page.fill('#n-name', 'Einmal um die Welt');
+    await page.click('.rename .go');
+    await page.waitForFunction(() => /Einmal um die Welt/.test(document.querySelector('h1')?.innerText));
+    await page.reload();
+    await openTrip(page);
+    await page.waitForFunction(() => document.querySelector('.shots img')?.naturalWidth > 0);
+    assert.match(await text(page, 'h1'), /Einmal um die Welt/);
+    await wholeTrip(page, 'all');
+    await page.waitForSelector('body.home');
+    await page.click('#toast button');
+    await page.waitForSelector('body.trip');
+  },
+
+  async 'Photos nobody can place are asked about once'(page, shot) {
+    await add(page, '#a-photos', [fixture('3.jpg')]);
+    await page.waitForSelector('.question');
+    await shot('wo');
+    await page.fill('.question input', 'Lissab');
+    await page.click('.question li button');
+    await page.waitForSelector('.found');
+    assert.match(await text(page, '.found'), /Lissabon/);
+    await page.click('#r-keep');
+    await page.waitForSelector('.trip .card');
+    assert.equal(await place(page), 'Lissabon');
+  },
+
+  async 'Look at a trip, switch views and language'(page, shot) {
+    await openTrip(page);
     await page.waitForTimeout(2200);
     assert.equal(await place(page), 'Tokio');
     await shot('reise');
     await page.keyboard.press('ArrowRight');
     await arrive(page, 'Shizuoka');
-    await page.click('#v-sat');
+    await page.click('#style');
     await page.waitForTimeout(2500);
     await shot('satellit');
-    await action(page, 'card');
-    await page.waitForFunction(() => document.querySelector('#zoom img')?.naturalWidth === 1080);
-    await page.waitForTimeout(200);
-    await shot('postkarte');
-    await page.keyboard.press('Escape');
-    assert.equal(await page.locator('body.trip').count(), 1, 'Escape closes only the postcard');
-    await page.click('#lang');
+    await menu(page, 'language');
     assert.equal(await place(page), 'Shizuoka');
-    assert.match(await page.locator('.head').innerText(), /Japan, first attempt[\s\S]*April 2026/);
+    assert.match(await text(page, '.head'), /Japan, first attempt[\s\S]*April 2026/);
     // scrolling alone moves the camera and the clock
-    await page.evaluate(() => (document.querySelector('#panel').scrollTop = 1e6));
+    await page.evaluate(() => [...document.querySelectorAll('.card')].at(-1).scrollIntoView({ block: 'center' }));
     await arrive(page, 'Hiroshima');
     await page.waitForFunction(() => document.querySelector('#time').textContent === '08:15');
   },
@@ -115,50 +301,95 @@ const tests = {
         return Math.abs(cam.lon - scene.at.ll[0]) + Math.abs(cam.lat - scene.at.ll[1]);
       });
     for (const i of [1, 2, 0]) {
-      await page.locator('.rail button').nth(i).click();
+      await openTrip(page, i);
       await page.waitForTimeout(2300);
       assert.ok((await away()) < 0.5, `trip ${i} opens in view`);
       await page.keyboard.press('End');
       await page.waitForTimeout(2300);
-      assert.ok((await away()) < 0.5, `trip ${i} ends in view`);
+      assert.ok((await away()) < 0.5, `trip ${i} stays in view until the end`);
       await page.click('#home');
       await page.waitForSelector('body.home');
+      await page.waitForTimeout(300);
     }
   },
 
-  async 'Write a moment, draft, recording, undo'(page, shot) {
-    await add(page, '#new');
-    await page.fill('#f-text', 'Der Bäcker <b>kennt</b> meinen Namen.');
-    await page.waitForTimeout(450);
-    await page.reload();
-    await add(page, '#new');
-    assert.match(await page.inputValue('#f-text'), /Bäcker/, 'the draft survives a reload');
-    await page.click('#f-rec');
-    await page.waitForTimeout(1200);
-    await page.click('#f-rec');
-    await page.waitForSelector('#f-vx');
+  async 'A trip travels in a link'(page, shot) {
+    await openTrip(page);
+    await page.click('#t-send');
+    await page.waitForSelector('#send .rear canvas');
+    await page.fill('#s-from', 'Mick');
+    await page.waitForTimeout(2600);
+    await shot('postkarte');
+    assert.match(await text(page, '#s-why'), /5 Orten/);
+    const link = await page.getAttribute('#s-link', 'data-link');
+    assert.ok(link.length < 520, `${link.length} characters`);
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('body.trip').count(), 1, 'Escape closes only the postcard');
+    const other = await page.context().newPage();
+    await other.goto(link);
+    await other.waitForSelector('.trip .card.on');
+    await other.waitForTimeout(1500);
+    await shot('empfang', other);
+    assert.match(await text(other, '.head'), /Eine Reise von Mick[\s\S]*Japan, erster Versuch/);
+    assert.equal(await other.locator('.card').count(), 5);
+    assert.equal(await other.locator('[data-a=edit]').count(), 0);
+    assert.match(await text(other, '.card'), /40 Minuten den Ausgang/);
+    assert.match(await text(other, '.invite'), /Deins ist auch schon geschrieben/);
+    await other.click('.back');
+    await other.waitForSelector('body.home #begin');
+    assert.equal((await stored(other)).length, 0, 'a trip from a link is not stored');
+    await other.goto('about:blank');
+    await other.goto(link.slice(0, 90));
+    await said(other, 'beschädigt');
+    await other.close();
+  },
+
+  async 'The back button stays inside Spur'(page) {
+    await openTrip(page);
+    await page.click('.back');
+    await page.waitForSelector('body.home');
+    await page.click('#begin');
+    await page.waitForSelector('.ask');
+    await page.goBack();
+    await page.waitForSelector('body.home');
+    await page.goBack();
+    await page.waitForSelector('body.trip');
+    await page.goForward();
+    await page.waitForSelector('body.home');
+  },
+
+  async 'Write, record, edit, delete, undo'(page, shot) {
+    await add(page, '#a-new');
+    await page.click('#f-save');
+    await said(page, 'Such einen Ort');
+    await page.fill('#f-text', '<img src=x onerror=alert(1)> Der Bäcker kennt jetzt meinen Namen.');
     await page.locator('#f-place').pressSequentially('Karlsr', { delay: 15 });
-    await page.waitForSelector('#f-sug button');
-    await shot('schreiben');
+    await page.waitForSelector('.where li button');
     await page.keyboard.press('Enter');
-    await page.fill('#f-t', '2025-07-01T21:00');
+    await page.fill('#f-t', '2025-07-04T20:30');
     await page.fill('#f-trip', 'Zuhause');
+    if (kindOfBrowser === 'chromium') {
+      await page.click('#f-rec');
+      await page.waitForTimeout(1600);
+      await page.click('#f-rec');
+      await page.waitForSelector('#f-vx');
+    }
+    await shot('schreiben');
     await page.click('#f-save');
     await page.waitForSelector('body.trip');
     assert.equal(await place(page), 'Karlsruhe');
-    assert.match(await page.locator('.card.on .say').innerText(), /<b>kennt<\/b>/);
-    await page.click('.wave');
-    await page.waitForTimeout(300);
-    assert.match(await page.evaluate(() => document.querySelector('.wave .on').style.clipPath), /inset/);
-    const saved = await page.evaluate(
-      () =>
-        new Promise(
-          (ok) =>
-            (indexedDB.open('spur', 1).onsuccess = (e) =>
-              (e.target.result.transaction('moments').objectStore('moments').getAll().onsuccess = (x) => ok(x.target.result))),
-        ),
-    );
-    assert.equal(saved[0].o, 2, 'daylight saving in Karlsruhe');
+    assert.match(await text(page, '.say'), /<img src=x/, 'text is shown as text');
+    const [saved] = await stored(page);
+    assert.deepEqual([saved.o, saved.z], [2, 'Europe/Berlin'], 'daylight saving in Karlsruhe');
+    if (kindOfBrowser === 'chromium') {
+      await page.click('.wave');
+      await page.waitForTimeout(300);
+      assert.match(await page.evaluate(() => document.querySelector('.wave .on').style.clipPath), /inset/);
+    }
+    await action(page, 'edit');
+    await page.fill('#f-text', 'Der Bäcker weiß jetzt, was ich will.');
+    await page.click('#f-save');
+    await page.waitForFunction(() => /was ich will/.test(document.querySelector('.say')?.innerText));
     await action(page, 'del');
     await page.waitForSelector('body.home');
     await page.click('#toast button');
@@ -167,53 +398,18 @@ const tests = {
     await page.waitForTimeout(7600);
     await page.reload();
     await page.waitForTimeout(500);
-    assert.doesNotMatch(await page.locator('#panel').innerText(), /Zuhause/);
-  },
-
-  async 'Read photos and a chat, rename, reload'(page, shot) {
-    const choose = async (selector, files) => {
-      const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click(selector)]);
-      await chooser.setFiles(files);
-    };
-    const photos = [0, 1, 2, 3, 4].map((i) => fixture(i + '.jpg'));
-    await page.click('#plus');
-    await choose('#bulk', photos);
-    await page.waitForSelector('body.trip');
-    assert.match(await page.locator('#toast').innerText(), /2 Momente angelegt.*1 Foto ohne Ort/);
-    assert.match(await page.locator('h1').innerText(), /Paris und Sydney/);
-    await page.click('#home');
-    await page.click('#plus');
-    await choose('#bulk', photos);
-    await page.waitForFunction(() => /schon vorhanden/.test(document.querySelector('#toast').innerText));
-    await page.click('#home');
-    await add(page, '#wa');
-    await shot('chat');
-    await choose('#c-file', fixture('WhatsApp Chat mit Anna.zip'));
-    await page.click('.who button:has-text("Ben")');
-    await page.waitForSelector('.pick2');
-    await shot('auswahl');
-    const list = await page.locator('#panel').innerText();
-    assert.match(list, /Paris, 1. Mai[\s\S]*Auckland, 9. Mai[\s\S]*Standort geteilt/);
-    assert.doesNotMatch(list, /Seid ihr da|Büro/);
-    await page.click('#c-ok');
-    await page.waitForSelector('body.trip');
-    assert.equal(await page.locator('.card').count(), 3, 'the shared location in Auckland is added');
-    assert.match(await page.locator('.sent').first().innerText(), /Eiffelturm[\s\S]*an Anna/);
-    assert.equal(await page.locator('.wave').count(), 1);
-    await action(page, 'name');
-    await page.fill('#n-name', 'Einmal um die Welt');
-    await page.click('.rename .go');
-    await page.waitForFunction(() => /Einmal um die Welt/.test(document.querySelector('h1')?.innerText));
-    await page.reload();
-    await page.locator('.rail button').first().click();
-    await page.waitForFunction(() => document.querySelector('.shots img')?.naturalWidth > 0);
-    assert.match(await page.locator('h1').innerText(), /Einmal um die Welt/);
+    assert.equal((await stored(page)).length, 0);
   },
 
   async 'Private stays private'(page) {
-    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), add(page, '#bulk')]);
-    await chooser.setFiles([0, 1, 2, 3].map((i) => fixture(i + '.jpg')));
-    await page.waitForSelector('body.trip');
+    await add(
+      page,
+      '#a-photos',
+      [0, 1, 2, 3].map((i) => fixture(i + '.jpg')),
+    );
+    await page.waitForSelector('.result');
+    await page.click('#r-keep');
+    await page.waitForSelector('.trip .card');
     const paths = () =>
       page.evaluate(() =>
         Object.keys(STORE)
@@ -225,16 +421,17 @@ const tests = {
     await page.waitForFunction(() => /verbergen/.test(document.querySelector('.card.on [data-a=see]')?.textContent));
     assert.deepEqual(await paths(), ['data/users/u_1/lists/moments', 'moments']);
     await page.click('#home');
-    await page.click('#asguest');
-    await page.locator('.rail button').first().click();
+    await menu(page, 'guest');
+    await openTrip(page);
     assert.equal(await page.locator('.card').count(), 1, 'guests only see the shared moment');
     assert.equal(await page.locator('[data-a=edit]').count(), 0);
-    await page.click('#asguest');
+    await menu(page, 'guest');
     await action(page, 'see');
     await page.waitForFunction(() => /teilen/.test(document.querySelector('.card.on [data-a=see]')?.textContent));
     assert.deepEqual(await paths(), ['data/users/u_1/lists/moments', 'data/users/u_1/lists/moments']);
-    await page.click('#asguest');
-    assert.equal(await page.locator('h1').innerText(), 'Noch nichts geteilt');
+    await menu(page, 'guest');
+    await page.waitForSelector('body.home');
+    assert.equal(await text(page, 'h1'), 'Noch nichts geteilt');
   },
 
   async 'Many trips, many moments'(page, shot) {
@@ -258,7 +455,7 @@ const tests = {
                     lon: -5 + i * 0.5 + r,
                     t: `${2000 + r}-05-${day}T12:10`,
                     o: 2,
-                    text: 'Text ' + i,
+                    text: Array.from({ length: 12 }, (_, k) => (((i + 1) * (k + 3) * 7919) % 99991).toString(36)).join(' '),
                     photos: [],
                     chat: [],
                     shared: false,
@@ -283,18 +480,64 @@ const tests = {
       [...document.querySelectorAll('.card h2')].every((h) => h.scrollWidth <= h.clientWidth + 1),
     );
     assert.ok(wide, 'long place names fit the column');
+    // Sixty stops are too much for a stamp, the link still works.
+    await page.click('#t-send');
+    await page.waitForSelector('#send .rear canvas');
+    assert.match(await text(page, '#s-why'), /zu lang/);
+  },
+
+  async 'Works offline, and takes a chat straight from another app'(page) {
+    if (kindOfBrowser !== 'chromium') return;
+    await page.evaluate(async () => {
+      await navigator.serviceWorker.register('sw.js');
+      await navigator.serviceWorker.ready;
+      if (!navigator.serviceWorker.controller) await new Promise((ok) => (navigator.serviceWorker.oncontrollerchange = ok));
+    });
+    // What Android does when somebody picks Spur in the share sheet
+    await page.evaluate(() => {
+      const form = Object.assign(document.createElement('form'), {
+        method: 'post',
+        action: 'receive',
+        enctype: 'multipart/form-data',
+      });
+      const input = Object.assign(document.createElement('input'), { type: 'file', name: 'files' });
+      const data = new DataTransfer();
+      const lines = ['Gelandet in Oslo', 'Es ist elf und immer noch hell draußen, alle sitzen am Wasser und keiner geht heim'];
+      data.items.add(
+        new File(
+          [lines.map((x, i) => `20.06.26, 1${i}:00 - Ben: ${x}`).join('\n') + '\n20.06.26, 23:59 - Anna: ok'],
+          'WhatsApp Chat mit Anna.txt',
+          { type: 'text/plain' },
+        ),
+      );
+      input.files = data.files;
+      form.append(input);
+      document.body.append(form);
+      form.submit();
+    });
+    await found(page);
+    assert.match(await text(page, '#panel'), /Oslo[\s\S]*immer noch hell/);
+    await page.click('#r-keep');
+    await page.waitForSelector('.trip .card');
+    await page.context().setOffline(true);
+    await page.goto(url);
+    await openTrip(page);
+    assert.equal(await place(page), 'Oslo');
+    await page.context().setOffline(false);
   },
 };
+const wait = (page, selector) => page.waitForSelector(selector);
 
 let failed = 0;
-const jobs = Object.entries(tests).flatMap(([name, run]) => [desk, phone].map((viewport) => ({ name, run, viewport })));
+const jobs = Object.entries(tests)
+  .filter(([name]) => name.includes(process.env.ONLY || ''))
+  .flatMap(([name, run]) => [desk, phone].map((viewport) => ({ name, run, viewport })));
 await Promise.all(
   // GitHub's machines have no graphics card, so fewer browsers at once and more patience there.
   Array.from({ length: process.env.CI ? 2 : 4 }, async () => {
     for (let job; (job = jobs.shift());) {
       const { name, run, viewport } = job;
       const kind = viewport === desk ? 'desk' : 'phone';
-      if (name.startsWith('Private') && kind === 'phone') continue; // The guest view only exists on large screens.
       const context = await browser.newContext({ viewport, locale: 'de-DE', timezoneId: 'Europe/Berlin' });
       const page = await context.newPage();
       page.setDefaultTimeout(process.env.CI ? 45000 : 15000);
@@ -302,9 +545,16 @@ await Promise.all(
       page.on('pageerror', (e) => errors.push(e.message));
       page.on('dialog', (d) => (errors.push('Dialog: ' + d.message()), d.dismiss()));
       page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
-      const shot = (n) => shots && page.screenshot({ path: join(shots, `${kind}-${n}.png`) });
+      // The promise on the home page: nothing but the files of Spur itself is ever requested, and nothing is sent.
+      page.on('request', (r) => {
+        const own = r.url().startsWith(url) || /^(?:blob|data|about):/.test(r.url());
+        if (!own || (r.method() !== 'GET' && !r.url().endsWith('/receive'))) errors.push(`${r.method()} ${r.url()}`);
+      });
+      const shot = (n, from = page) => shots && from.screenshot({ path: join(shots, `${kind}-${n}.png`) });
+      const begin = Date.now();
       try {
         if (name.startsWith('Private')) await page.addInitScript(fakeClaude);
+        if (!name.startsWith('The opening')) await context.addInitScript(() => localStorage.setItem('spur-seen', '1'));
         await page.goto(url);
         await page.waitForTimeout(700);
         await run(page, shot);
@@ -314,7 +564,7 @@ await Promise.all(
           'nothing sticks out sideways',
         );
         assert.deepEqual(errors, []);
-        console.log(`ok    ${kind.padEnd(5)} ${name}`);
+        console.log(`ok    ${kind.padEnd(5)} ${name} (${((Date.now() - begin) / 1000).toFixed(1)} s)`);
       } catch (e) {
         failed++;
         console.log(

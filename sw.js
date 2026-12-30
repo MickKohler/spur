@@ -2,13 +2,14 @@
 // a new version installs in the background and takes over with the next visit.
 // The block below is written by tools/stamp.mjs, a test makes sure it is current.
 /* stamp */
-const VERSION = '4d73677fc0';
+const VERSION = 'd4c10819d8';
 const SHELL = [
   'index.html',
   'app.css',
   'manifest.webmanifest',
   'icon.svg',
   'src/about.js',
+  'src/abouttext.js',
   'src/assemble.js',
   'src/audio.js',
   'src/chat.js',
@@ -44,6 +45,7 @@ const SHELL = [
   'src/share.js',
   'src/squeeze.js',
   'src/state.js',
+  'src/steps.js',
   'src/storage.js',
   'src/story.js',
   'src/trip.js',

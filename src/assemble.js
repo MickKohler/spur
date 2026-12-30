@@ -229,6 +229,10 @@ export const assemble = ({ messages, me, index, known = [], extra = [], nameOf =
       (isImage(x.file) ? g.photos : g.voices).push({ file: x.file, u: x.u });
     }
 
+    // A shared location is a stop of its own, even without a word.
+    for (const stay of stays)
+      if (stay.clue.x?.at && ![...groups.values()].some((g) => g.stay === stay)) groupFor(stay.u).stays = true;
+
     let moments = [...groups.values()].map((g) => {
       const options = g.options
         .filter((x) => x.s > -1.5 && x.text.length > 7)
@@ -270,6 +274,7 @@ export const assemble = ({ messages, me, index, known = [], extra = [], nameOf =
         t: into ? into.t : wall(first).slice(0, 16),
         options: options.map((x) => ({ ...x, w: wall(x.u).slice(11, 16) })).sort((a, b) => a.u - b.u),
         clue: g.stay.clue.x?.text || null,
+        spot: !!g.stay.clue.x?.at,
       };
     });
     moments.sort((a, b) => a.u - b.u);

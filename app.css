@@ -1279,6 +1279,134 @@ claude-share {
   transition: opacity 0.7s;
 }
 
+/* ---------- Behind Spur ---------- */
+.about #panel {
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: clamp(440px, 50vw, 760px);
+  overflow: hidden auto;
+  -webkit-mask: linear-gradient(transparent 50px, #000 100px);
+  mask: linear-gradient(transparent 50px, #000 100px);
+}
+.about .haze {
+  opacity: 0.92;
+}
+.essay {
+  padding: clamp(96px, 14vh, 140px) 24px 90px max(24px, 4vw);
+  max-width: 700px;
+  animation: rise 0.8s var(--out);
+}
+.essay h1 {
+  font-size: clamp(38px, 4.3vw, 66px);
+}
+.essay h2 {
+  font-size: clamp(30px, 2.7vw, 42px);
+}
+.essay h3 {
+  font-size: 22px;
+  letter-spacing: -0.025em;
+  margin: 26px 0 0;
+}
+.essay h3 + p {
+  margin-top: 6px;
+}
+.essay p {
+  margin: 14px 0 0;
+  text-wrap: pretty;
+}
+.essay .big {
+  font-size: 21px;
+  line-height: 1.5;
+}
+.essay section {
+  margin-top: clamp(64px, 10vh, 104px);
+}
+.try textarea {
+  margin: 22px 0 0;
+  padding: 18px 22px;
+  min-height: 3.4em;
+  border-radius: 26px;
+  background: rgb(255 255 255/0.92);
+  color: var(--night);
+  font:
+    500 24px/1.32 'Spur Display',
+    sans-serif;
+  letter-spacing: -0.02em;
+}
+.try textarea:focus {
+  box-shadow: 0 0 0 3px #3e6bff;
+}
+#b-answer {
+  min-height: 5.4em;
+  font-size: 19px;
+}
+#b-answer p + p {
+  margin-top: 4px;
+}
+.try .ways {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+}
+.figures {
+  margin: 0;
+}
+.figures div {
+  margin-top: 26px;
+}
+.figures dt {
+  font:
+    700 clamp(40px, 4.4vw, 64px)/1 'Spur Display',
+    sans-serif;
+  letter-spacing: -0.045em;
+}
+.figures dd {
+  margin: 6px 0 0;
+  max-width: 40ch;
+}
+.essay .note {
+  margin-top: 26px;
+  max-width: 62ch;
+}
+.before {
+  display: grid;
+  gap: 22px;
+  margin-top: 22px;
+}
+.before img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 20px;
+  box-shadow: 0 24px 50px -30px rgb(10 14 70/0.7);
+}
+.before figcaption {
+  margin-top: 10px;
+}
+.steps {
+  list-style: none;
+  margin: 20px 0 10px;
+  padding: 0;
+  max-width: 34em;
+}
+.steps li {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 11px 0;
+  border-bottom: 2px solid color-mix(in srgb, currentColor 18%, transparent);
+}
+.steps li:not(.done) span + span {
+  opacity: 0.72;
+}
+.steps .done {
+  font-weight: 600;
+}
+.essay .end {
+  margin-top: 80px;
+}
+
 /* ---------- Writing ---------- */
 .write #panel {
   left: 22px;
@@ -1961,6 +2089,24 @@ dialog::backdrop {
   }
   .result-view .foot {
     bottom: max(12px, env(safe-area-inset-bottom));
+  }
+  .about #panel {
+    width: auto;
+    right: 0;
+  }
+  .essay {
+    padding: calc(78px + env(safe-area-inset-top)) 20px 60px;
+  }
+  .essay h1 {
+    font-size: 36px;
+  }
+  .essay .big {
+    font-size: 19px;
+  }
+  .about .haze {
+    inset: 0;
+    height: auto;
+    background: linear-gradient(200deg, transparent 12%, var(--middle) 34%);
   }
   .write #panel {
     left: 8px;
