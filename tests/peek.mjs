@@ -29,10 +29,14 @@ for (let i = 0; i < 10; i++) {
       const st = await import('/src/state.js');
       const m = st.trips()[0].ms[0];
       const xy = g.onScreen([m.lon, m.lat]);
+      if (!xy) return 'hidden';
+      const paint = await import('/src/paint.js');
+      const kept = paint.preloadPhoto('demo/tokyo18.jpg');
+      const inside = kept ? [...kept.getContext('2d').getImageData(80, 80, 1, 1).data].join('/') : 'none';
       const cv = document.getElementById('globe');
       const k = cv.width / innerWidth;
       const at = (dx, dy) => [...cv.getContext('2d').getImageData((xy[0] + dx) * k, (xy[1] + dy) * k, 1, 1).data].join('/');
-      return `${xy.map(Math.round)} ${at(0, 0)} ${at(-15, 5)} ${at(12, -9)}`;
+      return `store ${inside} at ${xy.map(Math.round)} ${at(0, 0)} ${at(-15, 5)} ${at(12, -9)}`;
     }),
   );
 }
