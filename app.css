@@ -2207,28 +2207,92 @@ dialog::backdrop {
     font-size: 16px;
   }
 }
+/* Large monitors: everything grows a little, instead of getting lost. */
+@media (min-width: 1800px) and (min-height: 900px) {
+  :root {
+    --feed: 540px;
+  }
+  body {
+    font-size: 19px;
+  }
+  .hello {
+    max-width: 48vw;
+  }
+  .hello h1 {
+    font-size: min(4.3vw, 10vh);
+  }
+  .sub {
+    font-size: 25px;
+  }
+  .note,
+  .tag {
+    font-size: 17px;
+  }
+  .rail li {
+    flex-basis: 330px;
+  }
+  .rail button {
+    height: 215px;
+  }
+  .rail b {
+    font-size: 25px;
+  }
+  .ask h1,
+  .essay h1 {
+    font-size: 78px;
+  }
+  .how {
+    font-size: 21px;
+  }
+  .result-view #panel {
+    width: 640px;
+  }
+}
 /* A phone on its side has room for the text or the globe, not for tall margins. */
 @media (max-height: 500px) and (min-width: 761px) {
   .hello {
-    padding-top: 64px;
+    padding-top: 58px;
   }
   .hello h1 {
-    font-size: 38px;
+    font-size: 34px;
   }
   .sub {
-    font-size: 16px;
-    margin-top: 10px;
+    font-size: 15px;
+    margin-top: 8px;
+    max-width: 46ch;
   }
   .hello .ways {
-    margin-top: 14px;
+    margin-top: 12px;
+  }
+  .ways .go,
+  .ways .soft {
+    min-height: 44px;
+    padding: 0 16px;
+    font-size: 16px;
   }
   .first .note,
-  .first ~ .shelf {
+  .first ~ .shelf .tag {
     display: none;
   }
+  .rail {
+    padding-bottom: 12px;
+  }
+  .rail button {
+    height: 78px;
+  }
+  .rail span {
+    padding-top: 20px;
+  }
+  .rail b {
+    font-size: 15px;
+  }
   .ask,
-  .count {
-    padding-top: 70px;
+  .count,
+  .essay {
+    padding-top: 66px;
+  }
+  #dial {
+    bottom: 12px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

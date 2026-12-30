@@ -84,7 +84,7 @@ export const fromPhotos = async (photos) => {
       into: known || null,
       options: [],
       clue: null,
-      photos: g.map((p) => ({ url: URL.createObjectURL(p.file), blob: async () => p.file })),
+      photos: g.map((p) => ({ url: p.url || '', blob: async () => p.file })),
       voice: null,
     };
   };

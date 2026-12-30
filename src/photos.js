@@ -48,6 +48,20 @@ export const shrink = async (file, asIs = false) => {
   return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(Error('blob'))), 'image/jpeg', 0.84));
 };
 
+/** A small square preview as an address. Fifty photos in full size at once would be too much for the memory of a phone. */
+export const preview = async (blob, size = 320) => {
+  const bitmap = await createImageBitmap(blob, { imageOrientation: 'from-image' });
+  const canvas = Object.assign(document.createElement('canvas'), { width: size, height: size });
+  const k = Math.max(size / bitmap.width, size / bitmap.height);
+  const g = canvas.getContext('2d');
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(bitmap, (size - bitmap.width * k) / 2, (size - bitmap.height * k) / 2, bitmap.width * k, bitmap.height * k);
+  bitmap.close();
+  return new Promise((resolve, reject) =>
+    canvas.toBlob((b) => (b ? resolve(URL.createObjectURL(b)) : reject(Error('blob'))), 'image/jpeg', 0.84),
+  );
+};
+
 /** Runs `work` on up to four items at a time and keeps the order. A failed item becomes null. */
 export const inParallel = async (items, work) => {
   const results = [];
