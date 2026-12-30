@@ -5,7 +5,7 @@ import { curveThrough } from './globe.js';
 import { decodeTrip, encodeTrip } from './link.js';
 import { qrCode } from './qr.js';
 import { drawBack, drawFront, toJpeg, toPdf } from './postcard.js';
-import { canSave, saveFile, sendFile } from './files.js';
+import { canSave, copyText, saveFile, sendFile } from './files.js';
 import { filmType, recordFilm } from './film.js';
 import { openTrip } from './trip.js';
 import { step } from './steps.js';
@@ -135,7 +135,7 @@ export const showSend = (trip, start = 0) => {
     <div class="sendbox"><h2>${t('sendTitle')}</h2><p id="s-why"></p>
       <input id="s-from" maxlength="40" placeholder="${t('sender')}" aria-label="${t('sender')}" value="${esc(from)}" autocomplete="given-name">
       <div class="ways"><button class="go" id="s-link">${t(navigator.share && matchMedia('(pointer:coarse)').matches ? 'shareLink' : 'copyLink')}</button>${canSave() ? `<button class="soft" id="s-card">${t('saveCard')}</button>${filmType() ? `<button class="soft" id="s-film">${t('makeFilm')}</button>` : ''}` : ''}</div>
-      <p class="note">${t('sendPhotos')}</p></div><button class="round" id="s-close" aria-label="${t('postcardClose')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6.5 6.5 11 11m0-11-11 11"/></svg></button>`;
+      <input id="s-url" readonly hidden aria-label="${t('copyLink')}"><p class="note">${t('sendPhotos')}</p></div><button class="round" id="s-close" aria-label="${t('postcardClose')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6.5 6.5 11 11m0-11-11 11"/></svg></button>`;
   const encode = () => {
     const e = encodeTrip(forLink(trip, from.trim()));
     link = address() + e.link;
@@ -201,12 +201,12 @@ export const showSend = (trip, start = 0) => {
       } catch (e) {
         if (e.name === 'AbortError') return;
       }
-    try {
-      await navigator.clipboard.writeText(link);
-      toast(t('copied'));
-    } catch {
-      prompt(t('copyLink'), link);
-    }
+    if (await copyText(link)) return toast(t('copied'));
+    // Then at least show it, already selected.
+    const field = $('s-url');
+    field.hidden = false;
+    field.value = link;
+    field.select();
   };
   if ($('s-card'))
     $('s-card').onclick = async () => {

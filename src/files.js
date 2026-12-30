@@ -24,6 +24,24 @@ export const forgetful = () => {
   const safari = /^((?!chrome|chromium|android).)*safari/i.test(userAgent);
   return S.solo && (apple || safari) && !standalone;
 };
+/** Copies text. Where the modern way is not allowed, the old one often still is. */
+export const copyText = async (text) => {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {}
+  const field = Object.assign(document.createElement('textarea'), { value: text });
+  field.style.cssText = 'position:fixed;top:0;opacity:0';
+  // Inside an open window, because the rest of the page cannot be reached then.
+  (document.querySelector('dialog[open]') || document.body).append(field);
+  field.select();
+  let done = false;
+  try {
+    done = document.execCommand('copy');
+  } catch {}
+  field.remove();
+  return done;
+};
 export const canSave = () => S.solo || !!downloads;
 /** On a phone the share sheet is the shortest way to a messenger, elsewhere the file is saved. */
 export const sendFile = async (blob, filename) => {

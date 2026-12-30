@@ -1679,6 +1679,7 @@ dialog::backdrop {
   margin: 0 !important;
 }
 .rename input,
+#s-url,
 #s-from {
   background: #dfeaff;
   border: 0;

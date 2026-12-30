@@ -116,6 +116,25 @@ const stored = (page) =>
       ),
   );
 
+/** Average colour around a point, taken from a picture of the page. What a canvas says about itself is not always what is seen. */
+const colourAt = async (page, [x, y]) => {
+  const picture = (await page.screenshot()).toString('base64');
+  return page.evaluate(
+    async ([source, x, y]) => {
+      const image = new Image();
+      image.src = 'data:image/png;base64,' + source;
+      await image.decode();
+      const c = Object.assign(document.createElement('canvas'), { width: 20, height: 20 });
+      const g = c.getContext('2d');
+      const k = image.width / innerWidth;
+      g.drawImage(image, (x - 10) * k, (y - 10) * k, 20 * k, 20 * k, 0, 0, 20, 20);
+      const d = g.getImageData(0, 0, 20, 20).data;
+      return [0, 1, 2].map((n) => Math.round(d.reduce((sum, v, i) => sum + (i % 4 === n ? v : 0), 0) / 400));
+    },
+    [picture, x, y],
+  );
+};
+
 const tests = {
   async 'The opening shows what Spur does, once'(page, shot) {
     await page.waitForSelector('.river .keep');
@@ -280,6 +299,13 @@ const tests = {
     await page.waitForTimeout(2200);
     assert.equal(await place(page), 'Tokio');
     await shot('reise');
+    // In Safari the photo on the map was once a white disc.
+    const spot = await page.evaluate(async () => {
+      const { onScreen, scene } = await import('/src/globe.js');
+      return onScreen(scene.at.ll);
+    });
+    const colour = await colourAt(page, spot);
+    assert.ok(Math.min(...colour) < 200, `the photo on the map can be seen, not ${colour}`);
     await page.keyboard.press('ArrowRight');
     await arrive(page, 'Shizuoka');
     await page.click('#style');
@@ -369,6 +395,8 @@ const tests = {
     assert.match(await text(page, '#s-why'), /5 Orten/);
     const link = await page.getAttribute('#s-link', 'data-link');
     assert.ok(link.length < 520, `${link.length} characters`);
+    await page.click('#s-link');
+    await said(page, 'Link kopiert');
     await page.keyboard.press('Escape');
     assert.equal(await page.locator('body.trip').count(), 1, 'Escape closes only the postcard');
     const other = await page.context().newPage();
