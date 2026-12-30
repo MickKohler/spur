@@ -664,23 +664,26 @@ claude-share {
 .opening .haze {
   opacity: 0.5;
 }
-/* The globe draws back first, then the words come in. */
+/* The globe draws back first, then the words come in. On a large screen its way is longer. */
+.arrive {
+  --wait: 1.2s;
+}
 .arrive nav,
 .arrive .hello > *,
 .arrive .shelf {
-  animation: rise 0.95s 0.75s var(--out) backwards;
+  animation: rise 0.95s var(--wait) var(--out) backwards;
 }
 .arrive .hello > :nth-child(2) {
-  animation-delay: 0.87s;
+  animation-delay: calc(var(--wait) + 0.12s);
 }
 .arrive .hello > :nth-child(3) {
-  animation-delay: 0.97s;
+  animation-delay: calc(var(--wait) + 0.22s);
 }
 .arrive .hello > :nth-child(4) {
-  animation-delay: 1.05s;
+  animation-delay: calc(var(--wait) + 0.3s);
 }
 .arrive .shelf {
-  animation-delay: 1.17s;
+  animation-delay: calc(var(--wait) + 0.42s);
 }
 
 /* ---------- Trip ---------- */
@@ -1961,6 +1964,9 @@ dialog::backdrop {
 
 /* ---------- Phones ---------- */
 @media (max-width: 560px), (max-width: 760px) and (min-height: 501px) {
+  .arrive {
+    --wait: 0.75s;
+  }
   .bar {
     padding: max(12px, env(safe-area-inset-top)) 14px 12px;
   }

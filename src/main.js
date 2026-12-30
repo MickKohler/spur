@@ -271,7 +271,7 @@ const showOpening = async () => {
   document.body.classList.remove('opening');
   showHome();
   document.body.classList.add('arrive');
-  setTimeout(() => document.body.classList.remove('arrive'), 2600);
+  setTimeout(() => document.body.classList.remove('arrive'), 2800);
 };
 const hot = globalThis.claude?.hot;
 hot?.snapshot?.(() =>
