@@ -70,12 +70,13 @@ export const layout = () => {
   H = innerHeight;
   painter.size(W, H, dpr);
   const home = S.view === 'home';
+  // Messages run by, the page itself comes later.
+  const flowing = ['flowing', 'opening'].some((name) => document.body.classList.contains(name));
   if (small()) {
     // While there is only text to read, the globe looks in from the corner.
     const aside = S.view === 'about' || (S.view === 'read' && !scene.trip);
     goal.x = aside ? W * 1.02 : W / 2;
-    // While messages run by, it leaves the lower half to them.
-    const flowing = ['flowing', 'opening'].some((name) => document.body.classList.contains(name));
+    // It leaves the lower half to the messages.
     goal.y = H * (aside ? 0.075 : flowing ? 0.4 : { home: 0.575, trip: 0.23, read: 0.18, write: 0.13 }[S.view]);
     goal.r = aside
       ? W * 0.33
@@ -87,7 +88,7 @@ export const layout = () => {
     goal.x = home ? W * 0.745 : column + (W - column) / 2;
     goal.y = H * { home: 0.52, trip: 0.47, read: 0.5, write: 0.5, about: 0.5 }[S.view];
     goal.r = home ? Math.min(W * 0.37, H * 0.55) : Math.min((W - column) * 0.44, H * 0.4);
-    if (home) goal.x = Math.min(W * 0.84, besideWords(goal));
+    if (home && !flowing) goal.x = Math.min(W * 0.84, besideWords(goal));
   }
   if (!stage.r || still) Object.assign(stage, goal);
   dirty = true;
