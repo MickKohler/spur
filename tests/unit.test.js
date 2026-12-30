@@ -8,7 +8,7 @@ import { altitude, atmosphere, contrast, inkOn, mix, skyAbove, sunAt } from '../
 import { chatName, parse, parseJson, people, whoAmI } from '../src/chat.js';
 import { SUGGEST, SUGGEST_AWAY, judge } from '../src/story.js';
 import { nearestIn, normalize, readCities } from '../src/places.js';
-import { cityNames, moreplaces } from '../src/names.js';
+import { WELL_KNOWN, cityNames, moreplaces } from '../src/names.js';
 import { indexPlaces, mentionsIn, whichOne } from '../src/mentions.js';
 import { assemble } from '../src/assemble.js';
 import { SAMPLE, sampleClock } from '../src/samplechat.js';
@@ -402,6 +402,12 @@ test('Places: popular destinations lie in the right country', () => {
 
 test('Places: every other spelling belongs to a place in the list', () => {
   assert.deepEqual([...cityNames.keys()], [], 'names without a city');
+  const inList = new Set(cities.map((c) => `${c.name}|${c.country}`));
+  assert.deepEqual(
+    [...WELL_KNOWN].filter((x) => !inList.has(x)),
+    [],
+    'famous, but not in the list',
+  );
   assert.ok(listed.size > 80);
   for (const p of moreplaces) assert.ok(Math.abs(p.lat) < 90 && Math.abs(p.lon) <= 180 && p.country.length === 2, p.de);
   assert.equal(normalize('Færøerne, Đà Lạt & São Paulo'), 'færoerne da lat sao paulo');
@@ -444,6 +450,39 @@ test('A plan tells where the next story happened, going home ends the trip', () 
       ['Matera', ['Wir schlafen heute in einer Höhle mit WLAN']],
     ],
   ]);
+});
+
+test('Short chats, the way people paste them', () => {
+  const wrong = [];
+  const oslo = {
+    id: 'x',
+    trip: 'Oslo',
+    place: 'Oslo',
+    lat: 59.91,
+    lon: 10.75,
+    t: '2019-01-01T10:00',
+    o: 1,
+    photos: [],
+    chat: [],
+  };
+  const keptBefore = [{ m: oslo, u: Date.UTC(2019, 0, 1, 9) }];
+  const chats = JSON.parse(file('tests/fixtures/short-chats.json'));
+  for (const { name, me, places, guess = false, chat } of chats) {
+    const messages = parse(chat.join('\n'), undefined, Date.UTC(2026, 6, 1));
+    const { trips } = read(messages, { me, origin: [8.4, 49] });
+    const found = [...new Set(trips.flatMap((x) => x.moments.map((m) => m.place.de || m.place.name)))];
+    if (found.join() !== places.join() || trips.some((x) => x.guess) !== guess)
+      wrong.push(`${name}: ${found.join(', ') || 'nothing'}`);
+    // Trips that are already kept change nothing about it.
+    const again = read(messages, { me, origin: [8.4, 49], known: keptBefore }).trips;
+    if (JSON.stringify(again) !== JSON.stringify(trips)) wrong.push(`${name}: different next to another trip`);
+  }
+  assert.deepEqual(wrong, []);
+  // What the page behind Spur admits.
+  const none = chats.filter((x) => x.trip === false);
+  const guessed = none.filter((x) => x.guess).length;
+  assert.ok(about.de.choices.some(([, why]) => why.includes(`In ${guessed} von ${none.length} kurzen Chats ohne Reise`)));
+  assert.ok(about.en.choices.some(([, why]) => why.includes(`in ${guessed} of ${none.length} short chats without a trip`)));
 });
 
 test('Three trips in two thousand messages', () => {

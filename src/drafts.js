@@ -52,7 +52,7 @@ export const fromChat = (result, files) => {
         .map((f) => ({ url: f.src || '', blob: async () => new Blob([await f.bytes()], { type: 'image/jpeg' }), asIs: true })),
       voice: m.voice && file(m.voice) ? { bytes: file(m.voice).bytes } : null,
     }));
-    return { name: trip.joins || use(nameTrip(moments, taken)), joins: trip.joins, on: true, moments };
+    return { name: trip.joins || use(nameTrip(moments, taken)), joins: trip.joins, guess: trip.guess, on: true, moments };
   });
 };
 

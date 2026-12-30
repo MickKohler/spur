@@ -24,7 +24,7 @@ export const offsetAt = (place, u) => {
 };
 
 /** Every sign of where you were: places in messages, shared locations, and moments you already keep. */
-const collect = (mine, index, known, extra, nameOf) => {
+const collect = (mine, index, known, extra, nameOf, few, usual) => {
   const clues = known.map(({ m, u }) => {
     const { lat, lon, place: name } = m;
     return {
@@ -51,7 +51,9 @@ const collect = (mine, index, known, extra, nameOf) => {
       const city = nameOf(lat, lon);
       if (city) clues.push({ u: x.u, weight: 4, kind: 'here', place: { ...city, lat, lon, rank: 0, area: 0 }, x });
     }
-    for (const m of mentionsIn(x.text, index).slice(0, 2)) clues.push({ ...m, u: x.u, x });
+    // Among a handful of messages, a place in the middle of a story is where the story happened.
+    const told = few && judge(x.text, { usual }).s >= SUGGEST_AWAY ? 0.4 : 0;
+    for (const m of mentionsIn(x.text, index, few).slice(0, 2)) clues.push({ ...m, weight: m.weight + told, u: x.u, x });
   });
   return clues.sort((a, b) => a.u - b.u);
 };
@@ -74,18 +76,31 @@ const settle = (clues, origin) => {
   }
   for (const c of clues) if (c.next) c.place = c.next;
   const fits = clues.filter((c) => c.fits !== false);
-  return fits.filter((c, i) => {
-    // "in Japan" adds nothing once "in Kyoto" is known, and a plan nothing once you got there.
-    if (c.place.area) {
-      const country = c.place.area === 2;
-      const finer = (o) =>
-        o.place.area < c.place.area &&
-        Math.abs(o.u - c.u) < (country ? 10 : 5) * DAY &&
-        (country ? o.place.country === c.place.country : kilometres(at(o.place), at(c.place)) < 130);
-      if (fits.some(finer)) return false;
+  // "Landed in Japan" says little about where, once "in Kyoto" is known. But it proves that somebody really was there.
+  const coarse = new Set();
+  for (const area of [2, 1])
+    for (const c of fits.filter((c) => c.place.area === area)) {
+      const finer = fits.filter(
+        (o) =>
+          o.place.area < area &&
+          Math.abs(o.u - c.u) < (area === 2 ? 10 : 5) * DAY &&
+          (area === 2
+            ? o.place.country === c.place.country
+            : o.kind === 'here' && kilometres(at(o.place), at(c.place)) < (c.place.reach ?? 130)),
+      );
+      if (!finer.length) continue;
+      coarse.add(c);
+      finer.reduce((a, b) => (Math.abs(b.u - c.u) < Math.abs(a.u - c.u) ? b : a)).weight += c.weight;
     }
+  return fits.filter((c, i) => {
+    // A plan adds nothing once you got there.
+    if (coarse.has(c)) return false;
     const after = (hours) => fits.slice(i + 1).filter((o) => o.u - c.u < hours * HOUR && o.kind === 'here');
-    if (c.kind === 'heading') return !after(48).some((o) => same(o.place, c.place));
+    if (c.kind === 'heading') {
+      const there = after(48).find((o) => same(o.place, c.place));
+      if (there) there.weight += c.weight; // on the way, then there: that fits together
+      return !there;
+    }
     if (c.kind === 'soon') {
       const travelling = fits.some((o) => o !== c && o.kind !== 'soon' && c.u - o.u > -6 * HOUR && c.u - o.u < 6 * DAY);
       return travelling && !after(36).length;
@@ -151,6 +166,7 @@ const toUnits = (messages, me, usual) => {
   return units;
 };
 
+/** Joins stays into trips: a long break or a word about being home again begins a new one. */
 const toTrips = (stays, breaks) => {
   const trips = [];
   for (const s of stays) {
@@ -159,10 +175,20 @@ const toTrips = (stays, breaks) => {
     if (before && s.u - before.until < APART && !breaks.some((b) => b > before.until && b < s.u)) last.push(s);
     else trips.push([s]);
   }
-  return trips.filter((t) => {
-    const good = t.filter((s) => s.weight >= 1.2);
-    return t.some((s) => s.weight >= 2.8 || (s.days.size > 1 && s.weight >= 2.4)) || good.length > 1;
-  });
+  return trips;
+};
+
+/** Is there enough proof that somebody really was there? `few`: of a handful of messages less is asked. */
+const isProven = (trip, few) => {
+  const good = trip.filter((s) => s.weight >= 1.2);
+  return (few && good.length) || good.length > 1 || trip.some((s) => s.weight >= 2.8 || (s.days.size > 1 && s.weight >= 2.4));
+};
+
+/** The best of the hints that prove nothing. */
+const bestGuess = (trips) => {
+  const weightOf = (t) => t.reduce((n, s) => n + s.weight, 0);
+  const hints = trips.map((t) => t.filter((s) => s.weight >= 0.5)).filter((t) => t.length);
+  return hints.length ? hints.reduce((a, b) => (weightOf(b) > weightOf(a) ? b : a)) : null;
 };
 
 /**
@@ -173,7 +199,12 @@ export const assemble = ({ messages, me, index, known = [], extra = [], nameOf =
   const all = messages;
   const mine = all.filter((x) => x.who === me);
   const usual = habit(mine.map((x) => x.text).filter(Boolean));
-  const clues = settle(collect(mine, index, known, extra, nameOf), origin);
+  // Somebody handed over a handful of messages, most likely because of the trip in them.
+  const few = mine.length < 150 && mine.length > 0 && mine.at(-1).u - mine[0].u < 60 * DAY;
+  const hints = collect(mine, index, known, extra, nameOf, few, usual);
+  // A name that merely comes up only counts if this chat has nothing better.
+  const better = hints.some((c) => !c.bare && !c.known);
+  const clues = settle(better ? hints.filter((c) => !c.bare) : hints, origin);
   const home = findHome(clues);
   const away = clues.filter((c) => c.known || c.said || !home || kilometres(at(c.place), at(home)) > 40);
   const breaks = [
@@ -184,7 +215,7 @@ export const assemble = ({ messages, me, index, known = [], extra = [], nameOf =
   const units = toUnits(all, me, usual);
   const media = mine.filter((x) => isImage(x.file) || isVoice(x.file));
   let free = -Infinity; // end of the trip before
-  const trips = toTrips(toStays(away), breaks).map((stays) => {
+  const toTrip = (stays, guess) => {
     // Whatever you wrote before you got there was written somewhere else.
     const { clue } = stays[0];
     const begin = Math.max(free, (clue.x?.u ?? (clue.said ? clue.u : clue.u - REACH)) - HOUR);
@@ -285,8 +316,21 @@ export const assemble = ({ messages, me, index, known = [], extra = [], nameOf =
     return {
       moments,
       sure: strength >= 3.5 || stays.length > 2,
+      guess,
       joins: known.find((k) => k.u > begin - 3 * DAY && k.u < end + 3 * DAY)?.m.trip,
     };
-  });
-  return { trips: trips.filter((t) => t.moments.length), home: home || null, read: messages.length, mine: mine.length };
+  };
+
+  const found = toTrips(toStays(away), breaks);
+  let trips = found
+    .filter((t) => isProven(t, few))
+    .map((t) => toTrip(t, false))
+    .filter((t) => t.moments.length);
+  // Nothing certain in a handful of messages: then the best hint is offered as a guess.
+  const guess = !trips.length && few && bestGuess(found.filter((t) => !isProven(t, few)));
+  if (guess) {
+    free = -Infinity;
+    trips = [toTrip(guess, true)].filter((t) => t.moments.length);
+  }
+  return { trips, home: home || null, read: messages.length, mine: mine.length };
 };

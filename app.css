@@ -724,7 +724,7 @@ claude-share {
   min-height: 46px;
   padding: 0 22px;
 }
-:is(.head, .result, .name, .trial > .when) {
+:is(.head, .result, .name, .trial > .when, .guess) {
   text-shadow: 0 0 24px color-mix(in srgb, var(--middle) 70%, transparent);
 }
 .satellite .trip :is(#home, .head h1, .head p, .head summary) {
@@ -1128,6 +1128,11 @@ claude-share {
 .trial > .when {
   margin: 2px 6px 16px;
 }
+.guess {
+  margin: -8px 6px 20px;
+  font-size: 17px;
+  line-height: 1.4;
+}
 .name {
   display: flex;
   gap: 12px;
@@ -1290,7 +1295,7 @@ claude-share {
   padding: 7px;
   gap: 4px;
   border-radius: 35px;
-  background: rgb(255 255 255/0.95);
+  background: #fff;
   color: var(--night);
   box-shadow: 0 18px 46px -16px rgb(10 14 70/0.6);
   z-index: 6;
