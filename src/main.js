@@ -1,4 +1,4 @@
-// Einstieg: verbindet die Ansichten, die Kopfzeile und den Speicher.
+// Entry point: connects the views, the header and the storage.
 import { $, $$, toast } from './dom.js';
 import { S, canWrite, trips } from './state.js';
 import { cam, centre, layout, redraw, setSatellite, startGlobe } from './globe.js';
@@ -31,7 +31,7 @@ Object.assign(go, {
   },
 });
 
-/* ---------- Kopfzeile ---------- */
+/* ---------- Header ---------- */
 const labels = () => {
   document.documentElement.lang = lang;
   $$('[data-t]').forEach((e) => (e.textContent = t(e.dataset.t)));
@@ -46,7 +46,7 @@ $('lang').onclick = () => {
   const demoTrip = here && trips().find((x) => x.name === here.name)?.ms[0];
   rememberLang(lang === 'de' ? 'en' : 'de');
   labels();
-  // Beispielreisen heißen in jeder Sprache anders, die Reihenfolge ist gleich.
+  // Example trips have a different name in each language, but the same order.
   const name = demoTrip?.demo ? trips().find((x) => x.ms.some((m) => m.id === demoTrip.id))?.name : here?.name;
   if (name) go.trip(name, here.index);
   else go.home();
@@ -59,7 +59,7 @@ $('asguest').onclick = () => {
   else go.home();
 };
 
-/* ---------- Dateien hineinziehen ---------- */
+/* ---------- Dropping files ---------- */
 let depth = 0;
 const dragging = (on) => ($('drop').hidden = !on);
 addEventListener('dragenter', (e) => {
@@ -106,7 +106,7 @@ const start = (kept) => {
   showHome();
   const list = trips();
   if (list.length) {
-    // So drehen, dass möglichst viele Reisen vorn liegen.
+    // Turn the globe so that as many trips as possible face the viewer.
     const c = centre(list.map((x) => x.ms[0]));
     Object.assign(cam, { lon: c[0], lat: 28, k: 1 });
   }

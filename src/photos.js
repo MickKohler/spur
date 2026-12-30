@@ -1,4 +1,4 @@
-// Fotos lesen, verkleinern und stapelweise zu Reisen machen.
+// Reads photos, scales them down and turns a pile of them into trips.
 import { S, ownTrips } from './state.js';
 import { fillPlaces, toMoments, toTrips } from './cluster.js';
 import { hideToast, toast } from './dom.js';
@@ -17,7 +17,7 @@ const loadScript = (src) =>
 
 export const isImage = (f) => f.type.startsWith('image/') || /\.(jpe?g|png|webp|heic|heif)$/i.test(f.name);
 
-/** Zeit, Zeitzone und Ort aus den Fotodaten. */
+/** Time, time zone and place from the photo's metadata. */
 export const readPhoto = async (file) => {
   let x = {};
   try {
@@ -48,6 +48,20 @@ export const shrink = async (file) => {
   return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(Error('blob'))), 'image/jpeg', 0.84));
 };
 
+/** Runs `work` on up to four items at a time and keeps the order. A failed item becomes null. */
+const inParallel = async (items, work) => {
+  const results = [];
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const i = next++;
+      results[i] = await work(items[i]).catch(() => null);
+    }
+  };
+  await Promise.all([worker(), worker(), worker(), worker()]);
+  return results;
+};
+
 const nameTrip = (moments) => {
   const places = [...new Set(moments.map((m) => m.place))];
   let name = places.length === 1 ? places[0] : t(places.length === 2 ? 'tripAnd' : 'tripFromTo', places[0], places.at(-1));
@@ -57,7 +71,7 @@ const nameTrip = (moments) => {
 };
 const near = (a, b, hours) => Math.abs(Date.parse(a + ':00Z') - Date.parse(b + ':00Z')) < hours * 3600e3;
 
-/** Liest einen Stapel ein. Gibt den Namen der ersten Reise zurück, oder { manual } wenn kein Ort bekannt ist. */
+/** Reads a pile of photos. Returns the name of the first trip, or { manual } if no place is known. */
 export const importPhotos = async (files) => {
   const photos = [];
   for (const f of files.filter(isImage)) {
@@ -79,7 +93,7 @@ export const importPhotos = async (files) => {
     const drafts = [];
     for (const g of trip)
       drafts.push({ g, t: g[0].t, lat: g[0].lat, lon: g[0].lon, place: (await nameNear(g[0].lat, g[0].lon)) || t('underway') });
-    // Passt der Zeitraum zu einer vorhandenen Reise, kommt alles dort hinein.
+    // If the dates fit an existing trip, everything goes there.
     const existing = ownTrips().find((x) => drafts.some((d) => x.ms.some((m) => near(m.t, d.t, 48))));
     const name = existing?.name || nameTrip(drafts);
     for (const d of drafts) {
@@ -88,14 +102,9 @@ export const importPhotos = async (files) => {
         known += d.g.length;
         continue;
       }
-      const ids = [];
-      for (const p of d.g.slice(0, 20)) {
-        try {
-          ids.push(await storePhoto(await shrink(p.file)));
-        } catch {
-          bad++;
-        }
-      }
+      const stored = await inParallel(d.g.slice(0, 20), async (p) => storePhoto(await shrink(p.file)));
+      const ids = stored.filter(Boolean);
+      bad += stored.length - ids.length;
       bad += Math.max(0, d.g.length - 20);
       if (!ids.length) continue;
       const o = d.g[0].o ?? (await utcOffset(d.lat, d.lon, d.t));

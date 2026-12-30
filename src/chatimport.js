@@ -1,4 +1,4 @@
-// WhatsApp-Import: Datei öffnen, sich selbst auswählen, Vorschläge prüfen, einfügen.
+// WhatsApp import: open the file, pick yourself, check the suggestions, insert.
 import { $, $$, esc, focusTitle, panel, pickFiles, toast } from './dom.js';
 import { S, demoMoments, demoOn, ownMoments, utc } from './state.js';
 import { HOUR, kilometres } from './geo.js';
@@ -84,7 +84,7 @@ export const readChat = async (file) => {
   );
 };
 
-/** Standorte, die du im Chat geteilt hast, werden zu neuen Momenten, wenn dort noch keiner ist. */
+/** Locations you shared in the chat become new moments, unless there already is one. */
 const fromLocations = async (messages, me) => {
   const known = ownMoments().map((m) => ({ u: utc(m), ll: [m.lon, m.lat], trip: m.trip }));
   const fresh = [];
@@ -167,7 +167,7 @@ const review = (job, shift = 0) => {
       const option = groups[i].options[j];
       option.on = !option.on;
       b.setAttribute('aria-pressed', option.on);
-      // Ein Moment fasst eine Sprachnachricht.
+      // A moment holds one voice note.
       if (option.on && !option.text && !option.spot)
         groups[i].options.forEach((o, k) => {
           if (o === option || o.text || o.spot || !o.on) return;

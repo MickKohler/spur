@@ -1,6 +1,6 @@
-// WhatsApp-Export lesen. Alles passiert im Browser, der Chat wird nirgends hochgeladen.
+// Reads a WhatsApp export. Everything happens in the browser, the chat is never uploaded.
 
-/** Öffnet ein ZIP, ohne es ganz in den Speicher zu laden: Exporte mit Medien werden oft mehrere hundert MB groß. */
+/** Opens a ZIP without loading all of it: exports with media often have several hundred MB. */
 export const unzip = async (file) => {
   const read = async (from, to) => new DataView(await file.slice(from, to).arrayBuffer());
   const tailStart = Math.max(0, file.size - 65557);
@@ -39,7 +39,7 @@ const FILE =
   /(?:<(?:Anhang|attached): ([^>]+)>|([\w-]+\.(?:opus|m4a|ogg|jpe?g|webp|mp4|pdf)) \((?:Datei angehängt|file attached)\))/i;
 const NOISE =
   /^<?(Medien (ausgeschlossen|weggelassen)|Media omitted|(Bild|Video|Audio|Sticker|GIF|Dokument|image|video|audio|sticker|document)[^.]{0,20}(weggelassen|omitted))>?$|Diese Nachricht wurde gelöscht|Du hast diese Nachricht gelöscht|You deleted this message|This message was deleted|^Verpasster|^Missed|^null$/i;
-// toUtc(y,m,d,h,min): Exportzeiten stehen in der Zeitzone des Handys beim Export.
+// toUtc(y, m, d, h, min): times in an export are in the time zone the phone had when exporting.
 export const parse = (txt, toUtc = (y, m, d, h, i) => new Date(y, m - 1, d, h, i).getTime()) => {
   const raw = [];
   for (const l of txt
@@ -83,7 +83,7 @@ export const parse = (txt, toUtc = (y, m, d, h, i) => new Date(y, m - 1, d, h, i
   }
   return out;
 };
-// Wie erzählenswert ist eine Nachricht? Einfache, nachvollziehbare Regeln statt KI.
+// How much of a story is a message? Simple rules that can be explained, instead of AI.
 export const score = (t, place = '') => {
   if (!t || t.length < 14 || /https?:|www\.|@\d{6}|\b\d{6,}\b|IBAN/i.test(t)) return -9;
   let s = Math.min(4, t.length / 32) - (t.length > 320 ? 3 : 0);

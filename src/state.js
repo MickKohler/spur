@@ -1,5 +1,5 @@
-// Gemeinsamer Zustand und das Datenmodell. Ein Moment ist ein einfaches Objekt:
-// { id, trip, place, lat, lon, t: "2026-04-02T23:10" (Ortszeit), o: Stunden zu UTC, text, msg, chat, photos, voice, shared }
+// Shared state and the data model. A moment is a plain object:
+// { id, trip, place, lat, lon, t: "2026-04-02T23:10" (local time), o: hours from UTC, text, msg, chat, photos, voice, shared }
 import { HOUR, kilometres } from './geo.js';
 import { lang } from './i18n.js';
 import { sampleMoments } from './sample.js';
@@ -22,12 +22,12 @@ export const S = {
   view: 'home', // home | trip | write
   owner: true,
   guest: false,
-  live: false, // Datenbank von claude.ai verbunden
-  solo: !globalThis.claude?.use, // eigene Webadresse, alles bleibt im Browser
+  live: false, // connected to the claude.ai database
+  solo: !globalThis.claude?.use, // self-hosted, everything stays in the browser
   mine: [],
   shared: [],
   local: [],
-  pending: new Set(), // gelöscht, aber noch rückgängig zu machen
+  pending: new Set(), // deleted, but can still be undone
   showDemo: flag('spur-demo'),
   satellite: flag('spur-sat') === true,
 };

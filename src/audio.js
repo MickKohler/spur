@@ -1,10 +1,10 @@
-// Aufnehmen, abspielen, Wellenform. Beispielgeräusche entstehen aus gefiltertem Rauschen.
+// Record, play, waveform. The example sounds are made from filtered noise.
 import { audioCache, loadAudio } from './storage.js';
 import { toast } from './dom.js';
 import { t } from './i18n.js';
 
 const MAX_SECONDS = 60;
-const MAX_BYTES = 190000; // Ein Datenbankeintrag fasst 256 KiB, Base64 braucht ein Drittel mehr.
+const MAX_BYTES = 190000; // A database entry holds 256 KiB, and Base64 needs a third more.
 const PEAKS = 44;
 
 let context;
@@ -59,7 +59,7 @@ export const hush = () => {
     p.node.stop();
   } catch {}
 };
-/** Spielt die Aufnahme eines Moments; `button` ist seine Wellenform. */
+/** Plays the recording of a moment; `button` is its waveform. */
 export const playVoice = async (m, button) => {
   const again = playing?.button === button;
   hush();
@@ -88,7 +88,7 @@ export const playVoice = async (m, button) => {
   step();
 };
 
-/** Die Wellenform als eine durchgehende Fläche, zugleich der Abspielknopf. */
+/** The waveform as one continuous shape, which is also the play button. */
 export const waveform = ({ peaks, dur }) => {
   const n = peaks.length - 1;
   const x = (i) => ((i / n) * 100).toFixed(2);
@@ -121,7 +121,7 @@ const keep = (bytes, dur, levels) => {
   return { id, dur: Math.max(1, Math.round(dur)), peaks: condense(levels) };
 };
 
-/** Sprachnachricht aus einem Chat-Export übernehmen. */
+/** Takes over a voice note from a chat export. */
 export const voiceFromFile = async (bytes) => {
   const buffer = await audio().decodeAudioData(bytes.slice().buffer);
   const data = buffer.getChannelData(0);
@@ -134,7 +134,7 @@ export const voiceFromFile = async (bytes) => {
   return keep(bytes, buffer.duration, levels);
 };
 
-/** Startet eine Aufnahme. onLevel(levels, seconds) läuft mit; das Ergebnis kommt als Promise in `result`. */
+/** Starts a recording. onLevel(levels, seconds) runs along; the outcome arrives as a promise in `result`. */
 export const startRecording = async (onLevel) => {
   let stream;
   try {

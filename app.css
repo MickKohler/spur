@@ -983,3 +983,10 @@ h1:focus {
     max-height: 34vh;
   }
 }
+/* On a trip, messages sit above the time band instead of covering it. */
+.trip #toast.on {
+  transform: translateY(calc(-1 * var(--band)));
+}
+.trip #toast {
+  z-index: 4;
+}

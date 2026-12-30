@@ -1,7 +1,7 @@
-// Sonnenstand und die Farben, die daraus folgen.
+// Height of the sun, and the colours that follow from it.
 import { RAD, distance, wrapLon } from './geo.js';
 
-/** Punkt [Länge, Breite], über dem die Sonne zur Zeit `ms` senkrecht steht. */
+/** The point [longitude, latitude] where the sun is overhead at time `ms`. */
 export const sunAt = (ms) => {
   const d = ms / 864e5 - 10957.5;
   const g = (357.529 + 0.98560028 * d) * RAD;
@@ -13,11 +13,11 @@ export const sunAt = (ms) => {
   const sidereal = (18.697374558 + 24.06570982441908 * d) * 15;
   return [wrapLon(ra - sidereal), dec];
 };
-/** Sonnenhöhe in Grad am Ort. */
+/** Height of the sun in degrees at a place. */
 export const altitude = (lonLat, sun) => 90 - distance(lonLat, sun) / RAD;
 
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-// Sonnenhöhe, Himmel, Meer, Land, Grenzen
+// height of the sun, sky, sea, land, borders
 const STOPS = [
   [-14, '#161d42', '#243a80', '#5f78b8', '#4a61a0'],
   [-5, '#5d3b6e', '#2c4a86', '#a58bb0', '#8b719c'],
@@ -35,7 +35,7 @@ export const palette = (alt) => {
   return { sky, sea, land, border };
 };
 export const css = (rgb) => `rgb(${rgb.map(Math.round)})`;
-/** Relative Leuchtdichte nach WCAG, 0 bis 1. */
+/** Relative luminance as defined by WCAG, 0 to 1. */
 const luminance = (rgb) => {
   const [r, g, b] = rgb.map((v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
@@ -46,7 +46,7 @@ export const contrast = (a, b) => {
   const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m);
   return (x + 0.05) / (y + 0.05);
 };
-/** Lesbare Schriftfarbe auf diesem Grund. In der Dämmerung reichen die weichen Töne nicht, dann reines Schwarz oder Weiß. */
+/** Readable text colour on this ground. At dusk the soft tones are not enough, so it falls back to pure black or white. */
 export const inkOn = (rgb) => {
   const best = (colors) => colors.reduce((a, b) => (contrast(rgb, hex(b)) > contrast(rgb, hex(a)) ? b : a));
   const soft = best([INK, CREAM]);

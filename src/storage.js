@@ -1,4 +1,4 @@
-// Speichern. Auf claude.ai: Datenbank (privat je Person oder geteilt). Sonst: IndexedDB in diesem Browser.
+// Saving. On claude.ai: a database (private per person, or shared). Elsewhere: IndexedDB in this browser.
 import { S, allMoments } from './state.js';
 import { toast } from './dom.js';
 import { t } from './i18n.js';
@@ -11,7 +11,7 @@ let changed = () => {};
 export const onChange = (f) => (changed = f);
 
 export const audioCache = new Map(); // id -> base64
-const urls = new Map(); // lokale Fotos: id -> object URL
+const urls = new Map(); // local photos: id -> object URL
 
 const clean = (m) => ({
   trip: m.trip,
@@ -105,7 +105,7 @@ const saveRemote = async (m, old) => {
   if (old?.voice && (moved || old.voice.id !== m.voice?.id)) await collection(old, 'audio').doc(old.voice.id).delete();
 };
 
-/** Speichert einen Moment und gibt ihn zurück, bei Fehlern null. */
+/** Saves a moment and returns it, or null if that failed. */
 export const save = async (moment, old = null) => {
   const m = { ...moment, id: old?.id || moment.id || newId('m') };
   if (S.live) {
@@ -154,7 +154,7 @@ const flush = () => {
     changed();
   });
 };
-/** Löscht erst nach sieben Sekunden, bis dahin lässt es sich rückgängig machen. */
+/** Deletes after seven seconds; until then it can be undone. */
 export const removeSoon = (moments, message, undone) => {
   flush();
   moments.forEach((m) => S.pending.add(m.id));
@@ -192,7 +192,7 @@ export const loadAudio = async (m) => {
   return b64;
 };
 
-/* ---------- Sicherung (nur eigene Webadresse) ---------- */
+/* ---------- Backup (self-hosted only) ---------- */
 const toBase64 = (blob) =>
   new Promise((resolve, reject) => {
     const reader = new FileReader();

@@ -1,2 +1,2 @@
-// Wege zwischen den Ansichten. main.js trägt die Funktionen ein, so entstehen keine Import-Kreise.
+// Paths between the views. main.js fills in the functions, which avoids circular imports.
 export const go = { home: null, trip: null, write: null, chat: null };

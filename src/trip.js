@@ -1,4 +1,4 @@
-// Eine Reise ansehen: Zeitband, Kamerafahrt und die Seite zu jedem Moment.
+// Looking at a trip: time band, camera ride and the page for each moment.
 import { $, $$, esc, focusTitle, lightbox, panel, small, still, toast } from './dom.js';
 import { S, canWrite, point, trips, tripStats, utc } from './state.js';
 import {
@@ -37,7 +37,7 @@ let rest = 0;
 
 export const current = () => (trip ? { name: trip.name, index: shown } : null);
 
-/* ---------- Bewegung ---------- */
+/* ---------- Movement ---------- */
 const setPosition = (p, keepCamera) => {
   position = Math.max(0, Math.min(trip.ms.length - 1, p));
   scene.at = positionAt(trip, position, utc);
@@ -98,7 +98,7 @@ $('play').onclick = () => {
   } else slideTo(Math.floor(position + 0.01) + 1);
 };
 
-/* ---------- Zeitband ---------- */
+/* ---------- Time band ---------- */
 const drawBand = () => {
   const { ms } = trip;
   const n = ms.length;
@@ -126,7 +126,7 @@ const pointerPosition = (e) => {
   const r = track.getBoundingClientRect();
   return ((e.clientX - r.left) / r.width) * (trip.ms.length - 1);
 };
-let scrub = null; // 'jump' nach einem Klick, 'drag' beim Ziehen
+let scrub = null; // 'jump' after a click, 'drag' while dragging
 track.onpointerdown = (e) => {
   stopPlaying();
   stopFlight();
@@ -159,8 +159,8 @@ addEventListener('keydown', (e) => {
   if (e.key === 'Escape') go.home();
 });
 
-/* ---------- Seite ---------- */
-/** Ein Ortsname füllt immer die ganze Spalte, wie auf einem Plakat. */
+/* ---------- Page ---------- */
+/** A place name always fills the column, like on a poster. */
 export const fitName = () => {
   const h = $('panel').querySelector('.name');
   if (!h) return;
@@ -169,7 +169,7 @@ export const fitName = () => {
   h.style.fontSize = '100px';
   const size = Math.min(small() ? 200 : 250, innerHeight * 0.3, (room / h.scrollWidth) * 100);
   if (size >= 58) return void (h.style.fontSize = Math.floor(size) + 'px');
-  // Zu lang für eine Zeile: umbrechen, aber nie breiter als das längste Wort erlaubt.
+  // Too long for one line: wrap, but never wider than the longest word allows.
   const g = document.createElement('canvas').getContext('2d');
   g.font = '900 100px "Spur Big"';
   const longest = Math.max(
@@ -183,7 +183,7 @@ export const fitName = () => {
 };
 
 const minutes = (hm) => +hm.slice(0, 2) * 60 + +hm.slice(3);
-// Ein Logbuch: links die Uhrzeit, rechts was war.
+// A logbook: the time on the left, what happened on the right.
 const logRows = (m) => {
   const hm = m.t.slice(11, 16);
   const sent = (text, to) => `<div class="sent"><p class="say">${esc(text)}</p><span class="to">${esc(t('to', to))}</span></div>`;
@@ -207,7 +207,7 @@ const statsLine = () => {
   return [trip.name, t('days', days), km > 20 && t('km', km.toLocaleString(locale()))].filter(Boolean).join(', ');
 };
 
-// Auf der rechten Hälfte steht das Schild links vom Strich, sonst liefe es aus dem Bild.
+// On the right-hand side the label sits left of its line, or it would run off the screen.
 const mark = (e, i) => {
   e.classList.toggle('on', i === shown);
   e.classList.toggle('late', i === shown && i / Math.max(1, trip.ms.length - 1) > 0.7);
@@ -246,7 +246,7 @@ const showMoment = () => {
   if (m.voice) el.querySelector('.wave').onclick = (e) => playVoice(m, e.currentTarget);
   $$('[data-z]').forEach((b) => (b.onclick = () => lightbox(photoSrc(m.photos[b.dataset.z]))));
   $$('[data-a]').forEach((b) => (b.onclick = () => actions[b.dataset.a](m, b)));
-  // Das nächste Foto schon laden, damit beim Weiterfahren nichts nachblitzt.
+  // Load the next photo early, so that nothing flashes on the way.
   const upcoming = trip.ms[shown + 1]?.photos[0];
   if (upcoming) new Image().src = photoSrc(upcoming);
 };
@@ -294,7 +294,7 @@ const actions = {
 };
 let renaming = false;
 
-/** Öffnet eine Reise beim Moment `index`. Gibt es sie nicht mehr, geht es zur Übersicht. */
+/** Opens a trip at moment `index`. If it no longer exists, goes home. */
 export const openTrip = (name, index = 0) => {
   const found = trips().find((x) => x.name === name);
   if (!found) return go.home();
@@ -326,7 +326,7 @@ export const resizeTrip = () => {
   setPosition(position);
   fitName();
 };
-/** Daten haben sich geändert (anderer Tab, anderes Gerät): Ansicht nachziehen, ohne zu stören. */
+/** The data changed (another tab or device): update the view without getting in the way. */
 export const refreshTrip = () => {
   if (!trip || trip.ms[0].demo || renaming) return;
   const id = trip.ms[shown]?.id;

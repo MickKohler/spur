@@ -1,4 +1,4 @@
-// Orte suchen und benennen. Die Liste (GeoNames) wird erst geladen, wenn man sie braucht.
+// Finds and names places. The list (GeoNames) is only loaded when it is needed.
 import { RAD, offsetFor, zoneOf } from './geo.js';
 import { lang, locale } from './i18n.js';
 
@@ -110,7 +110,7 @@ export const countryName = (code) => {
   }
 };
 
-/** Treffer nach Einwohnerzahl, Wortanfang zählt. */
+/** Matches by population; only the start of a word counts. */
 export const search = async (query, limit = 6) => {
   const q = normalize(query).trim();
   if (q.length < 2) return [];
@@ -123,7 +123,7 @@ export const search = async (query, limit = 6) => {
   return hits;
 };
 
-/** Größte Stadt im Umkreis von 12 km, sonst der nächste Ort. Die Liste ist nach Einwohnern sortiert. */
+/** The largest city within 12 km, otherwise the nearest place. The list is sorted by population. */
 const nearest = async (lat, lon) => {
   const squeeze = Math.cos(lat * RAD);
   let best = null;

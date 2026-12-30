@@ -1,9 +1,9 @@
-// Kugelgeometrie und Zeitzonen, ohne DOM und ohne Bibliothek.
+// Spherical geometry and time zones, without DOM or libraries.
 export const RAD = Math.PI / 180;
 export const HOUR = 3600e3;
 export const EARTH_KM = 6371;
 
-/** Winkelabstand zweier [Länge, Breite] in Radiant. */
+/** Angle between two [longitude, latitude] points, in radians. */
 export const distance = ([lon1, lat1], [lon2, lat2]) => {
   const a = Math.sin(((lat2 - lat1) * RAD) / 2) ** 2;
   const b = Math.cos(lat1 * RAD) * Math.cos(lat2 * RAD) * Math.sin(((lon2 - lon1) * RAD) / 2) ** 2;
@@ -38,7 +38,7 @@ export const zoneOf = (country, lat, lon) => {
   return ZONES[country];
 };
 
-/** Stunden Abstand zu UTC für eine Ortszeit "2025-05-01T10:00" in einer Zeitzone, sonst nach Längengrad. */
+/** Hours from UTC for a local time such as "2025-05-01T10:00" in a time zone, otherwise by longitude. */
 export const offsetFor = (zone, wallTime, lon) => {
   if (zone)
     try {

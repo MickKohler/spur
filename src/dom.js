@@ -1,4 +1,4 @@
-// Kleine Helfer für die Oberfläche.
+// Small helpers for the interface.
 import { t } from './i18n.js';
 
 export const $ = (id) => document.getElementById(id);
@@ -6,11 +6,11 @@ export const $$ = (selector) => [...document.querySelectorAll(selector)];
 export const small = () => innerWidth <= 760;
 export const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
-/** Alles, was von Nutzern oder aus Dateien kommt, läuft hier durch, bevor es HTML wird. */
+/** Everything from users or files goes through here before it becomes HTML. */
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt() + ';');
 
 let timer;
-/** Meldung am unteren Rand. `hold` bleibt stehen, `action` = { label, run } zeigt einen Knopf. */
+/** Message at the bottom. `hold` keeps it up, `action` = { label, run } shows a button. */
 export const toast = (text, { hold = false, action = null, ms = 4500 } = {}) => {
   const box = $('toast');
   box.querySelector('span').textContent = text;
@@ -36,7 +36,7 @@ export const panel = (html) => {
   p.scrollTop = 0;
   return p;
 };
-/** Nach einem Seitenwechsel steht der Fokus auf der neuen Überschrift, damit Screenreader sie vorlesen. */
+/** After a page change the new heading gets the focus, so that screen readers announce it. */
 export const focusTitle = () => {
   const h = $('panel').querySelector('h1');
   if (!h) return;
@@ -53,7 +53,7 @@ export const pickFiles = (id, then) => {
 for (const id of ['files', 'chatfile', 'backupfile'])
   $(id).onchange = (e) => e.target.files.length && picked([...e.target.files]);
 
-/** Großansicht für Fotos und Postkarten. */
+/** Full-screen view for photos and postcards. */
 export const lightbox = (src, buttons = '') => {
   const box = $('zoom');
   const back = document.activeElement;
