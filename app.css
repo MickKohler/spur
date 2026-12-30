@@ -426,6 +426,11 @@ claude-share {
   transform-origin: 100% 0;
   animation: pop 0.5s var(--spring);
 }
+.more.up div {
+  top: auto;
+  bottom: 52px;
+  transform-origin: 100% 100%;
+}
 .more div button {
   display: block;
   width: 100%;
@@ -1732,6 +1737,14 @@ dialog::backdrop {
 .rear {
   transform: rotateY(180deg);
 }
+/* Not every browser hides the back of a turned side, so each one leaves at the moment the card stands on edge. */
+.side {
+  transition: visibility 0s 0.46s;
+}
+.card3d.turned .front,
+.card3d:not(.turned) .rear {
+  visibility: hidden;
+}
 .side canvas {
   display: block;
   width: 100%;
@@ -1870,8 +1883,11 @@ dialog::backdrop {
   color: #ffc2b5;
   flex: none;
 }
+/* Next to the cards, above the map, so that no message covers what somebody is about to press. */
 :is(.trip, .result-view) #toast {
   bottom: 104px;
+  left: calc(var(--feed) + 22px + (100vw - var(--feed) - 22px) / 2);
+  max-width: min(560px, calc(100vw - var(--feed) - 80px));
 }
 /* At home the trips are at the bottom, so messages keep to the corner. */
 .home #toast {
@@ -1907,7 +1923,7 @@ dialog::backdrop {
 }
 
 /* ---------- Phones ---------- */
-@media (max-width: 760px) {
+@media (max-width: 560px), (max-width: 760px) and (min-height: 501px) {
   .bar {
     padding: max(12px, env(safe-area-inset-top)) 14px 12px;
   }
@@ -2158,6 +2174,10 @@ dialog::backdrop {
   .write .bar #home {
     visibility: visible;
   }
+  :is(.trip, .result-view) #toast {
+    left: 50%;
+    max-width: 92vw;
+  }
   .trip #toast {
     bottom: 84px;
   }
@@ -2249,12 +2269,18 @@ dialog::backdrop {
   }
 }
 /* A phone on its side has room for the text or the globe, not for tall margins. */
-@media (max-height: 500px) and (min-width: 761px) {
+@media (max-height: 500px) and (min-width: 561px) {
+  :root {
+    --feed: clamp(290px, 42vw, 380px);
+  }
+  .result-view #panel {
+    width: clamp(290px, 46vw, 420px);
+  }
   .hello {
-    padding-top: 58px;
+    padding-top: 66px;
   }
   .hello h1 {
-    font-size: 34px;
+    font-size: clamp(24px, 4vw, 32px);
   }
   .sub {
     font-size: 15px;
@@ -2264,11 +2290,17 @@ dialog::backdrop {
   .hello .ways {
     margin-top: 12px;
   }
+  .hello .ways {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
   .ways .go,
   .ways .soft {
     min-height: 44px;
-    padding: 0 16px;
-    font-size: 16px;
+    padding: 0 14px;
+    flex: none;
+    font-size: 15px;
+    white-space: nowrap;
   }
   .first .note,
   .first ~ .shelf .tag {

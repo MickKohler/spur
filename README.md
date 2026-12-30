@@ -23,7 +23,7 @@ Out of eight hundred photos you sent maybe eleven, and a few sentences with them
 | ![A postcard whose stamp holds the whole trip](docs/stamp.jpg) | **3. Send it.** The stamp on the postcard *is* the trip: a code with every stop and every word, 282 bytes for the example. Scan it, and the trip opens. There is no server in between. Or send a link, or a film made on your device. |
 | ![A year ago today in Naples](docs/home.jpg) | **4. Come back.** The home page reminds you of an anniversary, or of the place where it is as late right now as it was back then. |
 
-Photos join in as well. Phones remove the location before a web page gets the picture, so a photo finds its place by its time, next to what you wrote. WhatsApp, Telegram, Instagram and Messenger exports work. On Android you can share a chat straight to Spur.
+Photos join in as well, dropped together with the chat or later. Phones remove the location before a web page gets the picture, so a photo finds its place by its time, next to what you wrote. WhatsApp, Telegram, Instagram and Messenger exports work. On Android you can share a chat straight to Spur.
 
 ![Three phone screens](docs/phone.jpg)
 
@@ -68,7 +68,7 @@ The next step is five people, one chat each, and watching without helping. For t
 - **A trip in 282 bytes.** `src/squeeze.js` predicts each bit from what came before, having read a page of travel talk first. For such short texts it needs a third less than ZIP. `src/qr.js` writes the code itself, `src/link.js` the format. Locations are rounded to about 300 m.
 - **Words turn into light.** `src/fx.js` samples the letters of a message as they are laid out on the page and lets them fly to a point on the turning globe.
 - **One painter, three stages.** `src/paint.js` draws the globe for the page, the postcard and the film. It only computes the coast in view, about fifty times less work per frame on a slow phone. A test compares it with the complete map, pixel by pixel.
-- **No build step, no framework.** Modules as the browser loads them, three small libraries, 200 KB of code and map before the pictures.
+- **No build step, no framework.** Modules as the browser loads them, four small libraries. Code, maps and fonts together are about 350 KB on the way to you, the example photos come after that.
 
 ## Run it
 

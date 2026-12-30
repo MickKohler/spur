@@ -76,6 +76,8 @@ const said = (page, pattern) =>
   page.waitForFunction((p) => new RegExp(p).test(document.querySelector('#toast.on')?.innerText), pattern);
 const action = async (page, name) => {
   await page.click('.card.on summary');
+  const menu = await page.locator('.card.on details div').boundingBox();
+  assert.ok(menu.y > 0 && menu.y + menu.height <= page.viewportSize().height, 'the whole menu can be seen');
   await page.click(`.card.on [data-a=${name}]`);
 };
 const wholeTrip = async (page, name) => {
@@ -281,6 +283,37 @@ const tests = {
     await page.waitForSelector('body.trip');
   },
 
+  async 'A chat and photos, dropped together'(page) {
+    const drop = (lines) =>
+      page.evaluate(async (lines) => {
+        const data = new DataTransfer();
+        data.items.add(new File([lines.join('\n')], 'WhatsApp Chat mit Anna.txt', { type: 'text/plain' }));
+        const photo = await (await fetch('tests/fixtures/0.jpg')).blob();
+        data.items.add(new File([photo], '0.jpg', { type: 'image/jpeg' }));
+        dispatchEvent(new DragEvent('drop', { dataTransfer: data, cancelable: true }));
+      }, lines);
+    // Nothing to find in the chat: the photos are next right away.
+    await drop(['20.06.26, 10:00 - Ben: Hast du Milch da?', '20.06.26, 10:01 - Anna: ja']);
+    await page.waitForFunction(() => /Paris/.test(document.querySelector('.found')?.innerText));
+    await page.click('#r-no');
+    await wait(page, 'body.home');
+    // First what the chat knows, then the photos.
+    await drop([
+      '20.06.26, 10:00 - Ben: Gelandet in Oslo',
+      '20.06.26, 23:10 - Ben: Es ist elf und immer noch hell draußen, alle sitzen am Wasser und keiner geht heim',
+      '20.06.26, 23:59 - Anna: ok',
+    ]);
+    await found(page);
+    assert.match(await text(page, '.found'), /Oslo/);
+    await page.click('#r-keep');
+    await page.waitForFunction(() => /Paris/.test(document.querySelector('.found')?.innerText));
+    await said(page, 'Momente? behalten');
+    await page.click('#r-keep');
+    await page.waitForSelector('.trip .card');
+    await page.click('#home');
+    await page.waitForFunction(() => document.querySelectorAll('.rail button').length === 2);
+  },
+
   async 'Photos nobody can place are asked about once'(page, shot) {
     await add(page, '#a-photos', [fixture('3.jpg')]);
     await page.waitForSelector('.question');
@@ -388,9 +421,16 @@ const tests = {
   async 'A trip travels in a link'(page, shot) {
     await openTrip(page);
     await page.click('#t-send');
-    await page.waitForSelector('#send .rear canvas');
+    await page.waitForSelector('#send .rear canvas', { state: 'attached' });
+    // First the picture, then the side with the stamp, and never one of them from behind.
+    const visible = () =>
+      page.evaluate(() =>
+        ['.front', '.rear'].filter((x) => getComputedStyle(document.querySelector('#send ' + x)).visibility === 'visible'),
+      );
+    assert.deepEqual(await visible(), ['.front']);
     await page.fill('#s-from', 'Mick');
     await page.waitForTimeout(2600);
+    assert.deepEqual(await visible(), ['.rear']);
     await shot('postkarte');
     assert.match(await text(page, '#s-why'), /5 Orten/);
     const link = await page.getAttribute('#s-link', 'data-link');
@@ -421,7 +461,7 @@ const tests = {
   async 'A trip becomes a film'(page, shot) {
     await openTrip(page);
     await page.click('#t-send');
-    await page.waitForSelector('#send .rear canvas');
+    await page.waitForSelector('#send .rear canvas', { state: 'attached' });
     if (!(await page.locator('#s-film').count())) return; // this browser cannot record
     await page.click('#s-film');
     await page.waitForTimeout(3500);
@@ -585,7 +625,7 @@ const tests = {
     assert.ok(wide, 'long place names fit the column');
     // Sixty stops are too much for a stamp, the link still works.
     await page.click('#t-send');
-    await page.waitForSelector('#send .rear canvas');
+    await page.waitForSelector('#send .rear canvas', { state: 'attached' });
     assert.match(await text(page, '#s-why'), /zu lang/);
   },
 
@@ -671,7 +711,7 @@ await Promise.all(
       } catch (e) {
         failed++;
         console.log(
-          `FAIL  ${kind.padEnd(5)} ${name}\n      ${String(e.message).split('\n').slice(0, 6).join('\n      ')}`,
+          `FAIL  ${kind.padEnd(5)} ${name}\n      ${String(e.message).split('\n').slice(0, 14).join('\n      ')}`,
           errors,
         );
         await page.screenshot({ path: join(shots || '/tmp', `${kind}-error.png`) }).catch(() => {});

@@ -264,6 +264,7 @@ export const assemble = ({ messages, me, index, known = [], extra = [], nameOf =
     moments = [...moments].map((g) => {
       const first = g.options.find((x) => x.on)?.u ?? g.photos[0]?.u ?? g.voices[0]?.u ?? g.stay.u;
       const { place, o, into, options, photos, voices } = g;
+      const hint = g.stay.clue.x?.text;
       const wall = (u) => new Date(u + o * HOUR).toISOString();
       return {
         place,
@@ -274,7 +275,7 @@ export const assemble = ({ messages, me, index, known = [], extra = [], nameOf =
         u: into ? known.find((k) => k.m === into).u : first,
         t: into ? into.t : wall(first).slice(0, 16),
         options: options.map((x) => ({ ...x, w: wall(x.u).slice(11, 16) })).sort((a, b) => a.u - b.u),
-        clue: g.stay.clue.x?.text || null,
+        clue: hint && !judge(hint).secret ? hint : null,
         spot: !!g.stay.clue.x?.at,
       };
     });

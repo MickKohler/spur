@@ -127,6 +127,16 @@ menu.ontoggle = () => {
     };
   });
 };
+// Close to the lower edge a menu opens upwards, otherwise its last entries could not be seen.
+addEventListener('click', (e) => {
+  const button = e.target.closest?.('details.more > summary');
+  if (!button) return;
+  const { top, bottom, left } = button.getBoundingClientRect();
+  const dial = $('dial').getBoundingClientRect();
+  const floor = dial.height && dial.left < left && dial.right > left ? dial.top : innerHeight;
+  const needed = button.parentElement.querySelectorAll('div button').length * 46 + 26;
+  button.parentElement.classList.toggle('up', floor - bottom < needed && top > floor - bottom);
+});
 addEventListener('pointerdown', (e) => $$('details.more[open]').forEach((d) => d.contains(e.target) || (d.open = false)));
 addEventListener('keydown', (e) => {
   const open = e.key === 'Escape' && document.querySelector('details.more[open]');
