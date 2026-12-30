@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { inflateRawSync } from 'node:zlib';
 import jsqr from 'jsqr';
 import { distance, kilometres, offsetFor, wrapLon, zoneOf } from '../src/geo.js';
-import { INK, altitude, colourAt, colourFor, contrast, inkOn, lightAt, skyAbove, sunAt } from '../src/light.js';
+import { CREAM, INK, altitude, colourAt, colourFor, contrast, inkOn, lightAt, skyAbove, sunAt } from '../src/light.js';
 import { chatName, parse, parseJson, people, whoAmI } from '../src/chat.js';
 import { SUGGEST, SUGGEST_AWAY, judge } from '../src/story.js';
 import { nearestIn, normalize, readCities } from '../src/places.js';
@@ -87,6 +87,10 @@ test('Text stays readable at every height of the sun', () => {
     const c = contrast(sky, rgb(inkOn(sky)));
     assert.ok(c >= 4.5, `contrast ${c.toFixed(2)} at ${alt} degrees`);
   }
+  // Pure black or white is only the way out where the sky changes sides, which has to be quick.
+  const hours = Array.from({ length: 880 }, (_, i) => -14 + i * 0.05);
+  const hard = hours.filter((alt) => ![INK, CREAM].includes(inkOn(lightAt(alt).sky))).length;
+  assert.ok(hard / hours.length < 0.03, `hard text at ${((hard / hours.length) * 100).toFixed(1)} % of all heights`);
   for (let i = 0; i < 6; i++) assert.ok(contrast(rgb(colourAt(i)), rgb(INK)) >= 4.5, `ink on ${colourAt(i)}`);
 });
 
