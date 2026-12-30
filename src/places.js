@@ -9,6 +9,8 @@ export const normalize = (s) =>
     .replace(/ß/g, 'ss')
     .replace(/[øöœ]/g, 'o')
     .replace(/đ/g, 'd')
+    .replace(/ł/g, 'l')
+    .replace(/ı/g, 'i')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
@@ -24,7 +26,7 @@ export const readCities = (text) =>
       const [name, country, lat, lon, word] = line.split(',');
       const known = cityNames.get(`${name}|${country}`);
       const city = { name, country, lat: +lat, lon: +lon, rank, area: 0, word: word === '1', key: normalize(name) };
-      if (WELL_KNOWN.has(`${name}|${country}`)) city.rank = Math.min(rank, 400);
+      if (WELL_KNOWN.has(`${name}|${country}`)) city.rank = Math.min(rank, 20);
       if (!known) return city;
       cityNames.delete(`${name}|${country}`); // only the largest one is meant
       return { ...city, ...known, name, keys: [known.de, known.en, ...known.also].map(normalize) };

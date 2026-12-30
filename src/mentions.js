@@ -5,7 +5,7 @@ import { normalize } from './places.js';
 
 const any = (...words) => new RegExp(`(?<![\\p{L}\\p{N}])(?:${words.join('|')})(?![\\p{L}\\p{N}])`, 'iu');
 
-const RANK = [3000, 700, 60]; // places outside the city list, by kind: spot, region, country
+const RANK = [600, 150, 60]; // places outside the city list, by kind: spot, region, country
 const LONGEST = 5; // words in a name
 
 /** name -> places with that name */
@@ -19,7 +19,7 @@ export const indexPlaces = (cities) => {
     else if (list.length < 12 && !list.includes(p)) list.push(p);
   };
   for (const p of moreplaces) {
-    const place = { ...p, rank: RANK[p.area] };
+    const place = { ...p, rank: RANK[p.area], named: true };
     for (const n of new Set([p.de, p.en, ...p.also])) {
       add(normalize(n), place);
       if (p.word) words.add(normalize(n));
@@ -101,7 +101,8 @@ const capital = (word) => word[0] !== word[0].toLowerCase();
 export const mentionsIn = (text, { names, words }) => {
   const found = [];
   if (!text || text.length > 900) return found;
-  for (const [sentence] of text.matchAll(/[^.!?\n]+[.!?]*/g)) {
+  // The full stop in "St. Moritz" does not end a sentence.
+  for (const [sentence] of text.replace(/(?<!\p{L})(st|mt)\. /giu, '$1 ').matchAll(/[^.!?\n]+[.!?]*/g)) {
     const tokens = sentence.match(/[\p{L}\p{N}]+/gu);
     if (!tokens) continue;
     const short = tokens.length <= 3 && text.length < 40;
@@ -126,13 +127,15 @@ export const mentionsIn = (text, { names, words }) => {
       }
       if (!options) continue;
       // "in der Schweiz", but not "in der Halle"
-      if (article) options = options.filter((p) => p.area);
+      if (article) options = options.filter((p) => p.named);
       if (!options.length) continue;
       // "LA" is a city, "la" is not, and "NUS" is some abbreviation.
       const loud = tokens[i].length < 5 && tokens[i] === tokens[i].toUpperCase() && /\p{L}/u.test(tokens[i]);
       if (SHORTCUT.has(key) ? !loud : n === 1 && loud && text !== text.toUpperCase()) continue;
       const arrived = ARRIVED.test(sentence);
       if (UNLIKELY.has(key) && !arrived) continue;
+      // "in Jordan's car"
+      if (/^s$/i.test(tokens[i + n] || '') && /['’]s/i.test(sentence)) continue;
       const big = capital(tokens[i]);
       const word = words.has(key);
       const rank = best(options);
