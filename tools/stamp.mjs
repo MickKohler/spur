@@ -23,7 +23,7 @@ const shell = [
   'world.json',
   'lights.json',
   'cities.csv',
-  'earth/thumb.jpg',
+  'sat/thumb.jpg',
 ];
 const hash = createHash('sha256');
 for (const path of shell) hash.update(path).update(read(path));

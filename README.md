@@ -32,6 +32,8 @@ Later the home page brings things back: a year ago today in Naples, or a place w
 
 Spur reads exports from WhatsApp, Telegram, Instagram and Messenger. On Android you can share a chat straight to it. Photos can come with the chat or later. Phones remove the location before a web page gets a picture, so Spur sorts photos in by their time.
 
+It also works without a chat. "Create a trip yourself" takes the places one after the other, by name or with a tap on the map, each with a date, text, photos and a voice note. Trips found in a chat can be edited in the same view.
+
 ![Four phone screens: the opening, the home page a year later, a stop in Kyoto, a trip somebody sent](docs/phone.jpg)
 
 ## How well it works
@@ -93,7 +95,7 @@ npm run e2e
 | `src/read.js`, `src/drafts.js`, `src/river.js`, `src/fx.js` | Reading, watching, correcting, keeping |
 | `src/link.js`, `src/squeeze.js`, `src/qr.js`, `src/share.js`, `src/postcard.js`, `src/film.js` | Sending |
 | `src/globe.js`, `src/paint.js`, `src/earth.js`, `src/light.js`, `src/geo.js` | Camera, drawing, satellite view in WebGL2, sun and colours, time zones |
-| `src/home.js`, `src/opening.js`, `src/now.js`, `src/trip.js`, `src/write.js`, `src/about.js` | The views |
+| `src/home.js`, `src/opening.js`, `src/now.js`, `src/trip.js`, `src/plan.js`, `src/write.js`, `src/about.js` | The views, `plan.js` for creating and editing a whole trip |
 | `src/state.js`, `src/storage.js`, `src/files.js`, `src/steps.js` | Data, saving, undo, backups |
 
 ## Known limits
@@ -103,14 +105,14 @@ npm run e2e
 - iMessage and Signal have no export that Spur could read.
 - Spur understands German and English messages.
 - Safari deletes what a page has stored after seven days without a visit, unless the page is on the home screen. Spur says so and offers a backup.
-- Satellite detail ends at about 1.6 km per pixel: fjords yes, streets no.
+- Satellite detail ends at about 540 m per pixel: bays, rivers and city outlines yes, streets no. Zooming to streets would need a foreign server that learns which places somebody looks at.
 - Voice notes are limited to about one minute.
 
 ## Credits
 
 - Everyday messages for measuring: Tao Chen and Min-Yen Kan (2013), [Creating a Live, Public Short Message Service Corpus: The NUS SMS Corpus](http://link.springer.com/article/10.1007%2Fs10579-012-9197-9). Not part of this repository.
-- Satellite image: contains modified Copernicus Sentinel data 2019 (Sentinel-2 L2A 120m Mosaic, AWS Open Data), combined from several dates to reduce clouds. Polar regions: NASA Blue Marble. Sea floor and borders: Natural Earth.
-- City lights at night: NASA image, sharpened with points calculated from GeoNames population figures. Not a measurement.
+- Satellite image: contains modified Copernicus Sentinel data 2019 (Sentinel-2 L2A 120m Mosaic, AWS Open Data), combined from eight to twelve days of the year to get rid of clouds, so it is always daytime there. Remote islands from single Sentinel-2 scenes of 2021 (Element 84, AWS Open Data). Polar regions: NASA Blue Marble. Sea floor and borders: Natural Earth.
+- City lights on the night side of the map: points calculated from GeoNames population figures. Not a measurement.
 - Example photos: Flickr, CC BY 2.0, compressed again and otherwise unchanged, authors named under each photo and in `src/sample.js`. The example trips are made up.
 - Places: GeoNames (CC BY 4.0). Everyday words among place names: [FrequencyWords](https://github.com/hermitdave/FrequencyWords) (CC BY-SA 4.0). Fonts: Funnel Display and Funnel Sans (OFL). Libraries: d3-geo, topojson-client, exifr.
 

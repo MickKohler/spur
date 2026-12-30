@@ -2,7 +2,7 @@
 // a new version installs in the background and takes over with the next visit.
 // The block below is written by tools/stamp.mjs, a test makes sure it is current.
 /* stamp */
-const VERSION = '37f4f0c0c3';
+const VERSION = 'c43cf64aaa';
 const SHELL = [
   'index.html',
   'app.css',
@@ -64,11 +64,11 @@ const SHELL = [
   'world.json',
   'lights.json',
   'cities.csv',
-  'earth/thumb.jpg',
+  'sat/thumb.jpg',
 ];
 /* end */
 const CACHE = 'spur-' + VERSION;
-const PICTURES = 'spur-pictures'; // example photos and satellite tiles, kept once they have been seen
+const PICTURES = 'spur-pictures-2'; // example photos and satellite tiles, kept once they have been seen
 const RECEIVED = 'spur-received'; // files another app handed over, until the page has picked them up
 
 self.addEventListener('install', (e) =>
@@ -122,7 +122,7 @@ self.addEventListener('fetch', (e) => {
       const seen = await caches.match(request);
       if (seen) return seen;
       const fresh = await fetch(request);
-      if (fresh.ok && /\/(?:demo|earth)\//.test(url.pathname)) {
+      if (fresh.ok && /\/(?:demo|sat)\//.test(url.pathname)) {
         const copy = fresh.clone();
         e.waitUntil(caches.open(PICTURES).then((c) => c.put(request, copy)));
       }

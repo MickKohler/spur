@@ -44,7 +44,8 @@ const WORDS = ['h1', '.sub', '.note', '.quote']; // what can be read at home
 const roomBelowWords = () => {
   const find = (selector) => $('panel').querySelector('.hello ' + selector);
   const end = (e) => (e ? e.offsetTop + e.offsetHeight : 0);
-  const top = Math.max(...WORDS.map((x) => end(find(x)))) + 10;
+  const words = $('panel').querySelectorAll(WORDS.map((w) => '.hello ' + w).join());
+  const top = Math.max(0, ...[...words].map(end)) + 10;
   const bottom = end(find('.ways')) || $('panel').querySelector('.shelf')?.offsetTop || H * 0.8;
   if (top < 20 || bottom - top < 120) return null;
   return { y: (top + bottom) / 2, r: Math.min(W * 0.44, H * 0.21, (bottom - top) / 2) };
@@ -238,7 +239,7 @@ const tint = (light) => {
   style.setProperty('--sky', color);
   style.setProperty('--sea', css(light.sea));
   style.setProperty('--ink', ink);
-  document.body.classList.toggle('dark', isLight(ink));
+  document.documentElement.classList.toggle('dark', isLight(ink));
   themeColor.content = color;
 };
 
@@ -254,10 +255,10 @@ const draw = () => {
   const light = lightAt(sky);
   tint(light);
   painter.aim(cam, stage);
-  const satellite = (sun, close) => {
+  const satellite = () => {
     const moving = !!flight || (held && travelled > 40);
     const { x, y, r } = stage;
-    earth.draw({ w: W, h: H, dpr, cx: x, cy: y, R: cam.k * r, lon: cam.lon, lat: cam.lat, sun, dim: close ? 1.35 : 1, moving });
+    earth.draw({ w: W, h: H, dpr, cx: x, cy: y, R: cam.k * r, lon: cam.lon, lat: cam.lat, moving });
     return satCanvas;
   };
   for (const trip of scene.trips) trip.curve ??= curveThrough(trip.ms);

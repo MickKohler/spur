@@ -254,7 +254,7 @@ export const drawBack = async (trip, index, { grid, address }) => {
   g.textBaseline = 'alphabetic';
   const left = 100;
   const width = W * 0.53 - left - 150;
-  const text = words(m);
+  const text = words(m) || trip.name;
   let size = 78;
   let lines;
   do {

@@ -13,12 +13,13 @@ import { go } from './router.js';
 const month = (trip) => date(trip.ms[0].t, { month: 'long', year: 'numeric' });
 const cover = (trip) => trip.ms.find((m) => m.photos.length)?.photos[0];
 
-const words = (trip) => trip.ms.map((m) => m.msg?.text || m.chat?.[0]?.text || m.text).find(Boolean) || trip.ms[0].place;
+const words = (trip) => trip.ms.map((m) => m.msg?.text || m.chat?.[0]?.text || m.text).find(Boolean);
+const places = (trip) => [...new Set(trip.ms.map((m) => m.place))].join(', ');
 /** A trip on the home page: its first photo, or its first words on its own colour. */
 const card = (trip, i) => {
   const photo = cover(trip);
   const from = senderOf(trip);
-  return `<li><button data-i="${i}" style="--trip:${trip.colour}">${photo ? `<img src="${esc(photoSrc(photo))}" alt="" draggable="false">` : `<q>${esc(words(trip))}</q>`}
+  return `<li><button data-i="${i}" style="--trip:${trip.colour}">${photo ? `<img src="${esc(photoSrc(photo))}" alt="" draggable="false">` : words(trip) ? `<q>${esc(words(trip))}</q>` : `<q class="bare">${esc(places(trip))}</q>`}
     <b>${esc(trip.name)}</b><small>${esc([month(trip), from && t('fromFriend', from)].filter(Boolean).join(', '))}</small></button></li>`;
 };
 const newcomer = () => `<div class="hello first"><h1>${t('hero')}</h1><p class="sub">${t('heroWhy')}</p>

@@ -521,7 +521,7 @@ export const Painter = (canvas) => {
     outlines,
     /**
      * One picture. scene: { clock, trips, active, trip, at, index, shown, pin, photo }, light: colours of the hour.
-     * `picture(sun, close)` may paint the ball itself, for the satellite view. Returns true while something still grows.
+     * `picture()` may paint the ball itself, for the satellite view. Returns true while something still grows.
      */
     paint: (
       scene,
@@ -535,7 +535,7 @@ export const Painter = (canvas) => {
       cx.textAlign = 'start';
       tiles.clear();
       if (clear) cx.clearRect(0, 0, W, H);
-      if (picture) cx.drawImage(picture(sun, close), 0, 0, W, H);
+      if (picture) cx.drawImage(picture(), 0, 0, W, H);
       else drawMap(scene, light, sun, close, night ?? +!close);
       if (close) drawRoute(scene, light, big, tight);
       else drawTrips(scene, home, tight);

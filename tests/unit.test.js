@@ -755,4 +755,18 @@ test('Every example photo names its author', () => {
   );
 });
 
+test('The satellite view has a picture for every tile it asks for, and for the places people live in', () => {
+  const tiles = JSON.parse(file('sat/tiles.json'));
+  const files = readdirSync(new URL('sat', root)).filter((f) => /^[mf]\d+-\d+\.webp$/.test(f));
+  assert.deepEqual(files.map((f) => f.replace('.webp', '')).sort(), [...tiles].sort());
+  const has = new Set(tiles);
+  const missing = readCities(file('cities.csv'))
+    .slice(0, 2000)
+    .filter(({ lat, lon }) => !has.has(`f${Math.floor((lon + 180) / 5) % 72}-${Math.floor((90 - lat) / 5)}`));
+  assert.deepEqual(
+    missing.map((c) => c.name),
+    [],
+  );
+});
+
 test('The offline version is stamped', () => assert.ok(stampIsCurrent, 'run: npm run stamp'));

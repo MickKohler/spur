@@ -107,7 +107,7 @@ const de = {
   backupDone: 'Sicherung gespeichert.',
   restoreDone: (n) => `${n} Momente wiederhergestellt.`,
   restoreBad: 'Das ist keine Spur-Sicherung.',
-  satCredit: 'Enthält veränderte Copernicus-Sentinel-Daten 2019, NASA',
+  satCredit: 'Enthält veränderte Copernicus-Sentinel-Daten 2019/2021, NASA',
   clock: (t) => `${t} Uhr`,
   // Start
   hero: 'Dein Reisetagebuch steht in deinen Chats.',
@@ -390,7 +390,7 @@ const en = {
   backupDone: 'Backup saved.',
   restoreDone: (n) => `Restored ${n} moments.`,
   restoreBad: 'That is not a Spur backup.',
-  satCredit: 'Contains modified Copernicus Sentinel data 2019, NASA',
+  satCredit: 'Contains modified Copernicus Sentinel data 2019/2021, NASA',
   clock: (t) => t,
   // Start
   hero: 'Your travel diary is in your chats.',

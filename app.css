@@ -310,7 +310,7 @@ nav {
   width: 30px;
   height: 30px;
   border-radius: 7px;
-  background: url(earth/thumb.jpg) center/170%;
+  background: url(sat/thumb.jpg) center/170%;
 }
 .satellite #style i {
   background: linear-gradient(115deg, #fff4da 48%, #2b87dc 48.5%);
@@ -1331,6 +1331,9 @@ form {
   min-width: 5.5em;
   max-width: 100%;
   transition: border-color 0.3s;
+}
+.bare {
+  quotes: none;
 }
 .dark :is(input, textarea) {
   color-scheme: dark;

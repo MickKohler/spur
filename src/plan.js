@@ -343,7 +343,8 @@ const submit = async () => {
     if (!r.t) return stop('noTime', r, '[data-k=day]');
   }
   rows.sort((a, b) => (a.t < b.t ? -1 : a.t > b.t ? 1 : 0));
-  const [first, last] = [rows[0].place.trim(), rows.at(-1).place.trim()];
+  const known = rows.map((r) => r.place.trim()).filter((p) => p && p !== t('underway'));
+  const [first, last] = [known[0] || t('underway'), known.at(-1) || t('underway')];
   const name = mine.name.trim() || (first === last ? first : t('tripFromTo', first, last));
   if (name !== mine.before && tripNameTaken(name)) return stop('nameTaken', null, 'p-name');
   const button = $('p-save');
