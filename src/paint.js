@@ -99,7 +99,7 @@ const glowAt = (g, x, y, r, rgb, a) => {
   g.fillRect(x - r, y - r, 2 * r, 2 * r);
 };
 
-// Photos as round bubbles on the map. Each is drawn once in a small size and kept.
+// Photos as round bubbles on the map. Each is drawn once in a small size and kept, together with the time it arrived.
 const bubbles = new Map();
 const waiting = new Set();
 const bubbleFor = (src) => {
@@ -110,19 +110,16 @@ const bubbleFor = (src) => {
       const c = document.createElement('canvas');
       c.width = c.height = 160;
       const k = Math.max(160 / image.width, 160 / image.height);
-      c.getContext('2d').drawImage(
+      // Not on the graphics card: Safari's engine can show a canvas that is still being drawn there as an empty spot.
+      c.getContext('2d', { willReadFrequently: true }).drawImage(
         image,
         (160 - image.width * k) / 2,
         (160 - image.height * k) / 2,
         image.width * k,
         image.height * k,
       );
-      // As a finished bitmap: some browsers show a canvas that is still being drawn as an empty spot.
-      const done = (picture) => {
-        bubbles.set(src, picture);
-        waiting.forEach((f) => f());
-      };
-      createImageBitmap(c).then(done, () => done(c));
+      bubbles.set(src, { picture: c, since: performance.now() });
+      waiting.forEach((f) => f());
     };
     image.src = src;
   }
@@ -403,7 +400,10 @@ export const Painter = (canvas) => {
     sizes.set(id, r);
     const [x, y] = proj(ll);
     if (r < 0.5) return [x, y, r];
-    const image = src && r > 9 && bubbleFor(src);
+    const photo = src && r > 9 && bubbleFor(src);
+    // A picture made once, like the postcard, does not wait.
+    const clear = !photo ? 0 : still || !step ? 1 : Math.min(1, (performance.now() - photo.since) / 450);
+    if (photo && clear < 1) busy = true;
     cx.save();
     cx.shadowColor = 'rgba(12,16,70,.35)';
     cx.shadowBlur = r * 0.7;
@@ -414,15 +414,21 @@ export const Painter = (canvas) => {
     cx.restore();
     const inner = r - Math.max(2, r * 0.09);
     circle(cx, x, y, inner);
-    if (image) {
+    if (clear < 1) {
+      // Until the photo is there, the sky of that hour keeps its place.
+      if (sky && (r > 9 || !src)) drawSky(cx, sky, x, y, inner);
+      else {
+        cx.fillStyle = CORAL;
+        cx.fill();
+      }
+    }
+    if (photo) {
       cx.save();
+      circle(cx, x, y, inner);
       cx.clip();
-      cx.drawImage(image, x - inner, y - inner, inner * 2, inner * 2);
+      cx.globalAlpha = clear;
+      cx.drawImage(photo.picture, x - inner, y - inner, inner * 2, inner * 2);
       cx.restore();
-    } else if (sky && !src) drawSky(cx, sky, x, y, inner);
-    else {
-      cx.fillStyle = CORAL;
-      cx.fill();
     }
     return [x, y, r];
   };

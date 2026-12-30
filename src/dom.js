@@ -3,7 +3,8 @@ import { t } from './i18n.js';
 
 export const $ = (id) => document.getElementById(id);
 export const $$ = (selector) => [...document.querySelectorAll(selector)];
-export const small = () => innerWidth <= 760;
+/** One column instead of two. The same condition stands in app.css. A phone on its side has room for two. */
+export const small = () => innerWidth <= 560 || (innerWidth <= 760 && innerHeight > 500);
 export const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 /** Everything from users or files goes through here before it becomes HTML. */

@@ -169,6 +169,7 @@ export const showSend = (trip, start = 0) => {
     const card = box.querySelector('.card3d');
     if (!card) return; // the film has taken its place
     turn = to;
+    card.classList.toggle('turned', turn % 2 === 1);
     card.style.transform = `rotateY(${turn * 180}deg)`;
   };
   if (!box.open) box.showModal();

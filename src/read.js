@@ -85,7 +85,7 @@ const readSample = () => {
   readMessages({ messages, files, me: x.me, to: x.to, sample: true });
 };
 
-/** Everything somebody drops or shares at once: one or more chats, photos, or both. */
+/** Everything somebody drops or shares at once: a chat with its attachments, photos, or both. */
 export const readFiles = async (list) => {
   const chats = list.filter((f) => /\.(zip|txt|json)$/i.test(f.name) || /zip|text\/plain|json/.test(f.type));
   const images = list.filter((f) => isImage(f));
@@ -95,22 +95,21 @@ export const readFiles = async (list) => {
     return showRead();
   }
   toast(t('chatReading'), { hold: true });
+  const [chat] = chats;
   let text = '';
   let files = [];
   try {
-    for (const chat of chats.slice(0, 1)) {
-      if (/\.zip$/i.test(chat.name) || /zip/.test(chat.type)) {
-        files = await unzip(chat);
-        const named = (pattern) => files.find((f) => pattern.test(f.name));
-        const entry = named(/_chat\.txt$/i) || named(/\.txt$/i) || named(/^(?:result|message_1)\.json$/i);
-        text = new TextDecoder().decode(await entry.bytes());
-      } else {
-        text = await chat.text();
-        // Android hands over the text and the attachments side by side.
-        files = list
-          .filter((f) => f !== chat)
-          .map((f) => ({ name: f.name, bytes: async () => new Uint8Array(await f.arrayBuffer()) }));
-      }
+    if (/\.zip$/i.test(chat.name) || /zip/.test(chat.type)) {
+      files = await unzip(chat);
+      const named = (pattern) => files.find((f) => pattern.test(f.name));
+      const entry = named(/_chat\.txt$/i) || named(/\.txt$/i) || named(/^(?:result|message_1)\.json$/i);
+      text = new TextDecoder().decode(await entry.bytes());
+    } else {
+      text = await chat.text();
+      // Android hands over the text and the attachments side by side.
+      files = list
+        .filter((f) => f !== chat)
+        .map((f) => ({ name: f.name, bytes: async () => new Uint8Array(await f.arrayBuffer()) }));
     }
   } catch {
     toast(t('chatBad'));
@@ -129,7 +128,10 @@ export const readFiles = async (list) => {
   try {
     before = localStorage.getItem(ME);
   } catch {}
-  const title = chatName(chats[0].name) || messages.title;
+  // Photos that do not belong to the chat get their turn afterwards, when it is known where you were.
+  const sent = new Set(messages.map((m) => m.file));
+  const rest = images.filter((f) => !sent.has(f.name));
+  const title = chatName(chat.name) || messages.title;
   const me = whoAmI(messages, title, before);
   const ready = (name) => {
     try {
@@ -137,7 +139,7 @@ export const readFiles = async (list) => {
     } catch {}
     const all = people(messages);
     const to = all.length === 2 ? all.find((p) => p !== name) : title || t('theGroup');
-    readMessages({ messages, files, me: name, to, ready });
+    readMessages({ messages, files, me: name, to, ready, rest });
   };
   if (me) return ready(me);
   whoAreYou(messages, ready);
@@ -155,8 +157,8 @@ const whoAreYou = (messages, ready) => {
 
 /* ---------- 2. Reading ---------- */
 let index = null;
-const readMessages = async ({ messages, files, me, to, ready = null, sample = false }) => {
-  const mine = (job = { messages, files, me, to, ready, sample, extra: [] });
+const readMessages = async ({ messages, files, me, to, ready = null, rest = [], sample = false }) => {
+  const mine = (job = { messages, files, me, to, ready, rest, sample, extra: [] });
   enter(
     `<div class="count"><h1><b id="r-n">0</b> ${t('messagesRead')}</h1><p class="sub">${t('stillReading')}</p></div>`,
     'flowing',
@@ -175,6 +177,7 @@ const readMessages = async ({ messages, files, me, to, ready = null, sample = fa
   if (mine !== job) return;
   if (!sample) step('read');
   look();
+  if (!mine.trips.length && rest.length) return readPhotos(rest);
   await loadPictures(mine);
   if (mine !== job) return;
   await countAndFlow(mine);
@@ -239,8 +242,8 @@ const countAndFlow = async (mine) => {
   });
   const counter = $('r-n');
   // The first time there is time to read along. After that it is brief.
-  const seconds = kept.length * (flag(READ) ? 0.5 : 1.25);
-  setFlag(READ, true);
+  const seconds = kept.length * (flag(READ) && !mine.sample ? 0.5 : 1.25);
+  if (!mine.sample) setFlag(READ, true);
   const begin = performance.now();
   const count = (now) => {
     if (mine !== job || !counter.isConnected) return;
@@ -516,7 +519,7 @@ const watch = () => {
 /* ---------- 4. Keeping it ---------- */
 const keep = async () => {
   const mine = job;
-  const { trips, to, sample } = mine;
+  const { trips, to, sample, rest = [] } = mine;
   const button = $('r-keep');
   button.disabled = true;
   $('panel').onscroll = null;
@@ -551,7 +554,8 @@ const keep = async () => {
   step('keep');
   const kept = trips.filter((x) => x.on && x.moments.some((m) => !m.off));
   leaveRead();
-  if (kept.length > 1) go.home();
+  if (rest.length) go.read({ files: rest });
+  else if (kept.length > 1) go.home();
   else go.trip(first.trip, 0);
   const where = S.solo ? (forgetful() ? 'keptSafari' : 'keptWhere') : 'keptPrivate';
   toast([t('kept', done), t(where), bad && t('keptBad', bad)].filter(Boolean).join(' '), {
