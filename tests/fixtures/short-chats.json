@@ -1,0 +1,922 @@
+[
+  {
+    "name": "A weekend on an island",
+    "me": "Ben",
+    "places": [
+      "Bornholm",
+      "Ystad"
+    ],
+    "chat": [
+      "[10:02, 20.6.2026] Ben: Sind auf Bornholm angekommen, der Wind riecht nach Räucherfisch",
+      "[21:40, 20.6.2026] Ben: Der Räuchermeister hat uns den kleinsten Hering der Insel geschenkt und zehn Minuten seine Geschichte erzählt",
+      "[13:15, 22.6.2026] Ben: Mit der Fähre nach Ystad",
+      "[22:05, 22.6.2026] Ben: Um zehn sitzen hier alle noch auf den Steinen und keiner redet, weil die Sonne gerade untergeht",
+      "[23:59, 22.6.2026] Anna: ok",
+      "[09:00, 24.6.2026] Ben: wieder zuhause"
+    ]
+  },
+  {
+    "name": "Skiing with friends",
+    "me": "Lena",
+    "places": [
+      "St. Anton"
+    ],
+    "chat": [
+      "[08:10, 14.2.2026] Tom: seid ihr schon los",
+      "[08:12, 14.2.2026] Lena: ja im Auto nach St. Anton",
+      "[16:40, 14.2.2026] Lena: Erste Abfahrt und ich liege kopfüber im Schnee, ein Kind fragt ob ich das mit Absicht mache",
+      "[20:15, 15.2.2026] Lena: In der Hütte tanzen alle auf den Tischen und die Wirtin schreibt die Rechnung auf ein Brett",
+      "[20:16, 15.2.2026] Tom: neid"
+    ]
+  },
+  {
+    "name": "Two days by the sea",
+    "me": "Mia",
+    "places": [
+      "Ostsee"
+    ],
+    "chat": [
+      "[11:30, 3.5.2026] Mia: Sind an der Ostsee! Es ist so windig, dass die Möwen rückwärts fliegen",
+      "[11:31, 3.5.2026] Papa: schick ein Foto",
+      "[18:20, 3.5.2026] Mia: Ein alter Mann hat uns gezeigt, wie man Bernstein erkennt. Man klopft ihn an die Zähne",
+      "[10:00, 4.5.2026] Mia: morgen wieder arbeiten"
+    ]
+  },
+  {
+    "name": "One evening in one city",
+    "me": "Paul",
+    "places": [
+      "Lissabon"
+    ],
+    "chat": [
+      "[21:15, 8.10.2025] Paul: Wir sitzen auf einer Treppe in Lissabon und unter uns singt jemand Fado aus dem offenen Fenster",
+      "[21:16, 8.10.2025] Nina: wie schön",
+      "[21:20, 8.10.2025] Paul: Die Kellnerin weint mit und bringt trotzdem noch zwei Gläser"
+    ]
+  },
+  {
+    "name": "First the island, then the town",
+    "me": "Jana",
+    "places": [
+      "Chania"
+    ],
+    "chat": [
+      "[14:05, 2.9.2025] Jana: Auf Kreta gelandet, 34 Grad",
+      "[20:45, 2.9.2025] Jana: Der Kapitän vom kleinen Boot in Chania hat uns Tintenfisch gegrillt und wollte kein Geld",
+      "[20:50, 2.9.2025] Mama: Creme nicht vergessen",
+      "[19:30, 4.9.2025] Jana: Heute durch die Schlucht gelaufen, sechs Stunden, am Ende saß da eine Ziege und hat uns ausgelacht"
+    ]
+  },
+  {
+    "name": "Through one country",
+    "me": "Max",
+    "places": [
+      "Tiflis",
+      "Batumi"
+    ],
+    "chat": [
+      "[06:20, 11.8.2025] Max: Sind in Georgien gelandet",
+      "[13:30, 11.8.2025] Max: Der Taxifahrer in Tiflis hat uns zu seiner Oma zum Essen gebracht, drei Stunden, niemand spricht unsere Sprache",
+      "[22:10, 13.8.2025] Max: jetzt in Batumi, es regnet warm",
+      "[22:40, 13.8.2025] Max: Auf der Promenade tanzen hundert Leute im Regen, und keiner geht nach Hause",
+      "[22:41, 13.8.2025] Lea: ich will auch"
+    ]
+  },
+  {
+    "name": "Road trip in the US",
+    "me": "Sam",
+    "places": [
+      "Moab",
+      "Monument Valley"
+    ],
+    "chat": [
+      "[9:12 AM, 5/9/2026] Sam: Driving through Utah, it looks like Mars",
+      "[7:48 PM, 5/9/2026] Sam: Just arrived in Moab",
+      "[8:30 PM, 5/9/2026] Sam: The woman at the motel gave us a key and a flashlight and said good luck with the coyotes",
+      "[8:31 PM, 5/9/2026] Kim: lol",
+      "[6:05 PM, 5/11/2026] Sam: At Monument Valley. Nobody says a word when the sun goes down, even the kids stop running"
+    ]
+  },
+  {
+    "name": "A train ride with a story",
+    "me": "Ida",
+    "places": [
+      "Interlaken"
+    ],
+    "chat": [
+      "[17:02, 28.12.2025] Ida: Im Zug nach Interlaken, die Schaffnerin singt die Haltestellen",
+      "[21:14, 28.12.2025] Ida: Die Berge sind einfach weg im Nebel, und dann reißt es für zehn Sekunden auf und das ganze Restaurant steht auf",
+      "[21:15, 28.12.2025] Jo: wow"
+    ]
+  },
+  {
+    "name": "Copied on a phone, without the year",
+    "me": "Noah",
+    "places": [
+      "Porto"
+    ],
+    "chat": [
+      "[2.4., 12:11] Noah: Endlich in Porto",
+      "[2.4., 19:55] Noah: Ein Straßenmusiker hat uns gefragt woher wir kommen und dann ein Lied über Karlsruhe erfunden",
+      "[2.4., 19:56] Eva: das glaub ich nicht"
+    ]
+  },
+  {
+    "name": "Just everyday life",
+    "me": "Tim",
+    "trip": false,
+    "places": [
+      "Berlin"
+    ],
+    "guess": true,
+    "chat": [
+      "[10:00, 4.3.2026] Tim: Bin an Corona erkrankt",
+      "[10:02, 4.3.2026] Eva: gute Besserung",
+      "[18:30, 5.3.2026] Tim: Kannst du mir was aus der Apotheke mitbringen?",
+      "[18:31, 6.3.2026] Tim: Hab heute drei Stunden in Java programmiert und nichts geht",
+      "[18:40, 6.3.2026] Tim: In Berlin sind die Mieten ja auch verrückt"
+    ]
+  },
+  {
+    "name": "Somebody else is travelling",
+    "me": "Tim",
+    "trip": false,
+    "places": [],
+    "chat": [
+      "[10:00, 4.7.2026] Tim: Mama ist gerade in Rom",
+      "[10:02, 4.7.2026] Eva: wie ist es da",
+      "[10:05, 4.7.2026] Tim: Sie sagt, der Papst hat gewunken und ein Mönch hat ihr den Weg zum besten Eis gezeigt"
+    ]
+  },
+  {
+    "name": "Only a plan",
+    "me": "Tim",
+    "trip": false,
+    "places": [],
+    "chat": [
+      "[10:00, 4.1.2026] Tim: Wollen wir im Sommer nach Schweden?",
+      "[10:02, 4.1.2026] Eva: jaaa",
+      "[10:05, 4.1.2026] Tim: Flüge nach Stockholm sind gerade billig"
+    ]
+  },
+  {
+    "name": "lowercase typing",
+    "me": "Leo",
+    "places": [
+      "Split",
+      "Hvar"
+    ],
+    "chat": [
+      "[14:22, 12.7.2025] Leo: so sind jetzt in split 🇭🇷",
+      "[14:25, 12.7.2025] Ma: na endlich",
+      "[22:51, 12.7.2025] Leo: haben den ganzen abend auf der mauer gesessen und so ein opa hat uns feigen aus seinem garten geschenkt",
+      "[11:03, 14.7.2025] Leo: fähre nach hvar, alle seekrank außer mir",
+      "[23:40, 14.7.2025] Leo: ok die sterne hier sind krank, haben die festung ganz für uns allein"
+    ]
+  },
+  {
+    "name": "work trip",
+    "me": "Sara",
+    "places": [
+      "Hamburg"
+    ],
+    "chat": [
+      "[07:12, 3.11.2025] Sara: Sitze im ICE nach Hamburg, neben mir isst jemand um sieben ein Mettbrötchen",
+      "[21:44, 3.11.2025] Sara: Der Fischverkäufer hat mir erklärt dass man Matjes nur mit den Fingern isst, jetzt rieche ich drei Tage danach",
+      "[21:45, 3.11.2025] Flo: haha"
+    ]
+  },
+  {
+    "name": "group trip, short words",
+    "me": "Jo",
+    "places": [
+      "Amsterdam"
+    ],
+    "chat": [
+      "[13:10, 1.5.2026] Jo: angekommen 🙌 amsterdam",
+      "[13:11, 1.5.2026] Tim: läuft bei euch",
+      "[01:20, 2.5.2026] Jo: ein typ auf nem hausboot hat uns eingeladen und klavier gespielt bis die nachbarn mitgesungen haben",
+      "[12:00, 3.5.2026] Jo: zug zurück"
+    ]
+  },
+  {
+    "name": "mountains",
+    "me": "Kim",
+    "places": [
+      "Zugspitze"
+    ],
+    "chat": [
+      "[12:31, 16.8.2025] Kim: Wir stehen auf der Zugspitze und man sieht NICHTS",
+      "[12:33, 16.8.2025] Kim: ein mann hat trotzdem sein fernglas ausgepackt und uns die gipfel erklärt die da wären",
+      "[12:40, 16.8.2025] Opa: typisch"
+    ]
+  },
+  {
+    "name": "english backpacking",
+    "me": "Ali",
+    "places": [
+      "Chiang Mai",
+      "Pai"
+    ],
+    "chat": [
+      "[6:02 AM, 1/9/2026] Ali: night train to chiang mai, the guy below me is snoring in three languages",
+      "[9:15 PM, 1/10/2026] Ali: a monk just asked me to teach him the word 'awkward' and then used it on me",
+      "[4:44 PM, 1/12/2026] Ali: made it to Pai after 762 curves",
+      "[4:45 PM, 1/12/2026] Zoe: did you puke",
+      "[8:20 PM, 1/12/2026] Ali: sitting by the river with a dog that followed us all day, we named him Tuesday"
+    ]
+  },
+  {
+    "name": "named only in the story",
+    "me": "Eva",
+    "places": [
+      "Neapel"
+    ],
+    "guess": true,
+    "chat": [
+      "[22:10, 9.9.2025] Eva: In Neapel fährt ein ganzes Sofa auf einem Roller vorbei, mit Oma drauf",
+      "[22:12, 9.9.2025] Eva: niemand außer uns dreht sich um"
+    ]
+  },
+  {
+    "name": "two countries",
+    "me": "Nils",
+    "places": [
+      "Kopenhagen",
+      "Malmö"
+    ],
+    "chat": [
+      "[10:30, 6.6.2025] Nils: Moin aus Kopenhagen!",
+      "[18:45, 6.6.2025] Nils: Hier springen einfach alle nach der Arbeit in den Hafen. Banker, Omas, ein Hund",
+      "[15:20, 7.6.2025] Nils: sind kurz rüber nach malmö",
+      "[17:02, 7.6.2025] Nils: Der Buchladen hat eine Katze die entscheidet ob du ein Buch kaufen darfst"
+    ]
+  },
+  {
+    "name": "island hopping without prepositions",
+    "me": "Tom",
+    "places": [
+      "Naxos"
+    ],
+    "chat": [
+      "[16:00, 21.5.2026] Tom: Naxos!!",
+      "[21:30, 21.5.2026] Tom: Der Wirt hat die Musik ausgemacht, damit wir das Meer hören",
+      "[21:31, 21.5.2026] Pia: 😍"
+    ]
+  },
+  {
+    "name": "road trip germany",
+    "me": "Uli",
+    "places": [
+      "Cochem"
+    ],
+    "chat": [
+      "[15:10, 4.10.2025] Uli: Übernachten heute in Cochem an der Mosel",
+      "[20:22, 4.10.2025] Uli: Winzer hat uns in den Keller mitgenommen und wir durften aus dem Fass trinken, ich kann nicht mehr geradeaus schreiben"
+    ]
+  },
+  {
+    "name": "everyday 1",
+    "me": "Tim",
+    "trip": false,
+    "places": [],
+    "chat": [
+      "[09:00, 2.2.2026] Tim: bin im büro",
+      "[09:10, 2.2.2026] Eva: bringst du brot mit",
+      "[17:30, 2.2.2026] Tim: ja mach ich",
+      "[18:20, 3.2.2026] Tim: der chef hat heute allen ernstes gefragt ob wir spaß haben, und keiner hat geantwortet"
+    ]
+  },
+  {
+    "name": "everyday 2, talk about places",
+    "me": "Tim",
+    "trip": false,
+    "places": [],
+    "chat": [
+      "[09:00, 2.2.2026] Eva: warst du schon mal in Rom?",
+      "[09:10, 2.2.2026] Tim: nee aber meine schwester war in rom und fand es laut",
+      "[17:30, 2.2.2026] Tim: ich will lieber nach norwegen",
+      "[18:20, 3.2.2026] Tim: hab gestern eine doku über island geschaut, da kocht einer eier im boden"
+    ]
+  },
+  {
+    "name": "everyday 3, food and football",
+    "me": "Tim",
+    "trip": false,
+    "places": [],
+    "chat": [
+      "[19:00, 2.2.2026] Tim: Paris hat schon wieder verloren",
+      "[19:10, 2.2.2026] Eva: gut so",
+      "[19:30, 2.2.2026] Tim: essen wir wiener oder hamburger",
+      "[19:31, 2.2.2026] Eva: beides"
+    ]
+  },
+  {
+    "name": "back from holiday, told later",
+    "me": "Rike",
+    "trip": false,
+    "places": [],
+    "chat": [
+      "[19:00, 2.2.2026] Rike: letztes jahr in portugal hatten wir jeden tag sonne",
+      "[19:10, 2.2.2026] Eva: ja schön wars"
+    ]
+  },
+  {
+    "name": "train to the north",
+    "me": "Ole",
+    "places": [
+      "Flensburg"
+    ],
+    "chat": [
+      "[10:01, 5.7.2025] Ole: hab in flensburg am hafen das beste fischbrötchen meines lebens gegessen",
+      "[10:02, 5.7.2025] Ole: die möwe sah das genauso und hats mir aus der hand gerissen",
+      "[10:05, 5.7.2025] Jan: 😂"
+    ]
+  },
+  {
+    "name": "honeymoon",
+    "me": "Vera",
+    "places": [
+      "Bali"
+    ],
+    "chat": [
+      "[04:10, 3.10.2025] Vera: Wir sind endlich auf Bali!! 19 Stunden unterwegs",
+      "[13:20, 3.10.2025] Vera: Der Fahrer hat angehalten weil ein Affe auf dem Scooter saß und nicht runter wollte",
+      "[13:21, 3.10.2025] Mama: passt auf euch auf"
+    ]
+  },
+  {
+    "name": "festival",
+    "me": "Rob",
+    "places": [
+      "Barcelona"
+    ],
+    "chat": [
+      "[18:00, 5.6.2026] Rob: Just checked in, our hostel in Barcelona has a cat called Señor",
+      "[03:15, 6.6.2026] Rob: strangers on the beach shared their speakers and we danced until the police danced too",
+      "[03:20, 6.6.2026] Amy: jealous"
+    ]
+  },
+  {
+    "name": "school trip",
+    "me": "Lia",
+    "places": [
+      "Prag"
+    ],
+    "chat": [
+      "[09:30, 12.5.2025] Lia: bus nach prag, alle singen schon",
+      "[22:45, 12.5.2025] Lia: der lehrer hat sich verlaufen und ist mit dem falschen reiseführer mitgegangen, 40 minuten",
+      "[22:46, 12.5.2025] Papa: haha"
+    ]
+  },
+  {
+    "name": "alone in the mountains",
+    "me": "Finn",
+    "places": [
+      "Dolomiten"
+    ],
+    "chat": [
+      "[06:12, 9.8.2025] Finn: Aufgewacht auf 2800 Metern in den Dolomiten, unter mir nur Wolken",
+      "[06:15, 9.8.2025] Finn: ein Hüttenwirt der seit 40 Jahren hier ist sagt er schaut immer noch jeden Morgen"
+    ]
+  },
+  {
+    "name": "three cities",
+    "me": "Ana",
+    "places": [
+      "Wien",
+      "Budapest"
+    ],
+    "chat": [
+      "[12:00, 2.4.2026] Ana: Mittag in Wien, Kellner beleidigt uns freundlich",
+      "[19:40, 3.4.2026] Ana: jetzt budapest! wir liegen im warmen wasser und es schneit uns auf den kopf",
+      "[19:41, 3.4.2026] Lu: was ein leben"
+    ]
+  },
+  {
+    "name": "layover",
+    "me": "Max",
+    "places": [
+      "Doha"
+    ],
+    "chat": [
+      "[02:30, 14.11.2025] Max: Gestrandet in Doha, Flug gestrichen",
+      "[04:10, 14.11.2025] Max: Ein Ehepaar aus Peru teilt mit uns ihre Kekse und zeigt Fotos von allen elf Enkeln"
+    ]
+  },
+  {
+    "name": "US coast",
+    "me": "Joy",
+    "places": [
+      "Big Sur"
+    ],
+    "chat": [
+      "[5:45 PM, 8/2/2025] Joy: we're in Big Sur and there is no signal except on one rock",
+      "[5:46 PM, 8/2/2025] Joy: so everyone in the campground takes turns standing on the rock like penguins"
+    ]
+  },
+  {
+    "name": "visiting grandma",
+    "me": "Ina",
+    "places": [
+      "Görlitz"
+    ],
+    "chat": [
+      "[15:00, 1.11.2025] Ina: Bin bei Oma in Görlitz, sie hat drei Kuchen gebacken und nennt es Kleinigkeit",
+      "[21:00, 1.11.2025] Ina: Sie hat mir die Briefe gezeigt, die Opa ihr von der Baustelle geschrieben hat. Alle mit Skizzen am Rand"
+    ]
+  },
+  {
+    "name": "city named late",
+    "me": "Kai",
+    "places": [
+      "Lyon"
+    ],
+    "guess": true,
+    "chat": [
+      "[20:10, 7.3.2026] Kai: die stadt ist voller lichter und keiner weiß warum",
+      "[20:30, 7.3.2026] Kai: ok doch, in lyon stellen sie einfach so kerzen in die fenster",
+      "[20:31, 7.3.2026] Bo: schön"
+    ]
+  },
+  {
+    "name": "everyday sports",
+    "me": "Tim",
+    "trip": false,
+    "places": [],
+    "chat": [
+      "[21:00, 7.3.2026] Tim: Dortmund spielt heute in Madrid",
+      "[23:00, 7.3.2026] Tim: 2:1, der torwart hat zweimal unglaublich gehalten und dann geweint",
+      "[23:01, 7.3.2026] Eva: ohje"
+    ]
+  },
+  {
+    "name": "everyday job",
+    "me": "Tim",
+    "trip": false,
+    "places": [],
+    "chat": [
+      "[09:00, 7.3.2026] Tim: hab das vorstellungsgespräch bei der firma in stuttgart online gemacht",
+      "[09:10, 7.3.2026] Tim: die haben gefragt was meine größte schwäche ist und ich hab gesagt schokolade"
+    ]
+  },
+  {
+    "name": "news",
+    "me": "Tim",
+    "trip": false,
+    "places": [],
+    "chat": [
+      "[09:00, 7.3.2026] Tim: krass was in istanbul passiert ist",
+      "[09:10, 7.3.2026] Eva: ja schlimm",
+      "[09:20, 7.3.2026] Tim: ich kann heute gar nicht richtig arbeiten"
+    ]
+  },
+  {
+    "name": "friend abroad",
+    "me": "Tim",
+    "trip": false,
+    "places": [],
+    "chat": [
+      "[09:00, 7.3.2026] Tim: jonas ist jetzt in tokio, er schickt nur noch nudelsuppen",
+      "[09:10, 7.3.2026] Eva: haha typisch",
+      "[12:00, 8.3.2026] Tim: er sagt die züge kommen auf die sekunde genau"
+    ]
+  },
+  {
+    "name": "a festival with fire",
+    "me": "Mara",
+    "places": [
+      "Valencia"
+    ],
+    "chat": [
+      "[18:20, 19.3.2026] Mara: Hier in Valencia brennen gerade riesige Pappfiguren und alle weinen und klatschen gleichzeitig",
+      "[18:22, 19.3.2026] Tobi: was",
+      "[23:59, 19.3.2026] Mara: ein feuerwehrmann hat mich nass gemacht und sich entschuldigt mit einem churro"
+    ]
+  },
+  {
+    "name": "a tent in the wind",
+    "me": "Hannes",
+    "places": [
+      "Rügen"
+    ],
+    "chat": [
+      "[09:15, 2.8.2025] Hannes: Zelt steht. Rügen, Wind Stärke 6",
+      "[21:40, 2.8.2025] Hannes: Die Nachbarn haben uns ihren Grill geliehen, weil unserer weggeflogen ist. Wirklich weggeflogen"
+    ]
+  },
+  {
+    "name": "two days, all in lower case",
+    "me": "Jule",
+    "places": [
+      "Rom"
+    ],
+    "chat": [
+      "[07:30, 11.4.2026] Jule: gleich gehts los nach rom",
+      "[14:10, 11.4.2026] Jule: der busfahrer isst während der fahrt eine ganze lasagne",
+      "[14:11, 11.4.2026] Papa: respekt",
+      "[22:00, 12.4.2026] Jule: haben 40 min angestanden für ein eis und es war jede minute wert"
+    ]
+  },
+  {
+    "name": "a wedding by accident",
+    "me": "Chris",
+    "places": [
+      "Lissabon"
+    ],
+    "chat": [
+      "[10:05 PM, 10/4/2025] Chris: Lisbon day one: got lost, found a wedding, got invited, danced with the grandmother",
+      "[10:06 PM, 10/4/2025] Dee: of course you did"
+    ]
+  },
+  {
+    "name": "an ice bath",
+    "me": "Ben",
+    "places": [
+      "Oslo"
+    ],
+    "guess": true,
+    "chat": [
+      "[08:45, 7.2.2026] Ben: Minus 14 in Oslo, meine Wimpern sind gefroren",
+      "[19:20, 7.2.2026] Ben: Wir waren in einer schwimmenden Sauna und sind danach ins Eisloch. Eine Frau um die 80 hat uns ausgelacht und ist zweimal rein"
+    ]
+  },
+  {
+    "name": "lost in an old town",
+    "me": "Alina",
+    "places": [
+      "Marrakesch"
+    ],
+    "guess": true,
+    "chat": [
+      "[16:00, 28.12.2025] Alina: Verlaufen in Marrakesch, seit einer Stunde immer derselbe Esel",
+      "[16:40, 28.12.2025] Alina: Ein Junge hat uns zurückgebracht und wollte dafür nur wissen, wie Schnee schmeckt"
+    ]
+  },
+  {
+    "name": "a traffic jam, then singing",
+    "me": "Sven",
+    "places": [
+      "Gardasee"
+    ],
+    "chat": [
+      "[12:00, 30.5.2026] Sven: Ankunft Gardasee, Stau war die Hölle",
+      "[20:30, 30.5.2026] Sven: Opa am Nachbartisch singt, und plötzlich singt das ganze Lokal, sogar der Koch kommt raus"
+    ]
+  },
+  {
+    "name": "a choir and a lake",
+    "me": "Tess",
+    "places": [
+      "Ljubljana",
+      "Bleder See"
+    ],
+    "chat": [
+      "[1:15 PM, 7/3/2025] Tess: hello from ljubljana, there are dragons on the bridge",
+      "[9:02 PM, 7/3/2025] Tess: we joined a random choir practice in a church and nobody asked who we were",
+      "[11:30 AM, 7/5/2025] Tess: now at lake bled eating cake for breakfast"
+    ]
+  },
+  {
+    "name": "on the road with an aunt",
+    "me": "Oli",
+    "places": [
+      "Leipzig"
+    ],
+    "guess": true,
+    "chat": [
+      "[13:30, 8.6.2025] Oli: Mit Tante Gerda auf dem Weg nach Leipzig, sie fährt 90 auf der linken Spur",
+      "[21:10, 8.6.2025] Oli: Straßenmusiker spielt Bach auf Eimern. Tante Gerda hat getanzt"
+    ]
+  },
+  {
+    "name": "a baboon on the balcony",
+    "me": "Nia",
+    "places": [
+      "Kapstadt"
+    ],
+    "chat": [
+      "[8:12 AM, 11/2/2025] Nia: woke up in Cape Town to a baboon on the balcony eating my bananas",
+      "[8:13 AM, 11/2/2025] Mom: do not go near it"
+    ]
+  },
+  {
+    "name": "snow and tourists",
+    "me": "Paula",
+    "places": [
+      "Hallstatt"
+    ],
+    "chat": [
+      "[15:15, 3.1.2026] Paula: Hallstatt sieht aus wie gemalt und hat genau so viele Touristen wie Schneeflocken",
+      "[17:00, 3.1.2026] Paula: um fünf fahren die Busse weg und dann gehört der See uns und zwei Schwänen"
+    ]
+  },
+  {
+    "name": "saved by a melon",
+    "me": "Luca",
+    "places": [
+      "Sardinien"
+    ],
+    "guess": true,
+    "chat": [
+      "[19:00, 22.8.2025] Luca: Auf Sardinien gibts Strände die findet man nur mit dem Boot oder mit viel zu viel Mut",
+      "[19:05, 22.8.2025] Luca: wir hatten den mut. und danach kein wasser mehr. eine familie hat uns gerettet mit melone"
+    ]
+  },
+  {
+    "name": "the dentist",
+    "me": "Tim",
+    "trip": false,
+    "places": [],
+    "chat": [
+      "[10:00, 9.3.2026] Tim: muss morgen zum zahnarzt",
+      "[10:01, 9.3.2026] Eva: oje",
+      "[19:00, 10.3.2026] Tim: er hat gesagt ich habe schöne zähne und dann vier stunden gebohrt"
+    ]
+  },
+  {
+    "name": "a series",
+    "me": "Tim",
+    "trip": false,
+    "places": [],
+    "chat": [
+      "[20:00, 9.3.2026] Tim: schaust du auch grad die serie die in kopenhagen spielt",
+      "[20:01, 9.3.2026] Eva: ja mega",
+      "[21:00, 9.3.2026] Tim: der kommissar hat jetzt einen hund und der hund ist der bessere polizist"
+    ]
+  },
+  {
+    "name": "a parcel",
+    "me": "Tim",
+    "trip": false,
+    "places": [
+      "Leipzig"
+    ],
+    "guess": true,
+    "chat": [
+      "[12:00, 9.3.2026] Tim: Mein Paket hängt seit drei Tagen in Leipzig",
+      "[12:01, 9.3.2026] Eva: typisch",
+      "[12:30, 11.3.2026] Tim: Heute kam es an. Der Bote hat es dem Hund der Nachbarin gegeben, unterschrieben hat keiner"
+    ]
+  },
+  {
+    "name": "the boss moved",
+    "me": "Tim",
+    "trip": false,
+    "places": [
+      "Denver"
+    ],
+    "guess": true,
+    "chat": [
+      "[12:00, 9.3.2026] Tim: my boss moved to Denver and now we have calls at midnight",
+      "[12:01, 9.3.2026] Eva: no way",
+      "[12:30, 9.3.2026] Tim: yesterday his kid joined the call and presented the numbers better than him"
+    ]
+  },
+  {
+    "name": "200 beers",
+    "me": "Robin",
+    "places": [
+      "Gent"
+    ],
+    "guess": true,
+    "chat": [
+      "[13:05, 25.10.2025] Robin: Wochenende in Gent, Hotelzimmer so groß wie ein Schuhkarton",
+      "[23:10, 25.10.2025] Robin: Der Barkeeper hat 200 Biere auf der Karte und zu jedem eine Geschichte, wir sind bei Nummer 7"
+    ]
+  },
+  {
+    "name": "northern lights",
+    "me": "Mila",
+    "places": [
+      "Tromsø"
+    ],
+    "chat": [
+      "[19:30, 14.1.2026] Mila: Landung Tromsø, alles weiß, alles still",
+      "[02:15, 15.1.2026] Mila: DA WAREN SIE. Grün, dann lila, und der Busfahrer hat das Licht ausgemacht und geweint",
+      "[02:16, 15.1.2026] Oma: Schlaf gut Kind"
+    ]
+  },
+  {
+    "name": "a grave with music",
+    "me": "Theo",
+    "places": [
+      "Mexiko-Stadt"
+    ],
+    "guess": true,
+    "chat": [
+      "[09:00, 1.11.2025] Theo: Mexiko Stadt riecht nach Mais und Abgasen und ich liebe es",
+      "[21:30, 1.11.2025] Theo: Eine Familie hat uns an ihr Grab eingeladen. Es gab Musik, Kerzen und Tequila für den Opa"
+    ]
+  },
+  {
+    "name": "a seagull",
+    "me": "Anouk",
+    "places": [
+      "Brighton"
+    ],
+    "chat": [
+      "[4:20 PM, 8/15/2025] Anouk: train to brighton, everyone has a sunburn already",
+      "[7:45 PM, 8/15/2025] Anouk: a seagull stole a whole pizza. not a slice. the box."
+    ]
+  },
+  {
+    "name": "fog",
+    "me": "Emil",
+    "places": [
+      "Harz"
+    ],
+    "chat": [
+      "[10:10, 12.10.2025] Emil: Wandern im Harz, Sicht: Nebel",
+      "[15:30, 12.10.2025] Emil: Wir haben uns eine Stunde mit einem Förster unterhalten, der jeden Baum mit Vornamen kennt"
+    ]
+  },
+  {
+    "name": "tango in the kitchen",
+    "me": "Sofia",
+    "places": [
+      "Buenos Aires"
+    ],
+    "chat": [
+      "[22:22, 20.2.2026] Sofia: unser vermieter in buenos aires hat uns tango beigebracht. in der küche. mit der pfanne in der hand",
+      "[22:23, 20.2.2026] Nils: video bitte"
+    ]
+  },
+  {
+    "name": "children awake at five",
+    "me": "Jan",
+    "places": [
+      "Norderney"
+    ],
+    "chat": [
+      "[08:00, 5.8.2025] Jan: Kinder um 5 wach, Norderney schläft noch",
+      "[08:20, 5.8.2025] Jan: Der Strandkorbmann hat ihnen den Schlüssel gegeben und sie durften alle 40 Körbe aufschließen"
+    ]
+  },
+  {
+    "name": "a harp and a chicken",
+    "me": "Kate",
+    "places": [
+      "Dublin",
+      "Galway"
+    ],
+    "chat": [
+      "[6:30 PM, 3/16/2026] Kate: dublin is green in every possible sense",
+      "[11:50 PM, 3/16/2026] Kate: a stranger taught me the harp for eleven minutes",
+      "[2:00 PM, 3/18/2026] Kate: on the bus to galway next to a man with a live chicken",
+      "[9:15 PM, 3/18/2026] Kate: galway is all rain and fiddles, and the chicken man bought us a round"
+    ]
+  },
+  {
+    "name": "missed the bus",
+    "me": "Tim",
+    "trip": false,
+    "places": [],
+    "chat": [
+      "[12:00, 9.3.2026] Tim: hab heute den bus verpasst und bin gelaufen",
+      "[12:01, 9.3.2026] Eva: sportlich",
+      "[12:30, 9.3.2026] Tim: unterwegs hat mir ein kind seinen regenschirm geschenkt, einfach so"
+    ]
+  },
+  {
+    "name": "what to eat",
+    "me": "Tim",
+    "trip": false,
+    "places": [],
+    "chat": [
+      "[12:00, 9.3.2026] Tim: Können wir Italienisch bestellen?",
+      "[12:01, 9.3.2026] Eva: Lieber Thai",
+      "[12:30, 9.3.2026] Tim: Dann koche ich. Wahrscheinlich rufen wir danach trotzdem den Lieferdienst"
+    ]
+  },
+  {
+    "name": "a borrowed balcony",
+    "me": "Ella",
+    "places": [
+      "Sevilla"
+    ],
+    "guess": true,
+    "chat": [
+      "[23:40, 18.4.2026] Ella: sevilla bei nacht riecht nach orangen und pferd",
+      "[23:45, 18.4.2026] Ella: eine alte dame hat uns ihren balkon überlassen damit wir die prozession sehen, sie wollte lieber fernsehen"
+    ]
+  },
+  {
+    "name": "a lighthouse",
+    "me": "Fritz",
+    "places": [
+      "Warnemünde"
+    ],
+    "chat": [
+      "[11:11, 9.6.2025] Fritz: Warnemünde! Fischbrötchen! Leben!",
+      "[16:00, 9.6.2025] Fritz: Der Leuchtturmwärter hat uns 135 Stufen lang von seiner Frau erzählt",
+      "[16:01, 9.6.2025] Lotte: süß"
+    ]
+  },
+  {
+    "name": "monks before sunrise",
+    "me": "Ruby",
+    "places": [
+      "Kyoto"
+    ],
+    "chat": [
+      "[7:10 AM, 4/2/2026] Ruby: kyoto before sunrise is just me and the monks",
+      "[7:15 AM, 4/2/2026] Ruby: one of them bowed at my rain jacket. turns out he has the same one"
+    ]
+  },
+  {
+    "name": "by bike",
+    "me": "Piet",
+    "places": [
+      "Kopenhagen"
+    ],
+    "chat": [
+      "[14:00, 20.7.2025] Piet: Mit dem Rad von Rostock nach Kopenhagen, Tag 3: angekommen!",
+      "[14:30, 20.7.2025] Piet: Ein Kind hat uns Limonade verkauft und dann das Wechselgeld in Muscheln gegeben"
+    ]
+  },
+  {
+    "name": "a bison",
+    "me": "Greg",
+    "places": [
+      "Yellowstone"
+    ],
+    "chat": [
+      "[8:00 PM, 7/7/2025] Greg: Yellowstone day 2. A bison is standing on our parking spot and nobody is going to argue",
+      "[8:05 PM, 7/7/2025] Greg: the ranger said he has been here longer than the parking lot"
+    ]
+  },
+  {
+    "name": "a piano on a boat",
+    "me": "Hanna",
+    "places": [
+      "Salzburg",
+      "Venedig"
+    ],
+    "chat": [
+      "[12:00, 1.8.2025] Hanna: Kurzer Stopp in Salzburg, Mozart überall, sogar auf dem Klo",
+      "[21:00, 1.8.2025] Hanna: Venedig stinkt gar nicht!! Und der Mann im Boot neben uns hat ein Klavier transportiert, einfach so",
+      "[21:02, 1.8.2025] Mama: Pass auf deine Tasche auf"
+    ]
+  },
+  {
+    "name": "sheep in a storm",
+    "me": "Noor",
+    "places": [
+      "Texel"
+    ],
+    "guess": true,
+    "chat": [
+      "[17:17, 11.10.2025] Noor: Sturm auf Texel. Die Schafe stehen alle in eine Richtung wie auf Kommando",
+      "[17:30, 11.10.2025] Noor: Der Bauer sagt, wenn sie sich umdrehen, muss man rennen"
+    ]
+  },
+  {
+    "name": "new neighbours",
+    "me": "Tim",
+    "trip": false,
+    "places": [],
+    "chat": [
+      "[12:00, 9.3.2026] Tim: neue nachbarn eingezogen",
+      "[12:01, 9.3.2026] Eva: nett?",
+      "[12:30, 9.3.2026] Tim: die haben um mitternacht waffeln gebacken und jedem im haus eine gebracht"
+    ]
+  },
+  {
+    "name": "a bad film",
+    "me": "Tim",
+    "trip": false,
+    "places": [
+      "Paris"
+    ],
+    "guess": true,
+    "chat": [
+      "[12:00, 9.3.2026] Tim: Der Film gestern war so schlecht, dass der Mann vor uns geschnarcht hat",
+      "[12:01, 9.3.2026] Eva: haha welcher",
+      "[12:30, 9.3.2026] Tim: irgendwas mit Paris und einer Katze"
+    ]
+  },
+  {
+    "name": "a city break",
+    "me": "Me",
+    "places": [
+      "Edinburgh"
+    ],
+    "guess": true,
+    "chat": [
+      "[11:20, 28/11/2025] Me: Edinburgh is freezing and beautiful",
+      "[11:21, 28/11/2025] Dad: wear a hat",
+      "[20:05, 28/11/2025] Me: the taxi driver refused to let us pay because we knew the words to his favourite song"
+    ]
+  },
+  {
+    "name": "a carpet dealer",
+    "me": "Sana",
+    "places": [],
+    "missed": "Istanbul",
+    "chat": [
+      "[20:20, 6.9.2025] Sana: Teppichhändler in Istanbul: 'Ich verkaufe dir nichts, ich will nur reden.' Zwei Stunden und ein Teppich später...",
+      "[20:21, 6.9.2025] Leo: 😂😂"
+    ]
+  }
+]

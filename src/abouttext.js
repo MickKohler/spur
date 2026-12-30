@@ -36,14 +36,14 @@ export const about = {
         'meldet es in 849 Monaten Alltag, in denen keine versteckt war. Mindestens eine davon war echt: Jemand war wirklich in Japan.',
       ],
       [
-        '244 von 244',
+        '243 von 243',
         'Orten, bei denen es sich in 39.447 gesprochenen deutschen Sätzen sicher ist, gibt es wirklich. Im ersten Versuch wurde aus „an Corona erkrankt“ noch eine Reise nach Corona in Kalifornien.',
       ],
       ['292 Byte', 'braucht eine Reise mit fünf Halten und allen Worten. So viel passt in gut zwei SMS.'],
       ['0', 'Nachrichten verlassen dabei deinen Browser.'],
     ],
     numbersNote:
-      'Der Alltag stammt aus dem <a href="https://github.com/kite1988/nus-sms-corpus">NUS SMS Corpus</a> (Chen und Kan, 2013), einer öffentlichen Sammlung echter Kurznachrichten, die deutschen Sätze aus <a href="https://github.com/common-voice/common-voice">Common Voice</a>. Die Reisen darin sind selbst geschrieben. Bei echten Reisenden wird Spur also mehr übersehen, als diese Zahlen vermuten lassen.',
+      'Der Alltag stammt aus dem <a href="https://github.com/kite1988/nus-sms-corpus">NUS SMS Corpus</a> (Chen und Kan, 2013), einer öffentlichen Sammlung echter Kurznachrichten, die deutschen Sätze aus <a href="https://github.com/common-voice/common-voice">Common Voice</a>. Die versteckten Reisen sind erfunden. Bei echten Reisenden wird Spur also mehr übersehen, als diese Zahlen vermuten lassen.',
     choicesTitle: 'Was gewonnen hat, und was es kostet',
     choices: [
       [
@@ -53,6 +53,10 @@ export const about = {
       [
         'Regeln statt KI',
         'So bleibt der Chat auf dem Gerät, alles dauert Sekundenbruchteile und jede Auswahl hat einen Grund. Der Preis: Ironie und Dialekt versteht Spur schlecht.',
+      ],
+      [
+        'Lieber raten als nichts zeigen',
+        'Wer zehn Nachrichten einfügt und eine leere Seite sieht, ist vermutlich weg. Der Preis: In 4 von 19 kurzen Chats ohne Reise rät Spur eine herbei. Es schreibt dazu, dass es geraten ist.',
       ],
       [
         'Kein Server, kein Konto',
@@ -142,14 +146,14 @@ export const about = {
         'is what it reports in 849 months of everyday life with nothing hidden. At least one of them was real: somebody actually went to Japan.',
       ],
       [
-        '244 of 244',
+        '243 of 243',
         'places it is sure about in 39,447 spoken German sentences really are places. The first run still turned “an Corona erkrankt” (down with Covid) into a trip to Corona, California.',
       ],
       ['282 bytes', 'hold a trip with five stops and every word. That is about two text messages.'],
       ['0', 'messages leave your browser on the way.'],
     ],
     numbersNote:
-      'Everyday life comes from the <a href="https://github.com/kite1988/nus-sms-corpus">NUS SMS Corpus</a> (Chen and Kan, 2013), a public collection of real text messages, the German sentences from <a href="https://github.com/common-voice/common-voice">Common Voice</a>. The trips in it are written by hand, so with real travellers Spur will miss more than these numbers suggest.',
+      'Everyday life comes from the <a href="https://github.com/kite1988/nus-sms-corpus">NUS SMS Corpus</a> (Chen and Kan, 2013), a public collection of real text messages, the German sentences from <a href="https://github.com/common-voice/common-voice">Common Voice</a>. The hidden trips are made up, so with real travellers Spur will miss more than these numbers suggest.',
     choicesTitle: 'What won, and what it costs',
     choices: [
       [
@@ -159,6 +163,10 @@ export const about = {
       [
         'Rules instead of AI',
         'The chat stays on the device, everything takes a fraction of a second, and every pick has a reason. The price: Spur is bad at irony and dialect.',
+      ],
+      [
+        'A guess beats an empty page',
+        'Whoever pastes ten messages and gets nothing is probably gone. The price: in 4 of 19 short chats without a trip, Spur guesses one. It says that it is a guess.',
       ],
       [
         'No server, no account',

@@ -162,7 +162,7 @@ Antigua Guatemala|GT|Antigua|Antigua|`;
 
 // Small, but where people actually mean this one when they are nearby.
 export const WELL_KNOWN = new Set(
-  'Lagos|PT,Nazaré|PT,Sagres|PT,Faro|PT,Granada|ES,Córdoba|ES,Ronda|ES,Tarifa|ES,Valencia|ES,Mérida|MX,Antigua Guatemala|GT,Taormina|IT,Siena|IT,Como|IT,Lucca|IT,Bled|SI,Kotor|ME,Hvar|HR,Vis|HR,Kandy|LK,Galle|LK,Ubud|ID,Hội An|VN,Pokhara|NP,Luang Prabang|LA,Queenstown|NZ,Nelson|NZ,Victoria|CA,Banff|CA,Galway|IE,Bath|GB,York|GB,Brugge|BE,Gent|BE,Kuta|ID,Cartagena|CO,Hobart|AU,Wellington|NZ,Christchurch|NZ,Colombo|LK,Amalfi|IT,Valparaíso|CL,Cambridge|GB,Inverness|GB,Interlaken|CH,Brighton|GB,Toledo|ES,Salamanca|ES,Mendoza|AR,Salta|AR,Trinidad|CU,Flores|GT,Santa Marta|CO,Perth|AU,Darwin|AU,Portland|US,Santa Fe|US,Santa Cruz|US,Grado|IT,Padova|IT,Rust|DE,Sorrento|IT,Lviv|UA,Bergamo|IT,Pisa|IT,Nice|FR,Venice|IT'.split(
+  'Lagos|PT,Nazaré|PT,Sagres|PT,Faro|PT,Granada|ES,Córdoba|ES,Ronda|ES,Tarifa|ES,Valencia|ES,Mérida|MX,Antigua Guatemala|GT,Taormina|IT,Siena|IT,Como|IT,Lucca|IT,Bled|SI,Kotor|ME,Hvar|HR,Vis|HR,Kandy|LK,Galle|LK,Ubud|ID,Hội An|VN,Pokhara|NP,Luang Prabang|LA,Queenstown|NZ,Nelson|NZ,Victoria|CA,Banff|CA,Gaillimh|IE,Bath|GB,York|GB,Brugge|BE,Gent|BE,Kuta|ID,Cartagena|CO,Hobart|AU,Wellington|NZ,Christchurch|NZ,Colombo|LK,Amalfi|IT,Valparaíso|CL,Cambridge|GB,Inverness|GB,Interlaken|CH,Brighton|GB,Toledo|ES,Salamanca|ES,Mendoza|AR,Salta|AR,Trinidad|CU,Flores|GT,Santa Marta|CO,Perth|AU,Darwin|AU,Portland|US,Santa Fe|US,Santa Cruz|US,Grado|IT,Padova|IT,Rust|DE,Sorrento|IT,Lviv|UA,Bergamo|IT,Pisa|IT,Nice|FR,Venice|IT'.split(
     ',',
   ),
 );
@@ -275,9 +275,11 @@ Ayutthaya||14.35|100.57|TH
 Baltrum||53.73|7.37|DE
 Bergen aan Zee||52.66|4.63|NL
 Blåvand||55.56|8.13|DK
+Bleder See|Lake Bled|46.36|14.09|SI
 Blaue Lagune|Blue Lagoon|63.88|-22.45|IS|blauen lagune
 Binz||54.4|13.61|DE
 Boltenhagen||53.99|11.2|DE
+Borkum||53.59|6.7|DE
 Borobudur||-7.61|110.2|ID
 Brixen||46.72|11.66|IT|bressanone
 Brocken||51.8|10.62|DE
@@ -314,6 +316,7 @@ Hossegor||43.66|-1.43|FR
 Ipanema||-22.98|-43.2|BR
 Jesolo||45.5|12.64|IT|lido di jesolo
 Jökulsárlón||64.05|-16.18|IS
+Juist||53.68|7.0|DE
 Jungfraujoch||46.55|7.98|CH
 Khao Lak||8.68|98.25|TH
 Khao Sok||8.94|98.53|TH
@@ -324,6 +327,7 @@ Kühlungsborn||54.15|11.76|DE
 La Digue||-4.36|55.84|SC
 Lake Placid||44.28|-73.98|US
 Lake Tekapo||-44.0|170.48|NZ|tekapo
+Langeoog||53.75|7.48|DE
 Lauterbrunnen||46.59|7.91|CH
 Lignano||45.69|13.14|IT|lignano sabbiadoro
 Limone||45.81|10.79|IT|limone sul garda
@@ -342,6 +346,7 @@ Neuschwanstein||47.56|10.75|DE
 Niagarafälle|Niagara Falls|43.08|-79.07|CA|niagarafällen
 Niseko||42.8|140.69|JP
 Noordwijk||52.24|4.45|NL|noordwijk aan zee
+Norderney||53.71|7.15|DE
 Nusa Lembongan||-8.68|115.45|ID|lembongan
 Obertauern||47.25|13.56|AT
 Ostende|Ostend|51.23|2.92|BE|oostende
@@ -575,50 +580,6 @@ Yorkshire||54.0|-1.5|GB
 Zeeland||51.5|3.75|NL
 Zillertal||47.2|11.88|AT
 Ötztal||46.97|10.97|AT
-Alabama||32.8|-86.8|US
-Alaska||63.5|-150.0|US
-Arizona||34.3|-111.7|US
-Arkansas||34.8|-92.4|US
-Colorado||39.0|-105.8|US
-Connecticut||41.6|-72.7|US
-Delaware||39.0|-75.5|US
-Idaho||44.2|-114.5|US
-Illinois||40.0|-89.2|US
-Indiana||39.9|-86.3|US
-Iowa||42.0|-93.5|US
-Kansas||38.5|-98.4|US
-Kentucky||37.5|-85.3|US
-Louisiana||31.0|-92.0|US
-Maine||45.3|-69.0|US
-Maryland||39.0|-76.7|US
-Massachusetts||42.3|-71.8|US
-Michigan||44.3|-85.4|US
-Minnesota||46.3|-94.3|US
-Mississippi||32.7|-89.7|US
-Missouri||38.4|-92.5|US
-Montana||47.0|-109.6|US
-Nebraska||41.5|-99.8|US
-Nevada||39.3|-116.6|US
-New Hampshire||43.7|-71.6|US
-New Jersey||40.2|-74.7|US
-New Mexico||34.4|-106.1|US
-North Carolina||35.5|-79.4|US
-North Dakota||47.4|-100.5|US
-Ohio||40.3|-82.8|US
-Oklahoma||35.6|-97.5|US
-Oregon||43.9|-120.6|US
-Pennsylvania||40.9|-77.8|US
-Rhode Island||41.7|-71.6|US
-South Carolina||33.9|-80.9|US
-South Dakota||44.4|-100.2|US
-Tennessee||35.9|-86.4|US
-Texas||31.5|-99.3|US
-Utah||39.3|-111.7|US
-Vermont||44.1|-72.7|US
-Virginia||37.5|-78.9|US
-West Virginia||38.6|-80.6|US
-Wisconsin||44.6|-89.7|US
-Wyoming||43.0|-107.6|US
 Åland||60.2|20.0|FI
 Ameland||53.45|5.75|NL
 Ammersee||48.0|11.12|DE
@@ -726,6 +687,53 @@ Veluwe||52.2|5.8|NL
 Verdon||43.76|6.35|FR|gorges du verdon
 Vlieland||53.28|5.05|NL
 Whitsundays||-20.3|149.0|AU|whitsunday islands`;
+
+/** Large enough that a city in them can be far from their middle. */
+const STATES = `
+Alabama||32.8|-86.8|US
+Alaska||63.5|-150.0|US
+Arizona||34.3|-111.7|US
+Arkansas||34.8|-92.4|US
+Colorado||39.0|-105.8|US
+Connecticut||41.6|-72.7|US
+Delaware||39.0|-75.5|US
+Idaho||44.2|-114.5|US
+Illinois||40.0|-89.2|US
+Indiana||39.9|-86.3|US
+Iowa||42.0|-93.5|US
+Kansas||38.5|-98.4|US
+Kentucky||37.5|-85.3|US
+Louisiana||31.0|-92.0|US
+Maine||45.3|-69.0|US
+Maryland||39.0|-76.7|US
+Massachusetts||42.3|-71.8|US
+Michigan||44.3|-85.4|US
+Minnesota||46.3|-94.3|US
+Mississippi||32.7|-89.7|US
+Missouri||38.4|-92.5|US
+Montana||47.0|-109.6|US
+Nebraska||41.5|-99.8|US
+Nevada||39.3|-116.6|US
+New Hampshire||43.7|-71.6|US
+New Jersey||40.2|-74.7|US
+New Mexico||34.4|-106.1|US
+North Carolina||35.5|-79.4|US
+North Dakota||47.4|-100.5|US
+Ohio||40.3|-82.8|US
+Oklahoma||35.6|-97.5|US
+Oregon||43.9|-120.6|US
+Pennsylvania||40.9|-77.8|US
+Rhode Island||41.7|-71.6|US
+South Carolina||33.9|-80.9|US
+South Dakota||44.4|-100.2|US
+Tennessee||35.9|-86.4|US
+Texas||31.5|-99.3|US
+Utah||39.3|-111.7|US
+Vermont||44.1|-72.7|US
+Virginia||37.5|-78.9|US
+West Virginia||38.6|-80.6|US
+Wisconsin||44.6|-89.7|US
+Wyoming||43.0|-107.6|US`;
 
 const COUNTRIES = `
 Ägypten|Egypt|26.8|30.0|EG
@@ -948,6 +956,17 @@ const ALSO_WORDS = new Set(
     ',',
   ),
 );
+// How far a region reaches from its middle, in km. A city within it says more precisely where somebody was.
+const NARROW = new Set(
+  'Amrum,Ameland,Ammersee,Attersee,Bornholm,Cape Cod,Chiemsee,Comer See,Darß,Djerba,Edersee,El Hierro,Elba,Föhr,Formentera,Fuerteventura,Gardasee,Gozo,Gran Canaria,Hamptons,Helgoland,Hiddensee,Ibiza,Iseosee,Isle of Skye,Isle of Wight,Kauai,Koh Chang,Koh Rong,Korčula,Königssee,La Gomera,La Palma,Lago Maggiore,Langkawi,Lanzarote,Lošinj,Mahé,Maui,Menorca,Mljet,Mykonos,Napa Valley,Naxos,Neusiedler See,Oahu,Penang,Perhentian,Poel,Rügen,Rømø,Samos,Santorin,Silicon Valley,Starnberger See,Steinhuder Meer,Stubaital,Sylt,Tegernsee,Teneriffa,Terschelling,Texel,Tioman,Usedom,Vlieland,Wolfgangsee,Wörthersee,Zillertal,Ötztal'.split(
+    ',',
+  ),
+);
+const WIDE = new Set(
+  'Alpen,Andalusien,Baja California,Balkan,Borneo,British Columbia,Florida,Hokkaido,Java,Kalifornien,Kanaren,Karibik,Kaukasus,Kerala,Kyushu,Lappland,Neuengland,Nordinsel,Outback,Patagonien,Queensland,Rajasthan,Sahara,Skandinavien,Sumatra,Südinsel,Transsilvanien'.split(
+    ',',
+  ),
+);
 const place =
   (area) =>
   ([de, en, lat, lon, country, also]) => ({
@@ -959,6 +978,7 @@ const place =
     lon: +lon,
     country,
     area,
+    reach: NARROW.has(de) ? 50 : WIDE.has(de) ? 400 : 130,
     word: ALSO_WORDS.has(en || de) || ALSO_WORDS.has(de),
   });
 /** Places the list lacks. `area` is 1 for islands and regions, 2 for countries: they say less about where exactly. */
@@ -967,5 +987,8 @@ const firstRegion = spots.findIndex(([de]) => de === 'Lofoten');
 export const moreplaces = [
   ...spots.slice(0, firstRegion).map(place(0)),
   ...spots.slice(firstRegion).map(place(1)),
+  ...rows(STATES)
+    .map(place(1))
+    .map((p) => ({ ...p, reach: 400 })),
   ...rows(COUNTRIES).map(place(2)),
 ];

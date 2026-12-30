@@ -83,13 +83,14 @@ const atRest = async (page, selector) => {
     await page.waitForTimeout(120);
   }
 };
+/** Opens the menu of the card in front and chooses something. Stays with this card, should the test scroll while it clicks. */
 const action = async (page, name) => {
   await atRest(page, '.card.on summary');
-  await page.click('.card.on summary');
-  const menu = await page.locator('.card.on details div').boundingBox();
+  const card = page.locator(`.card[data-m="${await page.getAttribute('.card.on', 'data-m')}"]`);
+  await card.locator('summary').click();
+  const menu = await card.locator('details div').boundingBox();
   assert.ok(menu.y > 0 && menu.y + menu.height <= page.viewportSize().height, 'the whole menu can be seen');
-  await atRest(page, `.card.on [data-a=${name}]`);
-  await page.click(`.card.on [data-a=${name}]`);
+  await card.locator(`[data-a=${name}]`).click();
 };
 const wholeTrip = async (page, name) => {
   await page.evaluate(() => (document.querySelector('#panel').scrollTop = 0));
@@ -367,6 +368,17 @@ const tests = {
     assert.match(await text(page, '.found'), /Oslo[\s\S]*23:10 Uhr[\s\S]*immer noch hell/);
     await page.click('#r-keep');
     await page.waitForSelector('.trip .card');
+    // Where nobody says that they were there, Spur admits that it is guessing.
+    await page.click('#home');
+    await paste(
+      [
+        '[21:10, 9.9.2025] Ben: In Neapel fährt ein ganzes Sofa auf einem Roller vorbei, mit Oma drauf',
+        '[21:12, 9.9.2025] Anna: ok',
+      ].join('\n'),
+    );
+    await found(page);
+    assert.match(await text(page, '.trial'), /Das ist geraten: Neapel/);
+    await page.click('#r-no');
     // The stamp leads a phone straight to this page, without the opening.
     const scanned = await page.context().newPage();
     await scanned.goto(url + '#chat');

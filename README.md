@@ -43,11 +43,12 @@ Exports from WhatsApp, Telegram, Instagram and Messenger, or messages pasted fro
 |---|---|
 | Does it find a trip among everyday messages? | 72 of 72 hidden trips, 215 of 216 stops, 81 % of their stories |
 | Does it invent trips? | 8 reported in 849 months of everyday life with nothing hidden. At least one was real: somebody actually went to Japan. |
-| Does it take German words for places? | In 39,447 spoken German sentences it is sure about a place 244 times, and all 244 are names of places. The first run still turned "an Corona erkrankt" (down with Covid) into a trip to Corona, California. |
+| Does it take German words for places? | In 39,447 spoken German sentences it is sure about a place 243 times, and all 243 are names of places. The first run still turned "an Corona erkrankt" (down with Covid) into a trip to Corona, California. |
+| Do a few pasted messages do? | At first hardly: 1 of 9 trips in made-up chats came out right. After five rounds of fixes it was 7 of 8, in a batch that nothing had been tuned for. |
 | How long does it take? | About 0.1 s for a chat with a few thousand messages |
 | Does anything leave the browser? | No. A content security policy forbids it, and every click test fails on any request that is not for Spur's own files. |
 
-Everyday life is the [NUS SMS Corpus](https://github.com/kite1988/nus-sms-corpus) (Chen and Kan, 2013), real text messages from 46 people. The hidden trips are written by hand, so with real travellers Spur will miss more than this suggests. The German sentences come from [Common Voice](https://github.com/common-voice/common-voice), all 244 finds were checked by reading them. Repeat both with `node tools/measure.mjs` and `node tools/places.mjs`.
+Everyday life is the [NUS SMS Corpus](https://github.com/kite1988/nus-sms-corpus) (Chen and Kan, 2013), real text messages from 46 people. The hidden trips are made up, so with real travellers Spur will miss more than this suggests. The German sentences come from [Common Voice](https://github.com/common-voice/common-voice), all 243 finds were checked by reading them. Repeat both with `node tools/measure.mjs` and `node tools/places.mjs`.
 
 ## Decisions, and what they cost
 
@@ -55,6 +56,7 @@ Everyday life is the [NUS SMS Corpus](https://github.com/kite1988/nus-sms-corpus
 |---|---|---|
 | Only your own messages | The other person never agreed to be in your diary. | "How is Porto?" would have been a good hint. Spur looks away. |
 | Rules instead of AI | The chat stays on the device, and every pick can be explained. | Irony and dialect are lost on it. |
+| A guess beats an empty page | Whoever pastes ten messages and gets nothing is probably gone. | In 4 of 19 short chats without a trip, Spur guesses one. It says that it is a guess. |
 | No server, no account | Nothing to leak, nothing to pay, links never expire. | Phone and laptop know nothing about each other. |
 | No GPS in the background | It costs battery and trust, and you would have to think of it beforehand. | Stops instead of a line along the road. |
 | Never suggest love, illness, quarrels or money | A diary should not ambush anybody. | Some of the best stories are among them. |

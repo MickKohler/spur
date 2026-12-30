@@ -402,7 +402,7 @@ const showFound = (at = 0) => {
         (
           trip,
           i,
-        ) => `<section class="trial ${trip.on ? '' : 'off'}" data-t="${i}"><div class="name"><input value="${esc(trip.name)}" maxlength="80" aria-label="${t('tripName')}" ${trip.joins || sample ? 'readonly' : ''}><button class="out" data-trip="${i}">${t(trip.on ? 'leaveOut' : 'takeBack')}</button></div><p class="when">${esc(span(trip))}${trip.joins ? `. ${t('joins')}` : ''}</p>
+        ) => `<section class="trial ${trip.on ? '' : 'off'}" data-t="${i}"><div class="name"><input value="${esc(trip.name)}" maxlength="80" aria-label="${t('tripName')}" ${trip.joins || sample ? 'readonly' : ''}><button class="out" data-trip="${i}">${t(trip.on ? 'leaveOut' : 'takeBack')}</button></div><p class="when">${esc(span(trip))}${trip.joins ? `. ${t('joins')}` : ''}</p>${trip.guess ? `<p class="guess">${t('guess', esc(trip.moments[0].place))}</p>` : ''}
         ${trip.moments.map((m, j) => momentCard(m, `${i}:${j}`)).join('')}</section>`,
       )
       .join('')}
