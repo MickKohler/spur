@@ -105,7 +105,8 @@ const toStays = (clues) => {
       last.until = c.u;
     } else stays.push({ place: c.place, u: c.u, until: c.u, weight: c.weight, clue: c, days: new Set([Math.floor(c.u / DAY)]) });
   }
-  return stays;
+  // A village called "Schlangen" is not a stop, only because somebody waited "in Schlangen" while travelling.
+  return stays.filter((s) => !s.clue.weak || s.weight >= 1.2);
 };
 
 /** A place that comes up in at least three different months is home, not a trip. */

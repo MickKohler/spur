@@ -1,7 +1,8 @@
 // A trip as an upright film. It is drawn and recorded on the device, while somebody watches.
 import { point, utc } from './state.js';
 import { altitude, atmosphere, css, inkOn, mix, sunAt } from './light.js';
-import { Painter, preloadPhoto } from './paint.js';
+import { Painter, photosReady } from './paint.js';
+import { openPhoto } from './photos.js';
 import { centre, curveThrough, positionAt } from './globe.js';
 import { HOUR, distance } from './geo.js';
 import { wrapText } from './postcard.js';
@@ -41,14 +42,6 @@ const pickStops = (ms) => {
     .slice(0, MOST - 2);
   return ms.filter((m, i) => i === 0 || i === ms.length - 1 || inner.includes(m));
 };
-const loadImage = (src) =>
-  new Promise((resolve) => {
-    const image = new Image();
-    image.onload = () => resolve(image);
-    image.onerror = () => resolve(null);
-    image.src = src;
-  });
-
 /** Prepares everything and returns { seconds, draw(second) }. */
 export const plan = async (canvas, whole) => {
   [canvas.width, canvas.height] = [W, H];
@@ -64,10 +57,10 @@ export const plan = async (canvas, whole) => {
   await Promise.all(
     ['700 90px "Spur Display"', '500 50px "Spur Display"', '600 40px "Spur Text"'].map((f) => document.fonts.load(f)),
   );
-  const pictures = await Promise.all(ms.map((m) => (m.photos[0] ? loadImage(photoSrc(m.photos[0])) : null)));
+  const pictures = await Promise.all(ms.map((m) => (m.photos[0] ? openPhoto(photoSrc(m.photos[0])).catch(() => null) : null)));
   // The small round pictures on the map come from their own store.
   const sources = ms.filter((m) => m.photos[0]).map((m) => photoSrc(m.photos[0]));
-  for (let i = 0; i < 40 && sources.some((src) => !preloadPhoto(src)); i++) await new Promise((ready) => setTimeout(ready, 50));
+  await photosReady(sources);
 
   // When each stop is reached, and how long there is to read
   let clock = OPEN;

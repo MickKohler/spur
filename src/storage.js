@@ -1,5 +1,5 @@
 // Saving. On claude.ai: a database (private per person, or shared). Elsewhere: IndexedDB in this browser.
-import { S, ownMoments } from './state.js';
+import { S, keptMoments } from './state.js';
 import { toast } from './dom.js';
 import { t } from './i18n.js';
 
@@ -27,6 +27,7 @@ const clean = (m) => ({
   voice: m.voice || null,
   chat: m.chat || [],
   shared: !!m.shared,
+  by: m.by || null,
 });
 const collection = (m, name) => (m.shared ? db.collection(name) : db.collection(`data/users/${uid}/lists/${name}`));
 
@@ -236,4 +237,4 @@ export const loadBackup = async (file) => {
   return data.moments.length;
 };
 
-export const tripNameTaken = (name) => ownMoments().some((m) => m.trip === name);
+export const tripNameTaken = (name) => keptMoments().some((m) => m.trip === name);

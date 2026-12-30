@@ -1,6 +1,6 @@
 // Sending a trip: a link that holds all of it, and a postcard with that link as its stamp. And opening one that arrives.
 import { $, esc, toast } from './dom.js';
-import { S } from './state.js';
+import { S, keptMoments, senderOf } from './state.js';
 import { curveThrough } from './globe.js';
 import { decodeTrip, encodeTrip } from './link.js';
 import { qrCode } from './qr.js';
@@ -8,7 +8,9 @@ import { drawBack, drawFront, toJpeg, toPdf } from './postcard.js';
 import { canSave, copyText, saveFile, sendFile } from './files.js';
 import { filmType, recordFilm } from './film.js';
 import { openTrip } from './trip.js';
+import { save, tripNameTaken } from './storage.js';
 import { step } from './steps.js';
+import { go } from './router.js';
 import { t } from './i18n.js';
 
 const NAME = 'spur-name';
@@ -75,6 +77,22 @@ export const openLink = async (hash) => {
   return true;
 };
 
+/** Puts the trip that came with the link next to your own. It stays theirs: their words, and their name on it. */
+export const keepSent = async (index) => {
+  const { name: title, from, ms } = S.sent;
+  const there = keptMoments().find((m) => m.by && m.t === ms[0].t && m.place === ms[0].place);
+  let name = there?.trip ?? title;
+  if (!there) {
+    if (from && tripNameTaken(name)) name = `${title} (${from})`;
+    for (let i = 2; tripNameTaken(name); i++) name = `${title} (${i})`;
+    for (const { id, ...m } of ms) if (!(await save({ ...m, trip: name, by: from || '?', shared: false }))) return;
+  }
+  S.sent = null;
+  history.replaceState(history.state, '', location.pathname);
+  go.trip(name, index);
+  toast(t(there ? 'keptAlready' : 'keptSent'), { ms: 5000 });
+};
+
 /** Records the film in front of the person's eyes, then offers it. */
 const showFilm = async (box, trip, back) => {
   const stop = new AbortController();
@@ -126,7 +144,8 @@ export const showSend = (trip, start = 0) => {
   const box = $('send');
   const back = document.activeElement;
   let index = start;
-  let from = S.sent ? S.sent.from : remembered();
+  // A trip somebody sent stays theirs when it is passed on.
+  let from = senderOf(trip) ?? remembered();
   let link = '';
   let sides = [];
   let turn = 0;

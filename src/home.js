@@ -1,6 +1,6 @@
 // Home page. Newcomers learn what Spur does, everybody else is reminded of a place where it is this late right now.
 import { $, $$, esc, focusTitle, panel, small, still } from './dom.js';
-import { S, canWrite, demoOn, ownTrips, point, trips, utc } from './state.js';
+import { S, canWrite, demoOn, ownTrips, point, senderOf, trips, utc } from './state.js';
 import { centre, layout, redraw, scene, setFollow, setTap } from './globe.js';
 import { photoSrc } from './storage.js';
 import { hush } from './audio.js';
@@ -21,7 +21,7 @@ const sky = (m) => {
 const card = (trip, i) => {
   const photo = cover(trip);
   return `<li><button data-i="${i}" ${photo ? '' : sky(trip.ms[0])}>${photo ? `<img src="${esc(photoSrc(photo))}" alt="" draggable="false">` : ''}
-    <span><b>${esc(trip.name)}</b><small>${esc(month(trip))}</small></span></button></li>`;
+    <span><b>${esc(trip.name)}</b><small>${esc([month(trip), senderOf(trip) && t('fromFriend', senderOf(trip))].filter(Boolean).join(', '))}</small></span></button></li>`;
 };
 const newcomer = () => `<div class="hello first"><h1>${t('hero')}</h1><p class="sub">${t('heroWhy')}</p>
   <div class="ways"><button class="go" id="begin">${t('heroGo')}</button><button class="soft" id="example">${t('heroExample')}</button></div>

@@ -1,6 +1,7 @@
 // Paints the globe: map, night, city lights, routes and photos. Every painter owns one canvas,
 // so the page, the postcard and the film all show the same world.
 import { small, still } from './dom.js';
+import { openPhoto } from './photos.js';
 import { RAD, distance } from './geo.js';
 import { altitude, atmosphere, css, mix, sunAt } from './light.js';
 import { point, utc } from './state.js';
@@ -102,44 +103,31 @@ const glowAt = (g, x, y, r, rgb, a) => {
 // Photos as round bubbles on the map. Each is drawn once in a small size and kept, together with the time it arrived.
 const bubbles = new Map();
 const waiting = new Set();
-const V = new URLSearchParams(location.search).get('v') || 'a';
-globalThis.BUBBLES = bubbles;
 const bubbleFor = (src) => {
   if (!bubbles.has(src)) {
     bubbles.set(src, null);
-    const image = new Image();
-    image.onload = async () => {
-      const k = Math.max(160 / image.width, 160 / image.height);
-      const small = (options) => {
+    openPhoto(src)
+      .then((image) => {
         const c = document.createElement('canvas');
         c.width = c.height = 160;
-        c.getContext('2d', options).drawImage(image, (160 - image.width * k) / 2, (160 - image.height * k) / 2, image.width * k, image.height * k);
-        return c;
-      };
-      let picture;
-      if (V === 'a') picture = small({ willReadFrequently: true });
-      if (V === 'b') picture = image;
-      if (V === 'c') {
-        const blob = await new Promise((ok) => small().toBlob(ok, 'image/jpeg', 0.9));
-        picture = new Image();
-        picture.src = URL.createObjectURL(blob);
-        await picture.decode();
-      }
-      if (V === 'd') picture = small();
-      if (V === 'e') {
-        await image.decode();
-        picture = small({ willReadFrequently: true });
-      }
-      bubbles.set(src, { picture, since: performance.now() });
-      waiting.forEach((f) => f());
-    };
-    image.src = src;
+        const k = Math.max(160 / image.width, 160 / image.height);
+        const [w, h] = [image.width * k, image.height * k];
+        c.getContext('2d').drawImage(image, (160 - w) / 2, (160 - h) / 2, w, h);
+        image.close?.();
+        bubbles.set(src, { picture: c, since: performance.now() });
+        waiting.forEach((f) => f());
+      })
+      .catch(() => {});
   }
   return bubbles.get(src);
 };
 /** `f` runs whenever a photo has arrived. */
 export const onPhoto = (f) => waiting.add(f);
-export const preloadPhoto = bubbleFor;
+/** Waits for the bubbles of these photos, two seconds at most. */
+export const photosReady = async (sources) => {
+  for (let i = 0; i < 40 && sources.filter((src) => !bubbleFor(src)).length; i++)
+    await new Promise((next) => setTimeout(next, 50));
+};
 
 // A stop without a photo shows the sky it had: its colours, and the sun or the moon.
 const skies = new Map();
@@ -439,9 +427,7 @@ export const Painter = (canvas) => {
       circle(cx, x, y, inner);
       cx.clip();
       cx.globalAlpha = clear;
-      const q = photo.picture;
-      const side = Math.min(q.width, q.height);
-      cx.drawImage(q, (q.width - side) / 2, (q.height - side) / 2, side, side, x - inner, y - inner, inner * 2, inner * 2);
+      cx.drawImage(photo.picture, x - inner, y - inner, inner * 2, inner * 2);
       cx.restore();
     }
     return [x, y, r];
