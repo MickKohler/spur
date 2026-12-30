@@ -273,7 +273,7 @@ const momentCard = (m, id) => {
         ? `<p class="clue">${t('sharedSpot')}</p>`
         : '';
   return `<article class="card found ${m.off ? 'off' : ''}" data-m="${id}" style="--from:${c.from};--to:${c.to};--card-ink:${c.ink};--accent:${c.accent}">
-    <div class="body"><div class="title"><h3><button class="place" data-place="${id}" aria-label="${t('changePlace', esc(m.place))}">${esc(m.place)}</button></h3><button class="out" data-off="${id}">${t(m.off ? 'takeBack' : 'leaveOut')}</button></div>
+    <div class="body"><div class="title"><h2><button class="place" data-place="${id}" aria-label="${t('changePlace', esc(m.place))}">${esc(m.place)}</button></h2><button class="out" data-off="${id}">${t(m.off ? 'takeBack' : 'leaveOut')}</button></div>
     <p class="when">${esc(date(m.t, { weekday: 'long', day: 'numeric', month: 'long' }))}, ${esc(t('clock', m.t.slice(11, 16)))}</p>${clue}
     <div class="move" hidden></div>
     ${m.photos.length ? `<div class="strip">${pictures(m)}</div>` : ''}${quote}

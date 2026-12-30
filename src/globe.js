@@ -99,7 +99,11 @@ const releaseCamera = () => {
 };
 export const following = () => !!follow;
 
-const viewport = () => (small() ? Math.min(W, H * 0.4) : Math.min(W - $('panel').offsetWidth, H * 0.8)) / goal.r;
+/** The free space for the globe, measured in its radius. At home the text floats above it and takes nothing away. */
+const viewport = () => {
+  const beside = S.view === 'home' ? 0 : $('panel').offsetWidth;
+  return (small() ? Math.min(W, H * 0.4) : Math.min(W - beside, H * 0.8)) / goal.r;
+};
 export const centre = (moments) => geoCentroid({ type: 'MultiPoint', coordinates: moments.map(point) });
 export const zoomFor = (moments) => {
   let extent = 0.02;
@@ -131,7 +135,7 @@ export const curveThrough = (moments) => {
   return legs;
 };
 /** Position on the trip: p = 2.4 is 40 % of the way from the third to the fourth moment. */
-export const positionAt = (trip, p, utc) => {
+export const positionAt = (trip, p, utc, room = viewport()) => {
   const { ms, k, curve } = trip;
   const i = Math.max(0, Math.min(ms.length - 1, Math.floor(p)));
   const a = ms[i];
@@ -148,7 +152,7 @@ export const positionAt = (trip, p, utc) => {
   const turn = ((span % day) + day) % day;
   const time = utc(a) + Math.floor(span / day) * day * Math.round(f) + turn * f;
   const d = distance(point(a), point(b));
-  const mid = Math.min(k, (viewport() * 0.6) / Math.max(d, 1e-4));
+  const mid = Math.min(k, (room * 0.6) / Math.max(d, 1e-4));
   return { ll, time, i, f, k: k * (mid / k) ** Math.sin(Math.PI * f), offset: a.o + (b.o - a.o) * Math.round(f) };
 };
 
