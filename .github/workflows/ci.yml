@@ -34,11 +34,3 @@ jobs:
           name: pictures-${{ matrix.browser }}
           path: shots
           retention-days: 14
-      - name: Pictures as text
-        if: always() && contains(github.event.head_commit.message, '[pictures]')
-        run: |
-          (apt-get update -qq && apt-get install -y -qq imagemagick) >/dev/null 2>&1 || true
-          cd shots
-          for f in desk-error phone-error desk-start desk-laptop desk-fund desk-reise desk-postkarte phone-start phone-reise phone-schreiben phone-korrigiert; do
-            if [ -f $f.png ]; then convert $f.png -resize 760x760 -quality 52 $f.jpg && echo "PICTURE $f $(base64 -w 0 $f.jpg)"; fi
-          done

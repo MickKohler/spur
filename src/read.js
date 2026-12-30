@@ -600,7 +600,7 @@ const keep = async () => {
     await landing;
     S.showDemo = true;
     go.trip(trips[0].name, 0);
-    return toast(t('sampleDone'), { ms: 9000, action: { label: t('nowYours'), run: () => go.read() } });
+    return toast(t('sampleDone'), { ms: 9000, here: true, action: { label: t('nowYours'), run: () => go.read() } });
   }
   const [{ done, bad, first }] = await Promise.all([
     keepTrips(trips, to, (n, all) => all > 6 && (button.textContent = t('keeping', n, all))),
@@ -619,6 +619,7 @@ const keep = async () => {
   const where = S.solo ? (forgetful() ? 'keptSafari' : 'keptWhere') : 'keptPrivate';
   toast([t('kept', done), t(where), bad && t('keptBad', bad)].filter(Boolean).join(' '), {
     ms: 9000,
+    here: true,
     action: S.solo ? { label: t('backup'), run: saveBackup } : null,
   });
 };

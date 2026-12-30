@@ -151,6 +151,13 @@ const colourAt = async (page, [x, y]) => {
 const tests = {
   async 'The opening shows what Spur does, once'(page, shot) {
     await page.waitForSelector('.river .keep');
+    // On claude.ai the data arrives while it plays. The places still appear one by one.
+    const places = await page.evaluate(async () => {
+      const [{ connect }, { scene }] = await Promise.all([import('/src/storage.js'), import('/src/globe.js')]);
+      await connect();
+      return scene.shown;
+    });
+    assert.ok(places < 3, `${places} places are shown at once`);
     await page.waitForTimeout(3200);
     await shot('eroeffnung');
     assert.equal(await page.locator('body.opening').count(), 1);
@@ -183,6 +190,13 @@ const tests = {
     await page.click('#r-keep');
     await page.waitForSelector('.trip .card');
     assert.equal(await page.locator('.card').count(), 5);
+    await page.click('#home');
+    await page.waitForSelector('body.home');
+    assert.equal(await page.locator('#toast.on').count(), 0, 'a message leaves with its view');
+    await page.click('#example');
+    await found(page);
+    await page.click('#r-keep');
+    await page.waitForSelector('.trip .card');
     await page.click('#toast button');
     await page.waitForSelector('.ask');
     assert.match(await text(page, 'h1'), /Wem hast du von unterwegs geschrieben/);

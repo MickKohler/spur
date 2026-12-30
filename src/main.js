@@ -1,5 +1,5 @@
 // Entry point: connects the views, the header, the way back and the storage.
-import { $, $$, esc, pickFiles, sheet, toast } from './dom.js';
+import { $, $$, esc, leaveToast, pickFiles, sheet, toast } from './dom.js';
 import { S, canWrite, demoOn, keptMoments, setFlag, trips } from './state.js';
 import { cam, layout, redraw, scene, setSatellite, startGlobe } from './globe.js';
 import { connect, loadBackup, onChange, photoSrc } from './storage.js';
@@ -45,6 +45,7 @@ const note = (view, name) => {
 for (const [view, show] of Object.entries(views))
   go[view] = (...args) => {
     leave();
+    leaveToast();
     if (view !== 'trip') S.sent = null; // a trip from a link is only visiting
     show(...args);
     note(view, view === 'trip' ? args[0] : undefined);
@@ -204,6 +205,8 @@ addEventListener('paste', (e) => {
 
 /* ---------- Start ---------- */
 onChange(() => {
+  // Nothing interrupts the opening. The home page after it shows whatever has arrived.
+  if (document.body.classList.contains('opening')) return;
   if (S.view === 'home') showHome();
   else if (S.view === 'trip') refreshTrip();
 });

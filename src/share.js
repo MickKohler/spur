@@ -90,7 +90,7 @@ export const keepSent = async (index) => {
   S.sent = null;
   history.replaceState(history.state, '', location.pathname);
   go.trip(name, index);
-  toast(t(there ? 'keptAlready' : 'keptSent'), { ms: 5000 });
+  toast(t(there ? 'keptAlready' : 'keptSent'), { ms: 5000, here: true });
 };
 
 /** Records the film in front of the person's eyes, then offers it. */
