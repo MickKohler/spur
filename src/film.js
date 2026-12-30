@@ -1,6 +1,6 @@
 // A trip as an upright film. It is drawn and recorded on the device, while somebody watches.
 import { point, utc } from './state.js';
-import { altitude, atmosphere, css, inkOn, mix, sunAt } from './light.js';
+import { DAYLIGHT, altitude, css, inkOn, lightAt, mixLight, sunAt } from './light.js';
 import { Painter, photosReady } from './paint.js';
 import { openPhoto } from './photos.js';
 import { centre, curveThrough, positionAt } from './globe.js';
@@ -51,7 +51,7 @@ export const plan = async (canvas, whole) => {
   let extent = 0.05;
   for (const m of ms) extent = Math.max(extent, 2 * distance(c, point(m)));
   const near = Math.min(12, Math.max(1.5, 1350 / GLOBE.r / extent));
-  const trip = { name: whole.name, ms, curve: curveThrough(ms), k: near };
+  const trip = { name: whole.name, ms, colour: whole.colour, curve: curveThrough(ms), k: near };
   const painter = Painter(canvas);
   painter.size(W, H, 1);
   await Promise.all(
@@ -98,12 +98,10 @@ export const plan = async (canvas, whole) => {
     const home = (a, b) => a + (b - a) * closing;
     const cam = { lon: home(at.ll[0], c[0]), lat: home(at.ll[1], c[1]), k };
     const height = altitude(at.ll, sunAt(at.time));
-    const air = atmosphere(height);
-
-    const sky = g.createLinearGradient(0, 0, 0, H);
-    sky.addColorStop(0, css(air.top));
-    sky.addColorStop(0.5, css(air.middle));
-    sky.addColorStop(1, css(air.low));
+    const light = lightAt(height);
+    const sky = css(light.sky);
+    const ink = inkOn(light.sky);
+    const night = 1 - opening * (1 - closing);
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.globalAlpha = 1;
     g.fillStyle = sky;
@@ -112,19 +110,29 @@ export const plan = async (canvas, whole) => {
     const index = Math.round(p);
     const shown = now < OPEN * 0.8 ? 0 : index + 1;
     painter.paint(
-      { clock: at.time, trips: [], active: -1, trip, at, index: now < clock + 0.4 ? index : -1, shown, photo: photoSrc },
-      { air, seconds: now - before, clear: false, big: 2.05, tight: true, night: 1 - opening * (1 - closing) },
+      {
+        clock: at.time,
+        trips: [],
+        active: -1,
+        trip,
+        at,
+        index: now < clock + 0.4 ? index : -1,
+        dots: now > clock + 0.4,
+        shown,
+        photo: photoSrc,
+      },
+      { light: mixLight(light, DAYLIGHT, night), seconds: now - before, clear: false, big: 2.05, tight: true, night },
     );
     before = now;
 
-    // The words stand on sky, so the globe fades into it.
-    const mist = g.createLinearGradient(0, 930, 0, 1240);
-    const ground = mix(air.middle, air.low, 0.55);
-    mist.addColorStop(0, `rgba(${ground.map(Math.round)},0)`);
-    mist.addColorStop(1, `rgba(${ground.map(Math.round)},1)`);
-    g.fillStyle = mist;
-    g.fillRect(0, 930, W, H - 930);
-    const ink = inkOn(ground);
+    // The words stand on sky. Its edge is the horizon.
+    g.fillStyle = sky;
+    g.beginPath();
+    g.moveTo(0, 1010);
+    g.quadraticCurveTo(W / 2, 910, W, 1010);
+    g.lineTo(W, H);
+    g.lineTo(0, H);
+    g.fill();
     g.textAlign = 'left';
     g.textBaseline = 'alphabetic';
 
@@ -132,10 +140,15 @@ export const plan = async (canvas, whole) => {
     const running = clamp((now - OPEN * 0.7) / 0.4) * (1 - clamp((now - clock) / 0.4));
     if (running > 0) {
       g.globalAlpha = running;
-      g.fillStyle = inkOn(mix(air.top, air.middle, 0.2));
-      g.font = plain(44);
-      g.textAlign = 'right';
-      g.fillText(wall.slice(11, 16), W - 80, 130);
+      g.fillStyle = sky;
+      g.beginPath();
+      if (g.roundRect) g.roundRect(W - 250, 70, 180, 82, 22);
+      else g.rect(W - 250, 70, 180, 82);
+      g.fill();
+      g.fillStyle = ink;
+      g.font = display(700)(46);
+      g.textAlign = 'center';
+      g.fillText(wall.slice(11, 16), W - 160, 127);
       g.textAlign = 'left';
     }
 
@@ -157,20 +170,14 @@ export const plan = async (canvas, whole) => {
       g.translate(0, (1 - show) * 46);
       let y = 1310;
       if (picture) {
-        const box = [80, 1010, W - 160, 470];
+        const box = [80, 1030, W - 160, 470];
         const zoom = 1 + 0.05 * clamp((now - s.from) / (s.to - s.from));
         const scale = Math.max(box[2] / picture.width, box[3] / picture.height) * zoom;
         const [w, h] = [picture.width * scale, picture.height * scale];
         g.save();
         g.beginPath();
-        if (g.roundRect) g.roundRect(...box, 54);
+        if (g.roundRect) g.roundRect(...box, 28);
         else g.rect(...box);
-        g.shadowColor = 'rgba(10,14,70,.4)';
-        g.shadowBlur = 50;
-        g.shadowOffsetY = 20;
-        g.fillStyle = '#fff';
-        g.fill();
-        g.shadowColor = 'transparent';
         g.clip();
         g.drawImage(picture, box[0] + (box[2] - w) / 2, box[1] + (box[3] - h) / 2, w, h);
         const credit = CREDIT[m.photos[0]];
@@ -182,7 +189,7 @@ export const plan = async (canvas, whole) => {
           g.fillText(`${t('photo')}: ${credit[0]}, CC BY 2.0`, box[0] + 34, box[1] + box[3] - 26);
         }
         g.restore();
-        y = 1580;
+        y = 1596;
       }
       g.fillStyle = ink;
       writeLines(m.place, display(700), 92, 78, y, W - 150, 1);

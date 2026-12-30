@@ -1,4 +1,4 @@
-// Behind Spur: the bet, the filter to try out, what was measured, what it costs and what is still open.
+// Behind Spur: the idea, the filter to try out, how well it works, the decisions and what is still open.
 import { $, $$, esc, focusTitle, panel, small, toast } from './dom.js';
 import { S, canWrite, point } from './state.js';
 import { layout, scene, setFollow, setTap } from './globe.js';
@@ -40,6 +40,8 @@ const visit = (words) => {
   ]);
 };
 
+const rows = (list) => list.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('');
+
 export const showAbout = () => {
   const words = about[lang];
   S.view = 'about';
@@ -53,13 +55,11 @@ export const showAbout = () => {
       <textarea id="b-text" maxlength="400" aria-label="${words.tryLabel}">${esc(words.tryStart)}</textarea>
       <div id="b-answer" aria-live="polite"></div>
       <div class="ways">${words.tryMore.map((x, i) => `<button class="t" data-try="${i}">${esc(x)}</button>`).join('')}</div></section>
-    <section><h2>${words.numbersTitle}</h2><dl class="figures">${words.numbers.map(([n, x]) => `<div><dt>${n}</dt><dd>${x}</dd></div>`).join('')}</dl><p class="note">${words.numbersNote}</p></section>
-    <section><h2>${words.choicesTitle}</h2>${words.choices.map(([h, x]) => `<h3>${h}</h3><p>${x}</p>`).join('')}</section>
+    <section><h2>${words.numbersTitle}</h2><table>${rows(words.numbers)}</table><p class="note">${words.numbersNote}</p></section>
+    <section><h2>${words.choicesTitle}</h2><table>${rows(words.choices)}</table></section>
     <section><h2>${words.beforeTitle}</h2><div class="before">${words.before.map(([src, x]) => `<figure><img src="${src}" alt="" loading="lazy" width="960" height="600"><figcaption>${x}</figcaption></figure>`).join('')}</div></section>
-    <section><h2>${words.openTitle}</h2>${words.open.map(([h, x]) => `<h3>${h}</h3><p>${x}</p>`).join('')}<p>${words.openNote}</p></section>
-    <section><h2>${words.stepsTitle}</h2><p>${words.stepsWhy}</p><ul class="steps">${visit(words)
-      .map(([name, when, done]) => `<li class="${done ? 'done' : ''}"><span>${name}</span><span>${when}</span></li>`)
-      .join('')}</ul><button class="t" id="b-copy">${words.copy}</button></section>
+    <section><h2>${words.openTitle}</h2><table>${rows(words.open)}</table><p>${words.openNote}</p></section>
+    <section><h2>${words.stepsTitle}</h2><p>${words.stepsWhy}</p><table class="steps">${rows(visit(words))}</table><button class="t" id="b-copy">${words.copy}</button></section>
     <div class="ways end"><button class="go" id="b-go">${words.go}</button></div><p class="note">${words.end}</p></article>`);
   layout();
   const whole = () => setFollow(() => ({ lon: 8, lat: 26, k: 1 }), 1500);

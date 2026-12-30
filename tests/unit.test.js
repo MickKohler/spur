@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { inflateRawSync } from 'node:zlib';
 import jsqr from 'jsqr';
 import { distance, kilometres, offsetFor, wrapLon, zoneOf } from '../src/geo.js';
-import { altitude, atmosphere, contrast, inkOn, mix, skyAbove, sunAt } from '../src/light.js';
+import { INK, altitude, colourAt, colourFor, contrast, inkOn, lightAt, skyAbove, sunAt } from '../src/light.js';
 import { chatName, parse, parseJson, people, whoAmI } from '../src/chat.js';
 import { SUGGEST, SUGGEST_AWAY, judge } from '../src/story.js';
 import { nearestIn, normalize, readCities } from '../src/places.js';
@@ -20,6 +20,7 @@ import { pickMoment, wallClock } from '../src/now.js';
 import { dictionaries } from '../src/i18n.js';
 import { about } from '../src/abouttext.js';
 import { CREDIT, sampleMoments } from '../src/sample.js';
+import { groupTrips } from '../src/state.js';
 import { current as stampIsCurrent } from '../tools/stamp.mjs';
 
 const HOUR = 3600e3;
@@ -81,12 +82,22 @@ test('Height of the sun', () => {
 
 test('Text stays readable at every height of the sun', () => {
   const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-  for (let alt = -40; alt <= 80; alt += 0.5) {
-    const { top, middle } = atmosphere(alt);
-    const sky = mix(top, middle, 0.35);
+  for (let alt = -40; alt <= 80; alt += 0.25) {
+    const { sky } = lightAt(alt);
     const c = contrast(sky, rgb(inkOn(sky)));
     assert.ok(c >= 4.5, `contrast ${c.toFixed(2)} at ${alt} degrees`);
   }
+  for (let i = 0; i < 6; i++) assert.ok(contrast(rgb(colourAt(i)), rgb(INK)) >= 4.5, `ink on ${colourAt(i)}`);
+});
+
+test('A trip keeps its colour, and its neighbour has another one', () => {
+  const m = (trip, t) => ({ trip, t, o: 0 });
+  const names = ['Porto', 'Oslo', 'Rom', 'Kreta', 'Wien', 'Bali', 'Prag', 'Island', 'Jakobsweg', 'Interrail'];
+  const all = groupTrips(names.map((name, i) => m(name, `2024-${String(i + 1).padStart(2, '0')}-10T10:00`)));
+  all.slice(1).forEach((x, i) => assert.notEqual(x.colour, all[i].colour, `${x.name} next to ${all[i].name}`));
+  assert.equal(groupTrips([m('Porto', '2024-01-10T10:00')])[0].colour, colourAt(colourFor('Porto')));
+  // The examples, as they are shown.
+  assert.equal(new Set(groupTrips(sampleMoments('de')).map((x) => x.colour)).size, 3);
 });
 
 test('Home page: an anniversary first, then the same time of day', () => {
@@ -482,7 +493,7 @@ test('Short chats, the way people paste them', () => {
   const none = chats.filter((x) => x.trip === false);
   const guessed = none.filter((x) => x.guess).length;
   assert.ok(about.de.choices.some(([, why]) => why.includes(`In ${guessed} von ${none.length} kurzen Chats ohne Reise`)));
-  assert.ok(about.en.choices.some(([, why]) => why.includes(`in ${guessed} of ${none.length} short chats without a trip`)));
+  assert.ok(about.en.choices.some(([, why]) => why.includes(`In ${guessed} of ${none.length} short chats without a trip`)));
 });
 
 test('Three trips in two thousand messages', () => {
@@ -654,7 +665,7 @@ test('The numbers on the page behind Spur are true', () => {
     const ms = sampleMoments(lang).filter((m) => m.id.startsWith('demo-j'));
     const stops = ms.map((m) => ({ ...m, texts: m.chat.map((c) => ({ w: c.w, text: c.text })) }));
     assert.equal(`${encodeTrip({ name: ms[0].trip, stops }).size} ${bytes.split(' ')[1]}`, bytes);
-    assert.ok(about[lang].numbers.some(([n]) => n === bytes));
+    assert.ok(about[lang].numbers.some(([, text]) => text.includes(bytes)));
   }
   assert.deepEqual(Object.keys(about.de), Object.keys(about.en));
 });

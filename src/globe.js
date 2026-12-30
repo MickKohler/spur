@@ -1,7 +1,7 @@
 // The globe on the page: camera, turning and zooming. What there is to see is in `scene`, how it looks in paint.js.
 import { $, small, still, toast, hideToast } from './dom.js';
 import { RAD, distance, wrapLon } from './geo.js';
-import { altitude, atmosphere, css, inkOn, isLight, mix, sunAt } from './light.js';
+import { DAYLIGHT, altitude, css, inkOn, isLight, lightAt, mixLight, sunAt } from './light.js';
 import { Painter, STEPS, loadWorld, mapThere, onPhoto, toVector } from './paint.js';
 import { Earth } from './earth.js';
 import { S, point, setFlag } from './state.js';
@@ -74,17 +74,23 @@ export const layout = () => {
   const flowing = ['flowing', 'opening'].some((name) => document.body.classList.contains(name));
   if (small()) {
     // While there is only text to read, the globe looks in from the corner.
-    const aside = S.view === 'about' || (S.view === 'read' && !scene.trip);
+    const aside = S.view === 'read' && !scene.trip;
     goal.x = aside ? W * 1.02 : W / 2;
     // It leaves the lower half to the messages.
-    goal.y = H * (aside ? 0.075 : flowing ? 0.4 : { home: 0.575, trip: 0.23, read: 0.18, write: 0.13 }[S.view]);
+    goal.y = H * (aside ? 0.075 : flowing ? 0.4 : { home: 0.575, trip: 0.22, read: 0.17, write: 0.13, about: 0.12 }[S.view]);
     goal.r = aside
       ? W * 0.33
-      : { home: Math.min(W * 0.44, H * 0.21), trip: Math.min(W * 0.44, H * 0.19), read: H * 0.16, write: H * 0.1 }[S.view];
+      : {
+          home: Math.min(W * 0.44, H * 0.21),
+          trip: Math.min(W * 0.44, H * 0.19),
+          read: H * 0.16,
+          write: H * 0.1,
+          about: H * 0.1,
+        }[S.view];
     if (home && !flowing) Object.assign(goal, roomBelowWords());
   } else {
     // At home the globe is larger than the space it has. Everywhere else it stands beside the text.
-    const column = home ? 0 : $('panel').offsetWidth + 40;
+    const column = home ? 0 : document.querySelector('.ground').offsetWidth;
     goal.x = home ? W * 0.745 : column + (W - column) / 2;
     goal.y = H * { home: 0.52, trip: 0.47, read: 0.5, write: 0.5, about: 0.5 }[S.view];
     goal.r = home ? Math.min(W * 0.37, H * 0.55) : Math.min((W - column) * 0.44, H * 0.4);
@@ -219,19 +225,18 @@ export const setSatellite = (on) => {
 };
 if (earth) earth.onload = redraw;
 
-let lastTop = '';
+let lastSky = '';
 const themeColor = document.querySelector('meta[name=theme-color]');
-const tint = (air) => {
-  const color = css(air.top);
-  if (color === lastTop) return;
-  lastTop = color;
-  const ink = inkOn(mix(air.top, air.middle, 0.35));
-  const style = document.documentElement.style;
-  style.setProperty('--top', color);
-  style.setProperty('--middle', css(air.middle));
-  style.setProperty('--low', css(air.low));
-  style.setProperty('--glow', css(air.glow));
-  style.setProperty('--ink', isLight(ink) ? '#ffffff' : '#101a45');
+/** The page itself takes on the light: one colour for the ground, one for everything on it. */
+const tint = (light) => {
+  const color = css(light.sky);
+  if (color === lastSky) return;
+  lastSky = color;
+  const ink = inkOn(light.sky);
+  const { style } = document.documentElement;
+  style.setProperty('--sky', color);
+  style.setProperty('--sea', css(light.sea));
+  style.setProperty('--ink', ink);
   document.body.classList.toggle('dark', isLight(ink));
   themeColor.content = color;
 };
@@ -245,8 +250,8 @@ const draw = () => {
   sky = sky === null || still ? height : damp(sky, height, 5, step);
   if (Math.abs(sky - height) > 0.05) dirty = true;
   else sky = height;
-  const air = atmosphere(sky);
-  tint(air);
+  const light = lightAt(sky);
+  tint(light);
   painter.aim(cam, stage);
   const satellite = (sun, close) => {
     const moving = !!flight || (held && travelled > 40);
@@ -258,7 +263,9 @@ const draw = () => {
   const picture = S.satellite && earth?.ready ? satellite : null;
   night = still ? +!onTrip : damp(night, +!onTrip, 2.6, step);
   if (Math.abs(night - +!onTrip) > 0.01) dirty = true;
-  if (painter.paint(scene, { air, seconds: step, home: S.view === 'home', picture, night })) dirty = true;
+  // From afar one sees day and night at once, up close the hour of the moment.
+  const map = mixLight(light, DAYLIGHT, night);
+  if (painter.paint(scene, { light: map, seconds: step, home: S.view === 'home', picture, night })) dirty = true;
 };
 onPhoto(redraw);
 
@@ -377,7 +384,8 @@ canvas.onpointerup = canvas.onpointercancel = (e) => {
   if (still) spin.lon = spin.lat = 0;
   if (travelled > 7 || e.type !== 'pointerup') return;
   if (Math.hypot(e.clientX - stage.x, e.clientY - stage.y) > cam.k * stage.r) return;
-  const hit = (moments) => {
+  const hit = (moments, id = null) => {
+    if (id && painter.onTile(id, e.clientX, e.clientY)) return 0;
     let best = -1;
     let bestD = 1;
     moments.forEach((m, i) => {

@@ -3,7 +3,7 @@ import { $, $$, esc, focusTitle, lightbox, panel, pickFiles, sheet, small, still
 import { S, canWrite, point, senderOf, trips, tripStats, utc } from './state.js';
 import { HOUR } from './geo.js';
 import { curveThrough, damp, following, layout, onTick, positionAt, redraw, scene, setFollow, setTap, zoomFor } from './globe.js';
-import { altitude, atmosphere, cardColors, css, sunAt } from './light.js';
+import { altitude, css, lightAt, sunAt } from './light.js';
 import { CREDIT } from './sample.js';
 import { photoSrc, removeSoon, save, tripNameTaken } from './storage.js';
 import { clock, hush, playVoice, waveform } from './audio.js';
@@ -54,12 +54,10 @@ const place = (p) => {
   position = p;
   scene.at = positionAt(trip, p, utc);
   scene.clock = scene.at.time;
-  const { time, offset, ll } = scene.at;
+  const { time, offset } = scene.at;
   $('time').textContent = new Date(time + offset * HOUR).toISOString().slice(11, 16);
-  const height = altitude(ll, sunAt(time));
   const f = trip.ms.length > 1 ? p / (trip.ms.length - 1) : 0;
   track.style.setProperty('--at', f);
-  track.style.setProperty('--day', Math.max(0, Math.min(1, (height + 6) / 10)).toFixed(3));
   const i = Math.round(p);
   if (i !== shown) {
     scene.index = shown = i;
@@ -134,19 +132,19 @@ $('play').onclick = () => {
   scrollTo(position >= trip.ms.length - 1.05 ? 0 : Math.floor(position + 0.05) + 1, 2200);
 };
 
-/* ---------- The sun as a slider ---------- */
+/* ---------- The days as a slider ---------- */
 const drawDial = () => {
   const n = trip.ms.length;
-  const steps = Math.min(160, (n - 1) * 14);
+  const steps = Math.min(240, (n - 1) * 24);
   const at = (p) => {
     const a = positionAt(trip, p, utc);
-    const air = atmosphere(altitude(a.ll, sunAt(a.time)));
-    return css(air.middle);
+    return css(lightAt(altitude(a.ll, sunAt(a.time))).sky);
   };
-  const stops = Array.from(
-    { length: steps + 1 },
-    (_, i) => `${at((i / (steps || 1)) * (n - 1))} ${((i / (steps || 1)) * 100).toFixed(1)}%`,
-  );
+  // One flat stripe after the other, like the days themselves.
+  const stops = Array.from({ length: steps }, (_, i) => {
+    const [from, to] = [i, i + 1].map((x) => `${((x / steps) * 100).toFixed(2)}%`);
+    return `${at(((i + 0.5) / steps) * (n - 1))} ${from} ${to}`;
+  });
   track.style.setProperty('--days', n > 1 ? `linear-gradient(90deg,${stops})` : at(0));
   $('dial').hidden = n < 2;
   track.ariaValueMax = n;
@@ -154,7 +152,7 @@ const drawDial = () => {
 let dragging = false;
 const slide = (e) => {
   const r = track.getBoundingClientRect();
-  const f = Math.max(0, Math.min(1, (e.clientX - r.left - 17) / (r.width - 34)));
+  const f = Math.max(0, Math.min(1, (e.clientX - r.left - 7) / (r.width - 14)));
   feed.scrollTop = scrollFor(f * (trip.ms.length - 1));
 };
 track.onpointerdown = (e) => {
@@ -213,14 +211,13 @@ const menu = (m) => {
 };
 const cardFor = (m, i) => {
   const n = m.photos.length;
-  const c = cardColors(altitude(point(m), sunAt(utc(m))));
   const photos = m.photos
     .map(
       (p, k) =>
         `<button data-z="${k}" aria-label="${t('photoZoom', k + 1)}"><img ${i > 2 ? 'loading="lazy"' : ''} src="${esc(photoSrc(p))}" alt="${esc(t('photoOf', m.place))}"></button>`,
     )
     .join('');
-  return `<article class="card ${n ? '' : 'words'}" data-m="${i}" style="--from:${c.from};--to:${c.to};--card-ink:${c.ink};--accent:${c.accent}">
+  return `<article class="card ${n ? '' : 'words'}" data-m="${i}">
     ${n ? `<div class="shots">${photos}</div>${n > 1 ? `<i class="count">1 / ${n}</i>` : ''}` : ''}
     <div class="body"><div class="title"><h2>${esc(m.place)}</h2>${menu(m)}</div>
       <p class="when">${esc(date(m.t, { weekday: 'long', day: 'numeric', month: 'long' }))}, ${esc(t('clock', m.t.slice(11, 16)))}</p>
@@ -243,16 +240,16 @@ const nextStep = () => {
   const [title, why, action] = isOwn()
     ? ['addPictures', 'addPicturesWhy', 'addPicturesGo']
     : ['yoursToo', 'yoursTooWhy', 'heroGo'];
-  return `<article class="invite"><h2>${t(title)}</h2><p>${t(why)}</p><button class="go">${t(action)}</button></article>`;
+  return `<article class="invite" style="--trip:${trip.colour}"><h2>${t(title)}</h2><p>${t(why)}</p><button class="go">${t(action)}</button></article>`;
 };
 const tripMenu = () =>
   `<details class="more"><summary aria-label="${t('more')}">${ICON.more}</summary><div>
     ${isOwn() ? `<button data-b="photos">${t('importPhotos')}</button><button data-b="name">${t('rename')}</button>` : ''}<button data-b="all">${t('removeTrip')}</button></div></details>`;
 const render = () => {
   const from = senderOf(trip);
-  panel(`<header class="head"><button class="round back" aria-label="${t('allTrips')}">${ICON.back}</button>
-      <div>${from === null ? '' : `<p class="from">${esc(t('sentBy', from))}</p>`}<h1>${esc(trip.name)}</h1><p>${esc(statsLine())}</p>
-      <div class="ways">${S.sent && canWrite() ? `<button class="soft" id="t-keep">${t('keepSent')}</button>` : ''}<button class="soft" id="t-send">${t('send')}</button>${isOwn() || (canWrite() && trip.ms[0].by) ? tripMenu() : ''}</div></div></header>
+  panel(`<header class="head"><button class="t back">${ICON.back}${t('allTrips')}</button>
+      ${from === null ? '' : `<p class="from">${esc(t('sentBy', from))}</p>`}<h1>${esc(trip.name)}</h1><p>${esc(statsLine())}</p>
+      <div class="ways">${S.sent && canWrite() ? `<button class="go" id="t-keep">${t('keepSent')}</button>` : ''}<button class="${S.sent && canWrite() ? 'soft' : 'go'}" id="t-send">${t('send')}</button>${isOwn() || (canWrite() && trip.ms[0].by) ? tripMenu() : ''}</div></header>
     ${trip.ms.map(cardFor).join('')}${nextStep()}<div class="tail"></div>`);
   cards = $$('.card');
   feed.querySelector('.back').onclick = () => go.home();
@@ -359,7 +356,7 @@ export const openTrip = (name, index = 0) => {
   feed.scrollTop = index ? scrollFor(index) : 0;
   place(index);
   setFollow(camera, same ? 700 : 1700);
-  morphTo(cards[index].querySelector('img'), 30);
+  morphTo(cards[index].querySelector('img'), 14);
   setTap((ll, hit) => {
     const i = hit(trip.ms);
     if (i >= 0) scrollTo(i);

@@ -2,6 +2,7 @@
 // { id, trip, place, lat, lon, t: "2026-04-02T23:10" (local time), o: hours from UTC, z: "Asia/Tokyo",
 //   text, msg, chat, photos, voice, shared, by: "Mick" (only if somebody sent it to you, "?" without a name) }
 import { HOUR, kilometres } from './geo.js';
+import { colourAt, colourFor } from './light.js';
 import { lang } from './i18n.js';
 import { sampleMoments } from './sample.js';
 
@@ -60,9 +61,17 @@ export const allMoments = () => (S.sent ? S.sent.ms : everything());
 export const groupTrips = (moments) => {
   const byName = new Map();
   for (const m of moments) byName.set(m.trip, [...(byName.get(m.trip) || []), m]);
-  return [...byName]
+  const all = [...byName]
     .map(([name, ms]) => ({ name, ms: ms.sort((a, b) => utc(a) - utc(b)) }))
     .sort((a, b) => utc(b.ms[0]) - utc(a.ms[0]));
+  // Two trips in a row never share a colour.
+  let before = -1;
+  for (const trip of [...all].reverse()) {
+    let i = trip.ms[0].colour ?? colourFor(trip.name);
+    if (i === before) i++;
+    trip.colour = colourAt((before = i));
+  }
+  return all;
 };
 export const trips = () => groupTrips(allMoments());
 export const ownTrips = () => groupTrips(ownMoments());

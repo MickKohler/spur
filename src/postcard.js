@@ -1,6 +1,6 @@
 // A postcard in the size of a photo print (15 x 10 cm at 300 dpi). The stamp on its back is a code that holds the whole trip.
 import { point, tripStats, utc } from './state.js';
-import { altitude, atmosphere, css, mix, sunAt } from './light.js';
+import { altitude, colourAt, css, lightAt, sunAt } from './light.js';
 import { Painter, photosReady } from './paint.js';
 import { openPhoto } from './photos.js';
 import { centre } from './globe.js';
@@ -11,8 +11,10 @@ import { date, locale, t } from './i18n.js';
 
 export const W = 1800;
 export const H = 1200;
-const NIGHT = '#14204a';
-const WHITE = [255, 255, 255];
+const PAPER = '#fffaf0';
+const INK = '#0d2340';
+const FAINT = 'rgba(13,35,64,.72)';
+const EDGE = 66; // the white border of a print
 
 /** Wraps text and shortens it to `max` lines. */
 export const wrapText = (measure, text, width, max) => {
@@ -38,11 +40,11 @@ const fonts = () =>
     ),
   );
 const paper = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
-const lightOf = (m) => atmosphere(altitude(point(m), sunAt(utc(m))));
+const lightOf = (m) => lightAt(altitude(point(m), sunAt(utc(m))));
 const words = (m) => m.text || m.msg?.text || m.chat?.map((c) => c.text).join('\n') || '';
 
 /** The trip on the globe, as large as `canvas`. */
-export const paintTrip = (canvas, trip, index, { x, y, r, room, big, air }) => {
+export const paintTrip = (canvas, trip, index, { x, y, r, room, big }) => {
   const w = canvas.width;
   const h = canvas.height;
   const c = centre(trip.ms);
@@ -56,91 +58,70 @@ export const paintTrip = (canvas, trip, index, { x, y, r, room, big, air }) => {
   const last = trip.ms.length - 1;
   painter.paint(
     { clock: utc(m), trips: [], trip, at: { ll: point(trip.ms[last]), i: last, f: 0 }, index, shown: Infinity, photo: photoSrc },
-    { air, clear: false, big, tight: false },
+    { light: lightOf(m), clear: false, big, tight: false },
   );
 };
-const sky = (g, air, w, h, lift = 0) => {
-  const ground = g.createLinearGradient(0, 0, w * 0.3, h);
-  ground.addColorStop(0, css(mix(air.top, WHITE, lift)));
-  ground.addColorStop(0.6, css(mix(air.middle, WHITE, lift)));
-  ground.addColorStop(1, css(mix(air.low, WHITE, lift)));
-  g.fillStyle = ground;
-  g.fillRect(0, 0, w, h);
+const ground = (canvas, colour) => {
+  const g = canvas.getContext('2d');
+  g.fillStyle = colour;
+  g.fillRect(0, 0, canvas.width, canvas.height);
+  return g;
+};
+/** Only the map, cut out like a small picture. */
+const mapOf = (trip, index, w, h, options) => {
+  const canvas = paper(w, h);
+  ground(canvas, css(lightOf(trip.ms[index]).sea));
+  paintTrip(canvas, trip, index, options);
+  return canvas;
 };
 
 /* ---------- Front ---------- */
+/** A print with a white border: the photo, or the map if there is none, and below it what it shows. */
 export const drawFront = async (trip, index) => {
   await fonts();
   const m = trip.ms[index];
   const canvas = paper(W, H);
-  const g = canvas.getContext('2d');
-  const air = lightOf(m);
+  const g = ground(canvas, PAPER);
   const src = m.photos[0] ?? null;
   const [photo] = await Promise.all([
     src && openPhoto(photoSrc(src)).catch(() => null),
     photosReady(trip.ms.filter((x) => x.photos[0]).map((x) => photoSrc(x.photos[0]))),
   ]);
+  const [w, h] = [W - 2 * EDGE, 872];
+  const inset = photo && trip.ms.length > 1 ? 316 : 0;
   if (photo) {
-    const k = Math.max(W / photo.width, H / photo.height);
+    const k = Math.max(w / photo.width, h / photo.height);
+    g.save();
+    g.beginPath();
+    g.rect(EDGE, EDGE, w, h);
+    g.clip();
     g.imageSmoothingQuality = 'high';
-    g.drawImage(photo, (W - photo.width * k) / 2, (H - photo.height * k) / 2, photo.width * k, photo.height * k);
+    g.drawImage(photo, EDGE + (w - photo.width * k) / 2, EDGE + (h - photo.height * k) / 2, photo.width * k, photo.height * k);
+    g.restore();
     photo.close?.();
-    const shade = g.createLinearGradient(0, H * 0.42, 0, H);
-    shade.addColorStop(0, 'rgba(12,14,60,0)');
-    shade.addColorStop(1, 'rgba(12,14,60,.82)');
-    g.fillStyle = shade;
-    g.fillRect(0, 0, W, H);
-    // the route in a round window
-    const r = 190;
-    const small = paper(2 * r, 2 * r);
-    sky(small.getContext('2d'), air, 2 * r, 2 * r);
-    if (trip.ms.length > 1) {
-      paintTrip(small, { ...trip, ms: trip.ms.map((x) => ({ ...x, photos: [], place: '' })) }, index, {
-        x: r,
-        y: r,
-        r: r * 0.92,
-        room: r * 1.25,
-        big: 0.62,
-        air,
-      });
-      const [x, y] = [W - r - 80, H - r - 76];
-      g.save();
-      g.beginPath();
-      g.arc(x, y, r, 0, 7);
-      g.shadowColor = 'rgba(8,10,50,.55)';
-      g.shadowBlur = 50;
-      g.fillStyle = '#fff';
-      g.fill();
-      g.restore();
-      g.save();
-      g.beginPath();
-      g.arc(x, y, r - 8, 0, 7);
-      g.clip();
-      g.drawImage(small, x - r, y - r);
-      g.restore();
-    }
-  } else {
-    sky(g, air, W, H);
-    paintTrip(canvas, trip, index, { x: W / 2, y: H * 0.34, r: 470, room: 640, big: 1.9, air });
-    const shade = g.createLinearGradient(0, H * 0.5, 0, H);
-    shade.addColorStop(0, 'rgba(12,14,60,0)');
-    shade.addColorStop(1, 'rgba(12,14,60,.78)');
-    g.fillStyle = shade;
-    g.fillRect(0, 0, W, H);
+  } else g.drawImage(mapOf(trip, index, w, h, { x: w / 2, y: h * 0.47, r: 470, room: 640, big: 1.9 }), EDGE, EDGE);
+  if (inset) {
+    const plain = { ...trip, ms: trip.ms.map((x) => ({ ...x, photos: [], place: '' })) };
+    const map = mapOf(plain, index, inset, inset, { x: inset / 2, y: inset / 2, r: inset / 2, room: inset * 0.66, big: 0.8 });
+    const [x, y] = [W - EDGE - inset, H - EDGE - inset];
+    g.fillStyle = PAPER;
+    g.fillRect(x - 14, y - 14, inset + 14, inset + 14);
+    g.drawImage(map, x, y);
   }
-  const width = photo && trip.ms.length > 1 ? W - 640 : W - 180;
-  g.fillStyle = '#fff';
+  const width = w - (inset && inset + 60);
+  g.fillStyle = INK;
   g.textBaseline = 'alphabetic';
   g.textAlign = 'left';
-  let size = 150;
-  let lines;
-  do {
+  const write = (size) => {
     g.font = `700 ${size}px "Spur Display"`;
-    if ('letterSpacing' in g) g.letterSpacing = `${-size * 0.035}px`;
-    lines = wrapText((s) => g.measureText(s).width, trip.name, width, 3);
-    size -= 8;
-  } while ((lines.length > 2 || lines.some((l) => l.endsWith('…'))) && size > 70);
-  size += 8;
+    if ('letterSpacing' in g) g.letterSpacing = `${-size * 0.03}px`;
+    return wrapText((x) => g.measureText(x).width, trip.name, width, 2);
+  };
+  let size = 104;
+  while (size > 72 && write(size).length > 1) size -= 4;
+  const lines = write(size);
+  const below = 1060 - (lines.length > 1 ? 30 : 0);
+  lines.forEach((l, i) => g.fillText(l, EDGE, below + i * size));
   const { km, days } = tripStats(trip);
   const line = [
     date(trip.ms[0].t, { month: 'long', year: 'numeric' }),
@@ -149,39 +130,30 @@ export const drawFront = async (trip, index) => {
   ]
     .filter(Boolean)
     .join(', ');
-  let y = H - 150 - (lines.length - 1) * size;
-  for (const l of lines) {
-    g.fillText(l, 86, y);
-    y += size;
-  }
   if ('letterSpacing' in g) g.letterSpacing = '0px';
-  g.font = '600 42px "Spur Text"';
-  g.fillText(line, 90, H - 76);
+  g.font = '500 38px "Spur Text"';
+  g.fillText(line, EDGE + 3, H - EDGE);
   const credit = photo && CREDIT[src];
   if (credit) {
+    const start = EDGE + 3 + g.measureText(line).width + 40;
     g.font = '400 22px "Spur Text"';
-    g.shadowColor = '#000';
-    g.shadowBlur = 8;
-    g.fillText(`${t('photo')}: ${credit[0]}, CC BY 2.0`, 90, 60);
+    g.fillStyle = FAINT;
+    g.fillText(`${t('photo')}: ${credit[0]}, CC BY 2.0`, start, H - EDGE);
   }
   return canvas;
 };
 
 /* ---------- Back ---------- */
-/** A stamp with its teeth. `grid` is the code. */
-const drawStamp = (g, grid, right, top) => {
+/** A stamp with its teeth, its rim in the colour of the trip. `grid` is the code. */
+const drawStamp = (g, grid, right, top, colour) => {
   const quiet = 4;
   const n = grid.length + 2 * quiet;
   const unit = Math.max(3, Math.floor(430 / n));
   const code = n * unit;
-  const frame = 26;
+  const frame = 34;
   const size = code + 2 * frame;
   const x = right - size;
   const tooth = size / 15;
-  g.save();
-  g.shadowColor = 'rgba(16,20,74,.28)';
-  g.shadowBlur = 26;
-  g.shadowOffsetY = 8;
   g.beginPath();
   g.rect(x, top, size, size);
   // half circles bitten out of the edge
@@ -197,10 +169,11 @@ const drawStamp = (g, grid, right, top) => {
       g.arc(px, py, tooth * 0.3, 0, Math.PI * 2, true);
     }
   }
-  g.fillStyle = '#fff';
+  g.fillStyle = colour;
   g.fill('evenodd');
-  g.restore();
-  g.fillStyle = NIGHT;
+  g.fillStyle = '#fff';
+  g.fillRect(x + frame, top + frame, code, code);
+  g.fillStyle = INK;
   const [ox, oy] = [x + frame + quiet * unit, top + frame + quiet * unit];
   grid.forEach((row, j) => {
     // one rectangle per run, so that no hairlines appear between the modules
@@ -215,12 +188,11 @@ const drawStamp = (g, grid, right, top) => {
   return { x, size };
 };
 /** Only the stamp, for the page itself. */
-export const stampOf = (grid) => {
-  const canvas = paper(560, 560);
-  const { size } = drawStamp(canvas.getContext('2d'), grid, 520, 24);
-  // cut to what was drawn, with room for the shadow
-  const cut = paper(size + 64, size + 64);
-  cut.getContext('2d').drawImage(canvas, 520 - size - 32, 24 - 16, size + 64, size + 64, 0, 0, size + 64, size + 64);
+export const stampOf = (grid, colour) => {
+  const canvas = paper(600, 600);
+  const { size } = drawStamp(canvas.getContext('2d'), grid, 560, 20, colour);
+  const cut = paper(size + 16, size + 16);
+  cut.getContext('2d').drawImage(canvas, 560 - size - 8, 12, size + 16, size + 16, 0, 0, size + 16, size + 16);
   return cut;
 };
 /** The postmark keeps clear of the code, otherwise nobody could scan it. */
@@ -228,7 +200,7 @@ const drawPostmark = (g, m, x, y, r) => {
   g.save();
   g.translate(x, y);
   g.rotate(-0.16);
-  g.strokeStyle = g.fillStyle = 'rgba(20,32,74,.72)';
+  g.strokeStyle = g.fillStyle = FAINT;
   g.lineWidth = 5;
   for (const radius of [r, r * 0.66]) {
     g.beginPath();
@@ -254,7 +226,7 @@ const drawPostmark = (g, m, x, y, r) => {
   }
   for (let i = 0; i < 4; i++) {
     g.beginPath();
-    for (let k = 0; k <= 38; k++) {
+    for (let k = 0; k <= 28; k++) {
       const px = -r * 1.15 - k * 5;
       const py = -r * 0.42 + i * r * 0.28 + Math.sin(k / 4.4) * 7;
       if (k) g.lineTo(px, py);
@@ -269,9 +241,8 @@ export const drawBack = async (trip, index, { grid, address }) => {
   await fonts();
   const m = trip.ms[index];
   const canvas = paper(W, H);
-  const g = canvas.getContext('2d');
-  sky(g, lightOf(m), W, H, 0.86);
-  g.strokeStyle = 'rgba(20,32,74,.22)';
+  const g = ground(canvas, PAPER);
+  g.strokeStyle = 'rgba(13,35,64,.3)';
   g.lineWidth = 4;
   g.lineCap = 'round';
   g.beginPath();
@@ -279,7 +250,7 @@ export const drawBack = async (trip, index, { grid, address }) => {
   g.lineTo(W * 0.53, H - 120);
   g.stroke();
   // what was written
-  g.fillStyle = NIGHT;
+  g.fillStyle = INK;
   g.textBaseline = 'alphabetic';
   const left = 100;
   const width = W * 0.53 - left - 150;
@@ -307,7 +278,7 @@ export const drawBack = async (trip, index, { grid, address }) => {
   // stamp, postmark, address
   const right = W - 90;
   if (grid) {
-    const stamp = drawStamp(g, grid, right, 90);
+    const stamp = drawStamp(g, grid, right, 90, trip.colour ?? colourAt(1));
     drawPostmark(g, m, stamp.x - 118, 240, 104);
     g.font = '600 32px "Spur Text"';
     g.textAlign = 'right';
@@ -316,7 +287,7 @@ export const drawBack = async (trip, index, { grid, address }) => {
     );
     g.textAlign = 'left';
   }
-  g.strokeStyle = 'rgba(20,32,74,.3)';
+  g.strokeStyle = 'rgba(13,35,64,.3)';
   g.lineWidth = 3;
   for (let i = 0; i < 3; i++) {
     g.beginPath();
@@ -325,7 +296,7 @@ export const drawBack = async (trip, index, { grid, address }) => {
     g.stroke();
   }
   g.font = '500 24px "Spur Text"';
-  g.fillStyle = 'rgba(20,32,74,.72)';
+  g.fillStyle = FAINT;
   g.fillText(address, W * 0.53 + 80, H - 62);
   return canvas;
 };

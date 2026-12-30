@@ -1,13 +1,13 @@
 // Paints the globe: map, night, city lights, routes and photos. Every painter owns one canvas,
 // so the page, the postcard and the film all show the same world.
+// Colours are flat. The countries a trip went through wear its colour, everything else stays plain.
 import { small, still } from './dom.js';
 import { openPhoto } from './photos.js';
 import { RAD, distance } from './geo.js';
-import { altitude, atmosphere, css, mix, sunAt } from './light.js';
-import { point, utc } from './state.js';
+import { altitude, colourAt, css, inLight, inkOn, isLight, mix, sunAt } from './light.js';
+import { point } from './state.js';
 
-const { geoOrthographic, geoPath } = globalThis.d3;
-export const CORAL = '#ff4d5e';
+const { geoContains, geoOrthographic, geoPath } = globalThis.d3;
 export const STEPS = 32; // points of the route from one stop to the next
 
 export const toVector = ([lon, lat]) => [
@@ -27,6 +27,10 @@ const loadMap = async (url, key) => {
   maps[key] = {
     land,
     borders,
+    countries: countries.geometries.map((g) => {
+      const { type, coordinates } = globalThis.topojson.feature(world, g).geometry;
+      return { id: g.id, rings: (type === 'Polygon' ? [coordinates] : coordinates).map((polygon) => polygon.map(measure)) };
+    }),
     rings: land.coordinates.map((polygon) => polygon.map(measure)),
     lines: borders.coordinates.map(measure),
   };
@@ -63,49 +67,67 @@ export const loadWorld = async (changed) => {
 };
 export const mapThere = () => !!(maps.coarse || maps.fine);
 
-// Colours are fixed to the ground, so each part of the world keeps its own.
-const PAINT = [
-  [[8, 50], '#ff7f6b'],
-  [[-10, 28], '#ffc14d'],
-  [[25, 2], '#ff9d4a'],
-  [[32, -30], '#ffd45e'],
-  [[45, 30], '#ff8e9e'],
-  [[80, 22], '#ff6f91'],
-  [[70, 58], '#ffa3b5'],
-  [[105, 35], '#c78bff'],
-  [[130, 62], '#8f9bff'],
-  [[138, 36], '#ff7ab8'],
-  [[118, 0], '#ff9a6b'],
-  [[134, -25], '#ffb05c'],
-  [[-100, 58], '#6fe0c8'],
-  [[-98, 38], '#56d8a4'],
-  [[-85, 14], '#a5e36a'],
-  [[-60, -8], '#4fd08a'],
-  [[-65, -38], '#7ddfd0'],
-  [[-42, 72], '#e8f6ff'],
-  [[0, -85], '#f2f8ff'],
-  [[18, 66], '#ff9fc6'],
-].map(([ll, h]) => [ll, [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))]);
+const NEAR = 0.012; // about 75 km: harbours and small islands belong to the nearest coast
+const homes = new Map();
+/** The country a place lies in. */
+const countryOf = (ll) => {
+  const map = maps.fine || maps.coarse;
+  if (!map) return null;
+  const key = `${map === maps.fine},${ll}`;
+  if (homes.has(key)) return homes.get(key);
+  const v = toVector(ll);
+  const search = () => {
+    let best = null;
+    let least = Math.cos(NEAR);
+    for (const { id, rings } of map.countries)
+      for (const polygon of rings) {
+        const { middle: m, reach, vectors: p } = polygon[0];
+        if (Math.acos(Math.min(1, m[0] * v[0] + m[1] * v[1] + m[2] * v[2])) > reach + NEAR) continue;
+        if (geoContains({ type: 'Polygon', coordinates: polygon.map((r) => r.points) }, ll)) return id;
+        for (let i = 0; i < p.length; i += 3) {
+          const near = p[i] * v[0] + p[i + 1] * v[1] + p[i + 2] * v[2];
+          if (near > least) [least, best] = [near, id];
+        }
+      }
+    return best;
+  };
+  const id = search();
+  homes.set(key, id);
+  return id;
+};
+/** country → colour, for everything a scene shows. The trip in front wins, then the latest. */
+const dress = ({ trip, trips, active, shown }) => {
+  const worn = new Map();
+  const wear = ({ ms, colour }, most = Infinity) => {
+    for (const m of ms.slice(0, most)) worn.set(countryOf(point(m)), colour ?? colourAt(m.colour ?? 0));
+  };
+  if (trip) wear(trip, shown);
+  else {
+    [...trips].reverse().forEach((x) => wear(x));
+    if (trips[active]) wear(trips[active]);
+  }
+  worn.delete(null);
+  return worn;
+};
 
-const rgba = (rgb, a) => `rgba(${rgb.map(Math.round)},${a})`;
+const PAPER = '#fffaf0';
+const INK = '#0d2340';
 const circle = (g, x, y, r) => {
   g.beginPath();
   g.arc(x, y, Math.max(0, r), 0, 7);
 };
-const glowAt = (g, x, y, r, rgb, a) => {
-  const c = g.createRadialGradient(x, y, 0, x, y, r);
-  c.addColorStop(0, rgba(rgb, a));
-  c.addColorStop(1, rgba(rgb, 0));
-  g.fillStyle = c;
-  g.fillRect(x - r, y - r, 2 * r, 2 * r);
+const tile = (g, x, y, half, corner) => {
+  g.beginPath();
+  if (g.roundRect) g.roundRect(x - half, y - half, 2 * half, 2 * half, corner);
+  else g.rect(x - half, y - half, 2 * half, 2 * half);
 };
 
-// Photos as round bubbles on the map. Each is drawn once in a small size and kept, together with the time it arrived.
-const bubbles = new Map();
+// Photos as small prints on the map. Each is drawn once in a small size and kept, together with the time it arrived.
+const prints = new Map();
 const waiting = new Set();
-const bubbleFor = (src) => {
-  if (!bubbles.has(src)) {
-    bubbles.set(src, null);
+const printFor = (src) => {
+  if (!prints.has(src)) {
+    prints.set(src, null);
     openPhoto(src)
       .then((image) => {
         const c = document.createElement('canvas');
@@ -114,56 +136,19 @@ const bubbleFor = (src) => {
         const [w, h] = [image.width * k, image.height * k];
         c.getContext('2d').drawImage(image, (160 - w) / 2, (160 - h) / 2, w, h);
         image.close?.();
-        bubbles.set(src, { picture: c, since: performance.now() });
+        prints.set(src, { picture: c, since: performance.now() });
         waiting.forEach((f) => f());
       })
       .catch(() => {});
   }
-  return bubbles.get(src);
+  return prints.get(src);
 };
 /** `f` runs whenever a photo has arrived. */
 export const onPhoto = (f) => waiting.add(f);
-/** Waits for the bubbles of these photos, two seconds at most. */
+/** Waits for the prints of these photos, two seconds at most. */
 export const photosReady = async (sources) => {
-  for (let i = 0; i < 40 && sources.filter((src) => !bubbleFor(src)).length; i++)
+  for (let i = 0; i < 40 && sources.filter((src) => !printFor(src)).length; i++)
     await new Promise((next) => setTimeout(next, 50));
-};
-
-// A stop without a photo shows the sky it had: its colours, and the sun or the moon.
-const skies = new Map();
-const skyOf = (m) => {
-  const key = `${m.lat},${m.lon},${m.t}`;
-  if (!skies.has(key)) {
-    const height = altitude(point(m), sunAt(utc(m)));
-    skies.set(key, { height, air: atmosphere(height) });
-  }
-  return skies.get(key);
-};
-const drawSky = (g, { height, air }, x, y, r) => {
-  const c = g.createLinearGradient(x, y - r, x, y + r);
-  c.addColorStop(0, css(air.top));
-  c.addColorStop(0.6, css(air.middle));
-  c.addColorStop(1, css(air.low));
-  circle(g, x, y, r);
-  g.fillStyle = c;
-  g.fill();
-  if (r < 8) return;
-  g.save();
-  g.clip();
-  const up = Math.max(-0.75, Math.min(0.42, height / 70));
-  if (height > -5) {
-    circle(g, x, y + r * (0.36 - up * 1.1), r * 0.36);
-    g.fillStyle = height > 12 ? '#fff3b8' : '#ffe08a';
-    g.fill();
-  } else {
-    circle(g, x + r * 0.08, y - r * 0.14, r * 0.34);
-    g.fillStyle = '#f4f1ff';
-    g.fill();
-    circle(g, x + r * 0.24, y - r * 0.24, r * 0.29);
-    g.fillStyle = css(mix(air.top, air.middle, 0.35));
-    g.fill();
-  }
-  g.restore();
 };
 
 const NIGHT = 128;
@@ -171,8 +156,6 @@ const NIGHT = 128;
 /* ---------- One canvas ---------- */
 export const Painter = (canvas) => {
   const cx = canvas.getContext('2d');
-  const landLayer = document.createElement('canvas');
-  const lx = landLayer.getContext('2d');
   const nightLayer = document.createElement('canvas');
   nightLayer.width = nightLayer.height = NIGHT;
   const nx = nightLayer.getContext('2d');
@@ -183,7 +166,8 @@ export const Painter = (canvas) => {
   // The points of a coast are so close together that straight lines between them are enough.
   const flat = geoOrthographic().precision(0);
   const flatPath = geoPath(flat);
-  const sizes = new Map(); // current radius of each bubble, so that it can grow and shrink softly
+  const sizes = new Map(); // current size of each stop, so that it can grow and shrink softly
+  const dyed = new Map(); // country → how far it has taken on its colour, 0 to 1
   let W = 0;
   let H = 0;
   let dpr = 1;
@@ -194,11 +178,9 @@ export const Painter = (canvas) => {
 
   const size = (w, h, density) => {
     [W, H, dpr] = [w, h, density];
-    for (const c of [canvas, landLayer])
-      if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) {
-        c.width = Math.round(W * dpr);
-        c.height = Math.round(H * dpr);
-      }
+    if (canvas.width === Math.round(W * dpr) && canvas.height === Math.round(H * dpr)) return;
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
   };
   const aim = (camera, at) => {
     cam = camera;
@@ -245,11 +227,13 @@ export const Painter = (canvas) => {
     // A small island reduced to three points in a row would turn inside out and flood the whole map with land.
     // So small ones are never thinned: they are in view and large enough to be seen, or they are left out.
     const wanted = ([outer]) => outer.points.length >= LONG || (seen(outer) && outer.reach * size > 0.9);
+    const part = (rings) => ({ type: 'MultiPolygon', coordinates: rings.filter(wanted).map((polygon) => polygon.map(thin)) });
     local = {
       at: here,
       k: cam.k,
       radius,
-      land: { type: 'MultiPolygon', coordinates: maps.fine.rings.filter(wanted).map((polygon) => polygon.map(thin)) },
+      part,
+      land: part(maps.fine.rings),
       borders: { type: 'MultiLineString', coordinates: maps.fine.lines.filter(seen).map((l) => l.points) },
     };
     return local;
@@ -266,7 +250,27 @@ export const Painter = (canvas) => {
     flatPath.context(coast)(map.land);
     const borders = new Path2D();
     outline.context(borders)(map.borders);
-    return (drawn = { key, map, coast, borders });
+    return (drawn = { key, map, coast, borders, countries: new Map() });
+  };
+  /** The outline of one country, made when it is needed. */
+  const countryShape = (id) => {
+    const { map, countries } = drawn;
+    if (!countries.has(id)) {
+      const from = map.part ? maps.fine : map;
+      const rings = from.countries.find((c) => c.id === id)?.rings || [];
+      map.shapes ??= new Map();
+      if (!map.shapes.has(id))
+        map.shapes.set(
+          id,
+          map.part
+            ? map.part(rings)
+            : { type: 'MultiPolygon', coordinates: rings.map((polygon) => polygon.map((r) => r.points)) },
+        );
+      const shape = new Path2D();
+      flatPath.context(shape)(map.shapes.get(id));
+      countries.set(id, shape);
+    }
+    return countries.get(id);
   };
 
   /** Direction from the centre of the view to a point, as [right, up]. */
@@ -291,10 +295,10 @@ export const Painter = (canvas) => {
         const v = 1 - ((j + 0.5) / NIGHT) * 2;
         const light = u * right + v * up + Math.sqrt(Math.max(0, 1 - u * u - v * v)) * front;
         const f = Math.max(0, Math.min(1, (0.16 - light) / 0.5));
-        data[i] = 20;
-        data[i + 1] = 16;
-        data[i + 2] = 92;
-        data[i + 3] = 172 * strength * f * f * (3 - 2 * f);
+        data[i] = 8;
+        data[i + 1] = 40;
+        data[i + 2] = 74;
+        data[i + 3] = 214 * strength * f * f * (3 - 2 * f);
       }
     nx.putImageData(nightPixels, 0, 0);
     cx.save();
@@ -305,157 +309,147 @@ export const Painter = (canvas) => {
     cx.restore();
   };
 
-  const drawMap = (air, sun, close, night) => {
+  const drawMap = (scene, light, sun, close, night) => {
     const r = cam.k * stage.r;
     const { x, y } = stage;
-    // atmosphere
-    const halo = cx.createRadialGradient(x, y, r * 0.98, x, y, r * 1.22);
-    halo.addColorStop(0, 'rgba(255,255,255,.55)');
-    halo.addColorStop(0.35, 'rgba(255,255,255,.18)');
-    halo.addColorStop(1, 'rgba(255,255,255,0)');
-    cx.fillStyle = halo;
-    cx.fillRect(0, 0, W, H);
-    // sea, lit from the upper left
-    const sea = cx.createRadialGradient(x - r * 0.35, y - r * 0.45, r * 0.05, x, y, r * 1.05);
-    sea.addColorStop(0, css(mix(air.sea, [255, 255, 255], 0.28)));
-    sea.addColorStop(0.45, css(air.sea));
-    sea.addColorStop(1, css(air.deep));
     circle(cx, x, y, r);
-    cx.fillStyle = sea;
+    cx.fillStyle = css(light.sea);
     cx.fill();
     const lines = outlines();
     if (lines) {
       const { coast, borders } = lines;
-      lx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      lx.clearRect(0, 0, W, H);
-      lx.globalCompositeOperation = 'source-over';
-      const lit = (rgb) => rgb.map((v, i) => (v * air.tint[i]) / 255);
-      lx.fillStyle = css(lit(PAINT[0][1]));
-      lx.fill(coast);
-      lx.globalCompositeOperation = 'source-atop';
-      for (const [ll, rgb] of PAINT) {
-        const d = distance(ll, [cam.lon, cam.lat]);
-        if (d > 2.1) continue;
-        // behind the horizon the anchor slides along the edge
-        const a = Math.atan2(...screenDirection(ll));
-        const s = Math.sin(Math.min(d, Math.PI / 2)) * r;
-        const [px, py, reach] = [x + Math.sin(a) * s, y - Math.cos(a) * s, r * 0.62];
-        if (px + reach > 0 && px - reach < W && py + reach > 0 && py - reach < H) glowAt(lx, px, py, reach, lit(rgb), 0.92);
-      }
-      lx.strokeStyle = 'rgba(255,255,255,.38)';
-      lx.lineWidth = Math.min(1.6, 0.6 + cam.k * 0.07);
-      lx.stroke(borders);
-      // a little depth: the lower left lies in shade, the upper right in light
-      const light = lx.createLinearGradient(0, H, W, 0);
-      light.addColorStop(0, 'rgba(120,40,190,.24)');
-      light.addColorStop(0.5, 'rgba(255,255,255,0)');
-      light.addColorStop(1, 'rgba(255,238,170,.34)');
-      lx.fillStyle = light;
-      lx.fillRect(0, 0, W, H);
       cx.save();
-      cx.translate(0, Math.min(6, 1.5 + cam.k * 0.4));
-      cx.fillStyle = 'rgba(20,20,110,.2)';
-      cx.fill(coast);
+      circle(cx, x, y, r);
+      cx.clip();
+      // Shallow water follows the coast, as in an atlas.
+      cx.lineJoin = 'round';
+      cx.lineWidth = Math.min(13, 3 + cam.k * 1.3) * (stage.r / 400) ** 0.5;
+      cx.strokeStyle = css(light.shallow);
+      cx.stroke(coast);
       cx.restore();
-      cx.drawImage(landLayer, 0, 0, W, H);
+      cx.fillStyle = css(light.land);
+      cx.fill(coast);
+      // The countries of a trip take on its colour softly.
+      const worn = dress(scene);
+      for (const id of new Set([...worn.keys(), ...dyed.keys()])) {
+        const before = dyed.get(id)?.much ?? 0;
+        const goal = +worn.has(id);
+        let much = still || !step ? goal : goal + (before - goal) * Math.exp(-5 * step);
+        if (Math.abs(much - goal) < 0.01) much = goal;
+        else busy = true;
+        if (!much) {
+          dyed.delete(id);
+          continue;
+        }
+        const colour = worn.get(id) ?? dyed.get(id).colour;
+        dyed.set(id, { much, colour });
+        cx.fillStyle = css(mix(light.land, inLight(colour, light), much));
+        cx.fill(countryShape(id));
+      }
+      cx.strokeStyle = css(light.line);
+      cx.lineWidth = Math.min(1.5, 0.6 + cam.k * 0.07);
+      cx.stroke(borders);
     }
-    if (night > 0.01) drawNight(sun, night);
-    const glow = close ? Math.min(2.2, 1.1 + cam.k * 0.08) : Math.max(0.8, stage.r / 300);
+    if (night > 0.01) {
+      drawNight(sun, night);
+      // The countries of a trip can still be told apart in the dark.
+      if (lines)
+        for (const [id, { much, colour }] of dyed) {
+          cx.globalAlpha = 0.5 * night * much;
+          cx.fillStyle = colour;
+          cx.fill(countryShape(id));
+        }
+      cx.globalAlpha = 1;
+    }
+    const dot = close ? Math.min(2, 1 + cam.k * 0.07) : Math.max(0.8, stage.r / 330);
+    cx.fillStyle = '#ffdf94';
     for (const c of lights) {
       if (!visible(c) || altitude(c, sun) > -7) continue;
       const [px, py] = proj(c);
       if (px < 0 || px > W || py < 0 || py > H) continue;
-      cx.fillStyle = 'rgba(255,214,140,.25)';
-      circle(cx, px, py, glow * 2.2);
-      cx.fill();
-      cx.fillStyle = '#fff0c4';
-      circle(cx, px, py, glow * 0.7);
+      circle(cx, px, py, dot);
       cx.fill();
     }
-    // gloss and a darker rim make it a ball
-    const rim = cx.createRadialGradient(x - r * 0.3, y - r * 0.35, r * 0.2, x, y, r);
-    rim.addColorStop(0, 'rgba(255,255,255,.16)');
-    rim.addColorStop(0.5, 'rgba(255,255,255,0)');
-    rim.addColorStop(0.86, 'rgba(20,20,110,.05)');
-    rim.addColorStop(1, 'rgba(20,20,110,.38)');
-    circle(cx, x, y, r);
-    cx.fillStyle = rim;
-    cx.fill();
   };
 
-  const stroke = (coordinates, width, color) => {
+  const stroke = (coordinates, width, color, dashes = []) => {
     cx.beginPath();
     path({ type: 'LineString', coordinates });
     cx.lineCap = cx.lineJoin = 'round';
     cx.lineWidth = width;
     cx.strokeStyle = color;
+    cx.setLineDash(dashes);
     cx.stroke();
+    cx.setLineDash([]);
   };
 
-  const bubble = (ll, id, src, radius, sky = null) => {
+  const dotAt = (x, y, r) => {
+    circle(cx, x, y, r);
+    cx.fillStyle = PAPER;
+    cx.fill();
+    circle(cx, x, y, r * 0.62);
+    cx.fillStyle = INK;
+    cx.fill();
+  };
+  const tiles = new Map(); // where the photos next to a place are, for whoever taps on them
+  /**
+   * A stop: a small print of its photo, or a dot. Returns [x, y, half its size].
+   * `beside`: from afar a photo would cover the whole country, so it hangs next to the place.
+   */
+  const stop = (ll, id, src, half, beside = false) => {
     if (!visible(ll)) return null;
     const before = sizes.get(id) ?? 0;
-    const r = still || !step ? radius : radius + (before - radius) * Math.exp(-9 * step);
-    if (Math.abs(r - radius) > 0.15) busy = true;
+    const r = still || !step ? half : half + (before - half) * Math.exp(-9 * step);
+    if (Math.abs(r - half) > 0.15) busy = true;
     sizes.set(id, r);
     const [x, y] = proj(ll);
     if (r < 0.5) return [x, y, r];
-    const photo = src && r > 9 && bubbleFor(src);
+    const photo = src && r > 9 && printFor(src);
     // A picture made once, like the postcard, does not wait.
     const clear = !photo ? 0 : still || !step ? 1 : Math.min(1, (performance.now() - photo.since) / 450);
     if (photo && clear < 1) busy = true;
+    if (!photo || beside) dotAt(x, y, Math.min(r, beside ? 6 : 6 + r * 0.16));
+    if (!photo) return [x, y, Math.min(r, 6 + r * 0.16)];
+    const edge = Math.max(2, r * 0.08);
     cx.save();
-    cx.shadowColor = 'rgba(12,16,70,.35)';
-    cx.shadowBlur = r * 0.7;
-    cx.shadowOffsetY = r * 0.18;
-    circle(cx, x, y, r);
-    cx.fillStyle = '#fff';
+    cx.globalAlpha = clear;
+    const side = !beside ? 0 : x + 2 * r + 24 > W ? -1 : 1;
+    const [px, py] = [x + side * (r + 9), beside ? y - r - 9 : y];
+    if (beside) tiles.set(id, [px, py, r]);
+    tile(cx, px, py, r, r * 0.26);
+    cx.fillStyle = PAPER;
     cx.fill();
+    tile(cx, px, py, r - edge, r * 0.2);
+    cx.clip();
+    cx.drawImage(photo.picture, px - r, py - r, r * 2, r * 2);
     cx.restore();
-    const inner = r - Math.max(2, r * 0.09);
-    circle(cx, x, y, inner);
-    if (clear < 1) {
-      // Until the photo is there, the sky of that hour keeps its place.
-      if (sky && (r > 9 || !src)) drawSky(cx, sky, x, y, inner);
-      else {
-        cx.fillStyle = CORAL;
-        cx.fill();
-      }
-    }
-    if (photo) {
-      cx.save();
-      circle(cx, x, y, inner);
-      cx.clip();
-      cx.globalAlpha = clear;
-      cx.drawImage(photo.picture, x - inner, y - inner, inner * 2, inner * 2);
-      cx.restore();
-    }
-    return [x, y, r];
+    return [px, py, r];
   };
-  const label = (text, x, y, px, strong) => {
+  const label = (text, x, y, px, strong, bright) => {
     cx.font = `${strong ? 700 : 600} ${px}px "Spur Display",sans-serif`;
     cx.textAlign = 'center';
     cx.textBaseline = 'middle';
     cx.lineJoin = 'round';
-    cx.lineWidth = px * 0.28;
-    cx.strokeStyle = 'rgba(16,20,80,.5)';
+    cx.lineWidth = px * 0.3;
+    cx.strokeStyle = bright ? 'rgba(11,29,47,.8)' : 'rgba(255,250,240,.86)';
     cx.strokeText(text, x, y);
-    cx.fillStyle = '#fff';
+    cx.fillStyle = bright ? PAPER : INK;
     cx.fillText(text, x, y);
   };
 
   /** The route with its stops. `big` scales everything, for canvases that are larger than a screen. */
-  const drawRoute = ({ trip, at, index, shown, photo }, big, tight) => {
+  const drawRoute = ({ trip, at, index, shown, photo, dots = false }, light, big, tight) => {
     const { ms, curve } = trip;
+    const bright = isLight(inkOn(light.land));
+    const pen = bright ? PAPER : INK;
     const all = shown >= ms.length;
     if (curve.length) {
-      if (all) stroke(curve.flat(), 3 * big, 'rgba(255,255,255,.55)');
+      // Dotted where the trip still goes, a line where it has been.
+      if (all) stroke(curve.flat(), 2.6 * big, pen, [0.1, 7.5 * big]);
       const part = curve[at.i] ? curve[at.i].slice(0, Math.floor(at.f * STEPS) + 1) : [];
       const done = [...curve.slice(0, at.i).flat(), ...part, at.ll];
       if (done.length > 1) {
-        stroke(done, 11 * big, 'rgba(255,77,94,.28)');
-        stroke(done, 6.5 * big, '#fff');
-        stroke(done, 4 * big, CORAL);
+        stroke(done, 3.6 * big, pen);
       }
     }
     const boxes = [];
@@ -474,7 +468,7 @@ export const Painter = (canvas) => {
       const on = i === index;
       const p = visible(point(ms[i])) && proj(point(ms[i]));
       if (!p) continue;
-      const full = (on ? (tight ? 30 : 40) : ms.length > 24 ? 4 : tight ? 14 : 19) * big;
+      const full = (dots ? 4 : on ? (tight ? 30 : 40) : ms.length > 24 ? 4 : tight ? 14 : 19) * big;
       const crowded = !on && boxes.some(([x, y, r]) => Math.hypot(x - p[0], y - p[1]) < r + full + 3 * big);
       const r = crowded ? 4 * big : full;
       boxes.push([p[0], p[1], r]);
@@ -482,21 +476,17 @@ export const Painter = (canvas) => {
       spots.push({ m: ms[i], on, r, named: on || (!crowded && full > 10 * big) });
     }
     for (const { m, on, r, named } of spots.reverse()) {
-      const p = bubble(point(m), m.id, m.photos[0] && photo(m.photos[0]), r, skyOf(m));
+      const p = stop(point(m), m.id, m.photos[0] && photo(m.photos[0]), r);
       if (!p || !named) continue;
       const { px, at: y, box } = nameFor(m, on, p, p[2]);
       if (!on && names.some((q) => box[0] < q[2] && box[2] > q[0] && box[1] < q[3] && box[3] > q[1])) continue;
       names.push(box);
-      label(m.place, p[0], y, px, on);
+      label(m.place, p[0], y, px, on, bright);
     }
     if (at.f > 0.002 && at.f < 0.998 && visible(at.ll)) {
       const [x, y] = proj(at.ll);
-      glowAt(cx, x, y, 30 * big, [255, 77, 94], 0.55);
-      circle(cx, x, y, 9 * big);
-      cx.fillStyle = '#fff';
-      cx.fill();
-      circle(cx, x, y, 5.5 * big);
-      cx.fillStyle = CORAL;
+      circle(cx, x, y, 7 * big);
+      cx.fillStyle = pen;
       cx.fill();
     }
   };
@@ -504,8 +494,8 @@ export const Painter = (canvas) => {
     trips.forEach((trip, i) => {
       if (!trip.curve?.length) return;
       const on = i === active;
-      stroke(trip.curve.flat(), on ? 7 : 5, on ? '#fff' : 'rgba(255,255,255,.75)');
-      stroke(trip.curve.flat(), on ? 4 : 2.6, CORAL);
+      stroke(trip.curve.flat(), on ? 6 : 4.4, PAPER);
+      stroke(trip.curve.flat(), on ? 2.8 : 1.8, INK);
     });
     if (!home) return;
     const front = [...trips.keys()].slice(0, 30).sort((a, b) => (a === active) - (b === active));
@@ -513,7 +503,7 @@ export const Painter = (canvas) => {
       const trip = trips[i];
       const m = trip.ms.find((x) => x.photos.length) || trip.ms[0];
       const r = i === active ? (tight ? 30 : 42) : tight ? 15 : 22;
-      bubble(point(m), 'trip:' + trip.name, m.photos[0] && photo(m.photos[0]), r, skyOf(m));
+      stop(point(m), 'trip:' + trip.name, m.photos[0] && photo(m.photos[0]), r, true);
     }
   };
 
@@ -523,24 +513,33 @@ export const Painter = (canvas) => {
     project: (ll) => (visible(ll) ? proj(ll) : null),
     unproject: (xy) => proj.invert(xy),
     radius: (id) => sizes.get(id) || 0,
+    /** Is this point on the photo that hangs next to a trip? */
+    onTile: (id, x, y) => {
+      const at = tiles.get(id);
+      return !!at && Math.max(Math.abs(at[0] - x), Math.abs(at[1] - y)) < at[2];
+    },
     outlines,
     /**
-     * One picture. scene: { clock, trips, active, trip, at, index, shown, pin, photo }, air: colours of the light.
+     * One picture. scene: { clock, trips, active, trip, at, index, shown, pin, photo }, light: colours of the hour.
      * `picture(sun, close)` may paint the ball itself, for the satellite view. Returns true while something still grows.
      */
-    paint: (scene, { air, seconds = 0, home = false, clear = true, big = 1, tight = small(), picture = null, night = null }) => {
+    paint: (
+      scene,
+      { light, seconds = 0, home = false, clear = true, big = 1, tight = small(), picture = null, night = null },
+    ) => {
       step = seconds;
       busy = false;
       const close = !!(scene.trip && scene.at);
       const sun = sunAt(scene.clock);
       cx.setTransform(dpr, 0, 0, dpr, 0, 0);
       cx.textAlign = 'start';
+      tiles.clear();
       if (clear) cx.clearRect(0, 0, W, H);
       if (picture) cx.drawImage(picture(sun, close), 0, 0, W, H);
-      else drawMap(air, sun, close, night ?? +!close);
-      if (close) drawRoute(scene, big, tight);
+      else drawMap(scene, light, sun, close, night ?? +!close);
+      if (close) drawRoute(scene, light, big, tight);
       else drawTrips(scene, home, tight);
-      if (scene.pin) bubble(scene.pin, 'pin', null, 13);
+      if (scene.pin) stop(scene.pin, 'pin', null, 24);
       return busy;
     },
   };
