@@ -10,7 +10,8 @@ const PEAKS = 44;
 let context;
 const audio = () => {
   context ??= new (globalThis.AudioContext || globalThis.webkitAudioContext)();
-  context.resume();
+  // Stays pending until somebody has tapped the page, and fails if they leave before.
+  context.resume().catch(() => {});
   return context;
 };
 export const clock = (s) => Math.floor(s / 60) + ':' + String(Math.round(s) % 60).padStart(2, '0');

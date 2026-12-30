@@ -1,5 +1,5 @@
 // Reading a chat or photos: choose the file, watch the messages find their places, correct what is wrong, keep it.
-import { $, $$, esc, focusTitle, panel, pickFiles, small, still, toast } from './dom.js';
+import { $, $$, esc, focusTitle, hideToast, panel, pickFiles, small, still, toast } from './dom.js';
 import { S, demoMoments, flag, ownMoments, point, setFlag, utc } from './state.js';
 import { HOUR } from './geo.js';
 import { curveThrough, layout, onScreen, positionAt, redraw, scene, setFollow, setTap, zoomFor } from './globe.js';
@@ -9,6 +9,7 @@ import { SAMPLE, sampleClock } from './samplechat.js';
 import { allCities, nearestIn, timeAt } from './places.js';
 import { indexPlaces } from './mentions.js';
 import { assemble } from './assemble.js';
+import { judge } from './story.js';
 import { asMoments, fromChat, fromPhotos, keepTrips } from './drafts.js';
 import { bindPlaceField, placeField } from './placefield.js';
 import { isImage, readPhoto } from './photos.js';
@@ -46,7 +47,8 @@ const wholeGlobe = () => {
 };
 export const leaveRead = () => {
   skip();
-  job?.urls?.forEach((url) => URL.revokeObjectURL(url));
+  for (const trip of job?.trips || [])
+    for (const m of trip.moments) for (const p of m.photos) if (p.url.startsWith('blob:')) URL.revokeObjectURL(p.url);
   job = null;
 };
 
@@ -122,7 +124,7 @@ export const readFiles = async (list) => {
     toast(t('chatNone'));
     return showRead();
   }
-  toast('', { ms: 1 });
+  hideToast();
   let before = null;
   try {
     before = localStorage.getItem(ME);
@@ -135,7 +137,7 @@ export const readFiles = async (list) => {
     } catch {}
     const all = people(messages);
     const to = all.length === 2 ? all.find((p) => p !== name) : title || t('theGroup');
-    readMessages({ messages, files, me: name, to });
+    readMessages({ messages, files, me: name, to, ready });
   };
   if (me) return ready(me);
   whoAreYou(messages, ready);
@@ -153,8 +155,8 @@ const whoAreYou = (messages, ready) => {
 
 /* ---------- 2. Reading ---------- */
 let index = null;
-const readMessages = async ({ messages, files, me, to, sample = false }) => {
-  const mine = (job = { messages, files, me, to, sample, urls: [], extra: [] });
+const readMessages = async ({ messages, files, me, to, ready = null, sample = false }) => {
+  const mine = (job = { messages, files, me, to, ready, sample, extra: [] });
   enter(
     `<div class="count"><h1><b id="r-n">0</b> ${t('messagesRead')}</h1><p class="sub">${t('stillReading')}</p></div>`,
     'flowing',
@@ -168,6 +170,9 @@ const readMessages = async ({ messages, files, me, to, sample = false }) => {
   }
   index ??= indexPlaces(cities);
   mine.cities = cities;
+  // A long chat keeps the processor busy for a moment, so let the page show up first.
+  await new Promise((painted) => requestAnimationFrame(() => setTimeout(painted)));
+  if (mine !== job) return;
   if (!sample) step('read');
   look();
   await loadPictures(mine);
@@ -200,7 +205,6 @@ const loadPictures = async (mine) => {
   const load = async (p) => {
     try {
       p.url = URL.createObjectURL(await p.blob());
-      mine.urls.push(p.url);
     } catch {
       p.gone = true;
     }
@@ -222,10 +226,13 @@ const countAndFlow = async (mine) => {
   // At most seven, spread over everything that was found.
   const every = Math.max(1, all.length / 7);
   const kept = all.filter((_, i) => Math.floor(i / every) !== Math.floor((i - 1) / every)).slice(0, 7);
-  const own = messages.filter((x) => x.who === me && x.text && x.text.length < 90 && !/https?:|\d{5}/.test(x.text));
+  // Somebody may look over your shoulder: nothing private runs across the screen.
+  const harmless = (x) => x.text && x.text.length < 90 && !judge(x.text).secret;
   const rows = [];
   kept.forEach((k, i) => {
-    const near = own.filter((x) => Math.abs(x.u - k.u) < 48 * HOUR && x.text !== k.text && !k.text.includes(x.text)).slice(0, 2);
+    const near = messages
+      .filter((x) => x.who === me && Math.abs(x.u - k.u) < 48 * HOUR && harmless(x) && !k.text.includes(x.text))
+      .slice(0, 2);
     rows.push(...near.map((x) => ({ text: x.text, who: '', stop: -1 })), { text: k.text, who: '', stop: i });
   });
   const counter = $('r-n');
@@ -322,7 +329,7 @@ const showFound = (at = 0) => {
       ? ''
       : t(messages ? 'foundNothingWhy' : 'noDates');
   enter(
-    `<header class="result"><h1>${title}</h1><p class="sub">${why}</p></header>
+    `<header class="result"><h1>${title}</h1><p class="sub">${why}</p>${messages && !sample && people(messages).length > 1 ? `<p class="note">${t('readAs', esc(job.me))} <button class="t" id="r-who">${t('notMe')}</button></p>` : ''}</header>
     ${questions.map(questionCard).join('')}
     ${trips
       .map(
@@ -340,6 +347,7 @@ const showFound = (at = 0) => {
   $('r-no').onclick = () => go.home();
   if ($('r-again')) $('r-again').onclick = () => pickFiles(messages ? 'chatfile' : 'files', (list) => readFiles(list));
   if ($('r-keep')) $('r-keep').onclick = keep;
+  if ($('r-who')) $('r-who').onclick = () => whoAreYou(messages, job.ready);
   updateKeep();
   $$('.found').forEach(bindCard);
   $$('[data-trip]').forEach((b) => {
@@ -552,7 +560,7 @@ const keep = async () => {
 
 /* ---------- Photos ---------- */
 const readPhotos = async (files) => {
-  const mine = (job = { messages: null, count: files.length, urls: [], to: '', extra: [], questions: [], placed: [] });
+  const mine = (job = { messages: null, count: files.length, to: '', extra: [], questions: [], placed: [] });
   enter(
     `<div class="count"><h1><b id="r-n">0</b> ${t('photosRead')}</h1><p class="sub">${t('stillReadingPhotos')}</p></div>`,
     'flowing',

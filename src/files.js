@@ -16,9 +16,14 @@ export const saveBackup = async () => {
   await saveFile(await makeBackup(), `spur-${new Date().toLocaleDateString('sv')}.json`);
   toast(t('backupDone'));
 };
-/** Safari deletes what a page has stored after seven days without a visit, unless the page is on the home screen. */
-export const forgetful = () =>
-  S.solo && /^((?!chrome|chromium|android|crios|fxios).)*safari/i.test(navigator.userAgent) && !navigator.standalone;
+/** Safari, and every browser on an iPhone, deletes what a page has stored after seven days without a visit.
+ *  A page on the home screen is spared. */
+export const forgetful = () => {
+  const { userAgent, standalone, maxTouchPoints } = navigator;
+  const apple = /iPhone|iPad|iPod/.test(userAgent) || (/Macintosh/.test(userAgent) && maxTouchPoints > 1);
+  const safari = /^((?!chrome|chromium|android).)*safari/i.test(userAgent);
+  return S.solo && (apple || safari) && !standalone;
+};
 export const canSave = () => S.solo || !!downloads;
 /** On a phone the share sheet is the shortest way to a messenger, elsewhere the file is saved. */
 export const sendFile = async (blob, filename) => {

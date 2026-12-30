@@ -18,6 +18,7 @@ import { squeeze, unsqueeze } from '../src/squeeze.js';
 import { qrCode } from '../src/qr.js';
 import { pickMoment, wallClock } from '../src/now.js';
 import { dictionaries } from '../src/i18n.js';
+import { about } from '../src/abouttext.js';
 import { CREDIT, sampleMoments } from '../src/sample.js';
 import { current as stampIsCurrent } from '../tools/stamp.mjs';
 
@@ -475,6 +476,18 @@ test('A trip travels in a link and comes back whole', () => {
     [back.name, back.stops[0].texts, back.stops[1].t, back.stops[1].o],
     [odd.name, odd.stops[0].texts, '2025-12-31T06:00', -11.5],
   );
+});
+test('The numbers on the page behind Spur are true', () => {
+  for (const [lang, bytes] of [
+    ['de', '292 Byte'],
+    ['en', '282 bytes'],
+  ]) {
+    const ms = sampleMoments(lang).filter((m) => m.id.startsWith('demo-j'));
+    const stops = ms.map((m) => ({ ...m, texts: m.chat.map((c) => ({ w: c.w, text: c.text })) }));
+    assert.equal(`${encodeTrip({ name: ms[0].trip, stops }).size} ${bytes.split(' ')[1]}`, bytes);
+    assert.ok(about[lang].numbers.some(([n]) => n === bytes));
+  }
+  assert.deepEqual(Object.keys(about.de), Object.keys(about.en));
 });
 test('Links that were sent once keep working', () => {
   // Written down when the format was finished. If this fails, the format has changed and needs a new version number.

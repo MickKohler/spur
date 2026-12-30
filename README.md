@@ -1,67 +1,82 @@
 # Spur
 
-**A travel journal on a globe that builds itself from your photos and chats.** In English and German.
+**You already wrote your travel diary. Spur finds it in your chats and puts it on a globe.** In English and German.
 
 ### [Open Spur →](https://mickkohler.github.io/spur/)
 
-No login. It opens with example trips; anything you add stays in your browser.
+No account, no upload. It starts with an example, your own chat takes about a minute.
 
-![A trip through Japan at night, satellite view](docs/trip-night.jpg)
+![Messages leave a chat, turn into light and land where they were written](docs/opening.webp)
 
-## The problem
+## The bet
 
-Almost everyone wants to remember their trips. Almost nobody keeps a diary on the road. But the most honest entries already exist: they are the messages you sent to friends and family. They are just buried in a chat, without a place.
+Journal apps ask you to write while you travel. The camera keeps simply everything. And afterwards nobody picks anything out.
 
-**The idea:** drop in your photos and a WhatsApp export. Photos know where and when. Messages know what it felt like. Spur puts both on the map, in the right spot, at the right hour.
+Out of eight hundred photos you sent maybe eleven, and a few sentences with them. At that moment you decided what was worth telling. **Sending is choosing.** Spur bets that this is your diary, and that it only needs to be found.
+
+## What happens
 
 |  |  |
 |---|---|
-| ![Start page](docs/home.jpg) | ![Choosing messages from a chat](docs/chat.jpg) |
-| ![A postcard made from a moment](docs/postcard.jpg) | ![Phone view](docs/phone.jpg) |
+| ![What was found, with a reason for each message](docs/found.jpg) | **1. Open a chat.** Spur reads the export in your browser and looks at your own messages only. It works out where you were ("On the train, we are almost in Shizuoka"), when you were back home, and which messages tell something. Every suggestion comes with its reason. |
+| ![A trip on the globe](docs/trip.jpg) | **2. Ride along.** One scroll moves the camera, the clock and the light. The colours come from the real height of the sun at that hour, so Kyoto at 05:48 looks like dawn. |
+| ![A postcard whose stamp holds the whole trip](docs/stamp.jpg) | **3. Send it.** The stamp on the postcard *is* the trip: a code with every stop and every word, 282 bytes for the example. Scan it, and the trip opens. There is no server in between. Or send a link, or a film made on your device. |
+| ![A year ago today in Naples](docs/home.jpg) | **4. Come back.** The home page reminds you of an anniversary, or of the place where it is as late right now as it was back then. |
 
-## What it does
+Photos join in as well. Phones remove the location before a web page gets the picture, so a photo finds its place by its time, next to what you wrote. WhatsApp, Telegram, Instagram and Messenger exports work. On Android you can share a chat straight to Spur.
 
-- **Read photos.** Place and time come from the files. They become moments, moments become trips.
-- **Read a chat.** Spur suggests what sounds like an experience and skips "ok", links and rent. You tick what stays. Voice notes and shared locations come along.
-- **Ride along.** Scroll or pull the sun, and fly the route. Globe and page take on the real daylight of that moment.
-- **Map or satellite.** A colourful map, or a cloud-reduced image of the Earth built from Sentinel-2 data.
-- **Private by default.** Every moment is shared one by one, or never.
-- **Postcards.** Any moment becomes an image to send.
+![Three phone screens](docs/phone.jpg)
 
-## Product decisions
+## Measured
 
-| Decision | Why |
+| Question | Result |
 |---|---|
-| Only your own messages are ever suggested or stored | The other person never agreed to be in your diary. |
-| Rules instead of AI for picking messages | The chat never leaves the browser, and every pick can be explained (`src/chat.js`, `score`). |
-| No GPS tracking | It costs battery and trust. The photos already know the way. |
-| No likes, no followers | They turn a diary into a stage. |
-| Deleting waits seven seconds | A memory cannot be re-created, so there is an undo instead of an "Are you sure?" |
+| Does it find a trip among everyday messages? | 72 of 72 hidden trips, 98 % of their stops, 80 % of their stories |
+| Does it invent trips? | 9 reported in 849 months of everyday life with nothing hidden. At least one was real: somebody actually went to Japan. |
+| How long does it take? | About 0.1 s for a chat with a few thousand messages |
+| Does anything leave the browser? | No. A content security policy forbids it, and every click test fails on any request that is not for Spur's own files. |
 
-**Hypothesis, not yet tested with users:** someone with photos and a chat export has a journal they want to look at again in under two minutes.
+Everyday life is the [NUS SMS Corpus](https://github.com/kite1988/nus-sms-corpus) (Chen and Kan, 2013), real text messages from 46 people. The hidden trips are written by hand, so with real travellers Spur will miss more than this suggests. Repeat it with `node tools/measure.mjs`.
+
+## Decisions, and what they cost
+
+| Decision | Why | Price |
+|---|---|---|
+| Only your own messages | The other person never agreed to be in your diary. | "How is Porto?" would have been a good hint. Spur looks away. |
+| Rules instead of AI | The chat stays on the device, and every pick can be explained. | Irony and dialect are lost on it. |
+| No server, no account | Nothing to leak, nothing to pay, links never expire. | Phone and laptop know nothing about each other. |
+| No GPS in the background | It costs battery and trust, and you would have to think of it beforehand. | Stops instead of a line along the road. |
+| Never suggest love, illness, quarrels or money | A diary should not ambush anybody. | Some of the best stories are among them. |
+| Deleting waits seven seconds | A memory cannot be re-created. | None so far. |
+
+## Not proven yet
+
+Nobody outside the project has tested Spur. These are the assumptions, riskiest first:
+
+1. **Trust.** Does anybody export a private chat because a page says that it stays in the browser? The page offers proof: switch off the internet, it still works.
+2. **Value.** Does somebody keep their first trip and open it again a week later? If fewer than three in ten do, the idea is wrong.
+3. **Access.** WhatsApp can change its export at any time. With advanced chat privacy switched on, it is already gone.
+
+The next step is five people, one chat each, and watching without helping. For that, the page ["Behind Spur"](https://mickkohler.github.io/spur/) (in the menu) counts five steps in the browser of whoever tests. They can copy them and send them by hand. Nothing is collected.
+
 **North star:** trips opened again more than seven days after they were made.
-**Guardrails:** time from import to first finished trip; share of suggested messages that people untick.
+**Guardrails:** time from file to first kept trip, share of suggestions that people take out.
 
-## Design
+## Under the hood
 
-- One scroll moves everything. Cards glide past, and the camera, the clock and the light follow along.
-- All colours come from the calculated height of the sun, so every card has the light of its own hour.
-- The slider at the bottom is that sun. It sets and turns into a moon as the trip goes on.
-- Writing is a sentence ("I was in … on … on the trip …"), not a form.
-- A photo you tap flies to its place in the next view instead of jumping.
-- Checked with axe for WCAG AA. Motion is off for people who ask their system for less of it.
-
-The first version looked like a printed travel poster. It is still in the history of `main`.
+- **Places without tracking.** `src/mentions.js` tells "landed in Lisbon" from "are you in Lisbon?", "mum is in Hamburg" and "nach Essen suchen" (Essen is a city, and German for food). `src/assemble.js` turns such signs into stays and trips: "tomorrow to Matera" places the next evening's story there, a train cannot reach Lagos in Nigeria, and a place you name every month is home.
+- **A trip in 282 bytes.** `src/squeeze.js` predicts each bit from what came before, having read a page of travel talk first. For such short texts it needs a third less than ZIP. `src/qr.js` writes the code itself, `src/link.js` the format. Locations are rounded to about 300 m.
+- **Words turn into light.** `src/fx.js` samples the letters of a message as they are laid out on the page and lets them fly to a point on the turning globe.
+- **One painter, three stages.** `src/paint.js` draws the globe for the page, the postcard and the film. It only computes the coast in view, about fifty times less work per frame on a slow phone. A test compares it with the complete map, pixel by pixel.
+- **No build step, no framework.** Modules as the browser loads them, three small libraries, 200 KB of code and map before the pictures.
 
 ## Run it
-
-No build step, no account, no tracking.
 
 ```bash
 npm start
 ```
 
-Then open <http://localhost:8123>. A self-hosted copy keeps everything in your browser (IndexedDB), works offline and can save backups. Sharing with other people currently only works in the version on claude.ai.
+Then open <http://localhost:8123>. Everything you add stays in your browser (IndexedDB), works offline and can be saved as a backup.
 
 ```bash
 npm install
@@ -69,30 +84,32 @@ npm test
 npm run e2e
 ```
 
-## Code
+`npm run e2e` clicks through the app on a large screen and on a phone, in Chrome. `BROWSER=firefox` and `BROWSER=webkit` try the others, on GitHub all three run with every push. After changing a file, `npm run stamp` renews the offline version; a test reminds you.
 
-| File | Job |
+| Files | Job |
 |---|---|
-| `src/state.js` | Data model and what is visible to whom |
-| `src/storage.js` | claude.ai database or IndexedDB, undo, backups |
-| `src/globe.js`, `src/earth.js` | Camera and drawing, satellite globe in WebGL2 |
-| `src/light.js`, `src/geo.js` | Sun, colours, distances, time zones |
-| `src/chat.js`, `src/match.js`, `src/cluster.js` | WhatsApp parser, matching, photos to trips |
-| `src/motion.js` | Photos that fly between views |
-| `src/home.js`, `src/trip.js`, `src/write.js`, `src/chatimport.js`, `src/postcard.js` | The views |
+| `src/chat.js`, `src/story.js`, `src/mentions.js`, `src/names.js`, `src/assemble.js`, `src/cluster.js` | From a chat or photos to trips. Pure functions, tested without a browser. |
+| `src/read.js`, `src/drafts.js`, `src/river.js`, `src/fx.js` | Reading, watching, correcting, keeping |
+| `src/link.js`, `src/squeeze.js`, `src/qr.js`, `src/share.js`, `src/postcard.js`, `src/film.js` | Sending |
+| `src/globe.js`, `src/paint.js`, `src/earth.js`, `src/light.js`, `src/geo.js` | Camera, drawing, satellite view in WebGL2, sun, time zones |
+| `src/home.js`, `src/opening.js`, `src/now.js`, `src/trip.js`, `src/write.js`, `src/about.js` | The views |
+| `src/state.js`, `src/storage.js`, `src/files.js`, `src/steps.js` | Data, saving, undo, backups |
 
 ## Known limits
 
+- Exports differ by phone and language. German, English, iOS and US styles of WhatsApp are covered by tests with made-up data, Telegram, Instagram and Messenger only after their documented formats.
+- iMessage and Signal have no export that Spur could read.
+- Spur understands German and English messages.
+- Safari deletes what a page has stored after seven days without a visit, unless the page is on the home screen. Spur says so and offers a backup.
 - Satellite detail ends at about 1.6 km per pixel: fjords yes, streets no.
-- WhatsApp export formats differ by phone and language. German, English, iOS and US styles are covered by tests with made-up data.
-- Photos sent through messengers usually lose their location. Use the originals.
 - Voice notes are limited to about one minute.
 
 ## Credits
 
+- Everyday messages for measuring: Tao Chen and Min-Yen Kan (2013), [Creating a Live, Public Short Message Service Corpus: The NUS SMS Corpus](http://link.springer.com/article/10.1007%2Fs10579-012-9197-9). Not part of this repository.
 - Satellite image: contains modified Copernicus Sentinel data 2019 (Sentinel-2 L2A 120m Mosaic, AWS Open Data), combined from several dates to reduce clouds. Polar regions: NASA Blue Marble. Sea floor and borders: Natural Earth.
 - City lights at night: NASA image, sharpened with points calculated from GeoNames population figures. Not a measurement.
 - Example photos: Flickr, CC BY 2.0, authors named under each photo and in `src/sample.js`. The example trips are made up.
-- Places: GeoNames (CC BY 4.0). Fonts: Funnel Display and Funnel Sans (OFL). Libraries: d3-geo, topojson-client, exifr.
+- Places: GeoNames (CC BY 4.0). Everyday words among place names: [FrequencyWords](https://github.com/hermitdave/FrequencyWords) (CC BY-SA 4.0). Fonts: Funnel Display and Funnel Sans (OFL). Libraries: d3-geo, topojson-client, exifr.
 
-Built with Claude Code. Code licensed under [MIT](LICENSE); data, photos and fonts keep their own licences.
+An idea by Mick Kohler, built with Claude Code. Code licensed under [MIT](LICENSE); data, photos and fonts keep their own licences.
