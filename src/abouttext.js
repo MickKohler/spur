@@ -113,7 +113,7 @@ export const about = {
   en: {
     title: 'Sending is choosing',
     lead: [
-      'Journal apps ask you to write while you travel. The camera keeps simply everything. And afterwards nobody picks anything out.',
+      'Journal apps ask you to write while you travel. The camera simply keeps everything. And afterwards nobody ever picks the good ones.',
       'Out of eight hundred photos you sent maybe eleven, and a few sentences with them. At that moment you decided what was worth telling. Spur bets that this is your diary.',
     ],
     tryTitle: 'Would Spur keep this?',
@@ -183,14 +183,14 @@ export const about = {
     ],
     beforeTitle: 'Thrown away twice',
     before: [
-      ['docs/before-1.jpg', 'A travel poster. It had character, but it was strict and jerky.'],
-      ['docs/before-2.jpg', 'Soft and colourful. Only, the home page told nobody what Spur can do.'],
+      ['docs/before-1.jpg', 'A travel poster. It had character, but it felt stiff and jerky.'],
+      ['docs/before-2.jpg', 'Soft and colourful. But the home page told nobody what Spur does.'],
     ],
     openTitle: 'What is not proven yet',
     open: [
       [
         'Trust',
-        'Does anybody export a private chat just because it says that it stays in the browser? That is the riskiest assumption of all.',
+        'Does anybody export a private chat just because a page says that it stays in the browser? That is the riskiest assumption of all.',
       ],
       [
         'Value',
