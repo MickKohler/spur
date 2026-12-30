@@ -67,7 +67,9 @@ const one = async (v, [width, height], round) => {
         .evaluate(async () => {
           const { drawFront } = await import('/src/postcard.js');
           const { trips } = await import('/src/state.js');
-          const c = await drawFront(trips()[0], 0);
+          const { curveThrough } = await import('/src/globe.js');
+          const trip = trips()[0];
+          const c = await drawFront({ ...trip, curve: curveThrough(trip.ms) }, 0);
           const d = c.getContext('2d').getImageData(700, 200, 40, 40).data;
           return [0, 1, 2, 3].map((k) => Math.round(d.filter((_, i) => i % 4 === k).reduce((a, v) => a + v, 0) / 1600)).join('/');
         })
