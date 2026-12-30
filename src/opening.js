@@ -28,7 +28,15 @@ export const playOpening = async () => {
     return { text, who: who === SAMPLE[lang].me ? '' : who, stop: moments.findIndex((m) => m.id === KEPT[i]) };
   });
   await wait(Promise.all([mapReady, document.fonts?.load('600 30px "Spur Display"')]), 3000);
-  await runRiver({ rows, moments, k: small() ? 3.1 : 3.6, seconds: 4.4, lead: 1.8, leave: t('skip') });
+  await runRiver({
+    rows,
+    moments,
+    k: small() ? 3.1 : 3.6,
+    seconds: 4.4,
+    lead: 1.8,
+    focus: small() ? 0.62 : 0.45,
+    leave: t('skip'),
+  });
   S.seen = true;
   setFlag('spur-seen', true);
   body.remove('opening');

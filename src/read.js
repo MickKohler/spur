@@ -18,6 +18,9 @@ import { runRiver, skip } from './river.js';
 import { hush } from './audio.js';
 import { forgetful, saveBackup } from './files.js';
 import { step } from './steps.js';
+import { qrCode } from './qr.js';
+import { stampOf } from './postcard.js';
+import { forPhone } from './share.js';
 import { date, lang, locale, t } from './i18n.js';
 import { go } from './router.js';
 
@@ -28,6 +31,7 @@ const number = (n) => n.toLocaleString(locale());
 
 const enter = (html, kind = '') => {
   hush();
+  document.querySelector('.tophone')?.remove();
   S.view = 'read';
   document.body.className = `read ${kind}`;
   $('dial').hidden = true;
@@ -47,6 +51,7 @@ const wholeGlobe = () => {
 };
 export const leaveRead = () => {
   skip();
+  document.querySelector('.tophone')?.remove();
   for (const trip of job?.trips || [])
     for (const m of trip.moments) for (const p of m.photos) if (p.url.startsWith('blob:')) URL.revokeObjectURL(p.url);
   job = null;
@@ -54,26 +59,66 @@ export const leaveRead = () => {
 
 /* ---------- 1. Which chat? ---------- */
 const APPLE = /iPhone|iPad|Mac/i.test(globalThis.navigator?.userAgent || '');
-const PHONES = ['iPhone', 'Android', 'other'];
-export const showRead = ({ sample = false, files = null, from = APPLE ? 0 : 1 } = {}) => {
+const WAYS = { laptop: 'howLaptop', iphone: 'howIphone', android: 'howAndroid', other: 'howOther' };
+// Next to a mouse there is usually no chat to export, but WhatsApp Web is one tab away.
+const atDesk = () => !small() && matchMedia('(hover:hover) and (pointer:fine)').matches;
+export const showRead = ({ sample = false, files = null, text = '', from = null } = {}) => {
   leaveRead();
   if (sample) return readSample();
   if (files) return readFiles(files);
-  const steps = t(['howIphone', 'howAndroid', 'howOther'][from]);
+  if (text) return readText(text);
+  const desk = atDesk();
+  from ??= desk ? 'laptop' : APPLE ? 'iphone' : 'android';
+  const names = { laptop: t('laptop'), iphone: 'iPhone', android: 'Android', other: t('otherChats') };
+  const tabs = Object.keys(WAYS).filter((k) => desk || k !== 'laptop');
   enter(`<div class="ask"><h1>${t('askTitle')}</h1><p class="sub">${t('askWhy')}</p>
-    <div class="phones" role="group" aria-label="${t('askPhone')}">${PHONES.map((name, i) => `<button aria-pressed="${i === from}" data-p="${i}">${i === 2 ? t('otherChats') : name}</button>`).join('')}</div>
-    <ol class="how">${steps.map((x) => `<li>${x}</li>`).join('')}</ol>
-    <div class="ways"><button class="go" id="r-chat">${t('chatOpen')}</button><button class="soft" id="r-photos">${t('photosOpen')}</button></div>
+    <div class="phones" role="group" aria-label="${t('askPhone')}">${tabs.map((k) => `<button aria-pressed="${k === from}" data-p="${k}">${names[k]}</button>`).join('')}</div>
+    <ol class="how">${t(WAYS[from])
+      .map((x) => `<li>${x}</li>`)
+      .join('')}</ol>
+    <div class="ways">${
+      from === 'laptop'
+        ? `<button class="go" id="r-paste">${t('pasteGo')}</button><button class="soft" id="r-chat">${t('fileOpen')}</button>`
+        : `<button class="go" id="r-chat">${t('chatOpen')}</button>`
+    }<button class="soft" id="r-photos">${t('photosOpen')}</button></div>
     <p class="note">${t('noChat')} <button class="t" id="r-sample">${t('sampleOpen')}</button></p>
-    ${from === 2 ? '' : `<p class="note">${t('greyExport')}</p>`}<p class="note" id="r-plane" hidden>${t('airplane')}</p></div>`);
+    ${/iphone|android/.test(from) ? `<p class="note">${t('greyExport')}</p>` : ''}<p class="note" id="r-plane" hidden>${t('airplane')}</p></div>`);
   // Once everything is stored for offline use, the promise can be put to the test.
   if (navigator.serviceWorker?.controller) $('r-plane').hidden = false;
   wholeGlobe();
   allCities();
-  $$('[data-p]').forEach((b) => (b.onclick = () => showRead({ from: +b.dataset.p })));
+  $$('[data-p]').forEach((b) => (b.onclick = () => showRead({ from: b.dataset.p })));
+  if ($('r-paste')) $('r-paste').onclick = paste;
+  if (desk) offerPhone();
   $('r-chat').onclick = () => pickFiles('chatfile', (list) => readFiles(list));
   $('r-photos').onclick = () => pickFiles('files', (list) => readFiles(list));
   $('r-sample').onclick = () => readSample();
+};
+
+/** The chat itself lies on the phone, so a stamp takes you there. */
+const offerPhone = () => {
+  const link = forPhone();
+  const box = document.createElement('aside');
+  box.className = 'tophone';
+  box.dataset.link = link;
+  box.innerHTML = `<p>${t('toPhone')}</p>`;
+  box.append(stampOf(qrCode(link)));
+  document.body.append(box);
+};
+const paste = async () => {
+  let text;
+  try {
+    text = await navigator.clipboard.readText();
+  } catch {
+    return toast(t('pasteKeys', APPLE ? '⌘ V' : t('ctrlV')));
+  }
+  readText(text);
+};
+/** Copied messages. WhatsApp Web puts name and time in front of each one, as soon as there are several. */
+const readText = (text) => {
+  if (openChat(text)) return;
+  toast(t('pasteBad'), { ms: 7000 });
+  if (S.view !== 'read' || !document.querySelector('.ask')) showRead();
 };
 
 const readSample = () => {
@@ -115,14 +160,17 @@ export const readFiles = async (list) => {
     toast(t('chatBad'));
     return showRead();
   }
+  if (openChat(text, { files, images, name: chat.name })) return;
+  toast(t('chatNone'));
+  showRead();
+};
+/** Starts with the messages in `text`, or returns false if there are none. */
+const openChat = (text, { files = [], images = [], name = '' } = {}) => {
   let messages = [];
   try {
     messages = /^\s*\{/.test(text) ? parseJson(text) : parse(text);
   } catch {}
-  if (!messages.length) {
-    toast(t('chatNone'));
-    return showRead();
-  }
+  if (!messages.length) return false;
   hideToast();
   let before = null;
   try {
@@ -131,7 +179,7 @@ export const readFiles = async (list) => {
   // Photos that do not belong to the chat get their turn afterwards, when it is known where you were.
   const sent = new Set(messages.map((m) => m.file));
   const rest = images.filter((f) => !sent.has(f.name));
-  const title = chatName(chat.name) || messages.title;
+  const title = chatName(name) || messages.title;
   const me = whoAmI(messages, title, before);
   const ready = (name) => {
     try {
@@ -141,12 +189,15 @@ export const readFiles = async (list) => {
     const to = all.length === 2 ? all.find((p) => p !== name) : title || t('theGroup');
     readMessages({ messages, files, me: name, to, ready, rest });
   };
-  if (me) return ready(me);
-  whoAreYou(messages, ready);
+  if (me) ready(me);
+  else whoAreYou(messages, ready, title);
+  return true;
 };
 
-const whoAreYou = (messages, ready) => {
-  const names = people(messages).slice(0, 40);
+const whoAreYou = (messages, ready, title) => {
+  // On an iPhone the group itself "says" who joined and left.
+  const all = people(messages);
+  const names = all.filter((name) => all.length < 3 || name !== title).slice(0, 40);
   enter(`<div class="ask"><h1>${t('whoAreYou')}</h1><p class="sub">${t('whoWhy', number(messages.length))}</p>
     <div class="who">${names.map((p, i) => `<button data-w="${i}">${esc(p)}</button>`).join('')}</div>
     <p class="note"><button class="t" id="r-no">${t('cancel')}</button></p></div>`);
@@ -234,11 +285,19 @@ const countAndFlow = async (mine) => {
   // Somebody may look over your shoulder: nothing private runs across the screen.
   const harmless = (x) => x.text && x.text.length < 90 && !judge(x.text).secret;
   const rows = [];
+  const shown = new Set(kept.flatMap((k) => k.text.split('\n')));
   kept.forEach((k, i) => {
+    // Two everyday messages from around that time, none of them twice.
     const near = messages
-      .filter((x) => x.who === me && Math.abs(x.u - k.u) < 48 * HOUR && harmless(x) && !k.text.includes(x.text))
+      .filter(
+        (x) => x.who === me && Math.abs(x.u - k.u) < 48 * HOUR && harmless(x) && !shown.has(x.text) && !k.text.includes(x.text),
+      )
+      .sort((a, b) => Math.abs(a.u - k.u) - Math.abs(b.u - k.u))
+      .filter((x) => !shown.has(x.text) && shown.add(x.text))
       .slice(0, 2);
-    rows.push(...near.map((x) => ({ text: x.text, who: '', stop: -1 })), { text: k.text, who: '', stop: i });
+    near.push(k);
+    near.sort((a, b) => a.u - b.u);
+    rows.push(...near.map((x) => ({ text: x.text, who: '', stop: x === k ? i : -1 })));
   });
   const counter = $('r-n');
   // The first time there is time to read along. After that it is brief.

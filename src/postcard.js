@@ -218,6 +218,15 @@ const drawStamp = (g, grid, right, top) => {
   });
   return { x, size };
 };
+/** Only the stamp, for the page itself. */
+export const stampOf = (grid) => {
+  const canvas = paper(560, 560);
+  const { size } = drawStamp(canvas.getContext('2d'), grid, 520, 24);
+  // cut to what was drawn, with room for the shadow
+  const cut = paper(size + 64, size + 64);
+  cut.getContext('2d').drawImage(canvas, 520 - size - 32, 24 - 16, size + 64, size + 64, 0, 0, size + 64, size + 64);
+  return cut;
+};
 /** The postmark keeps clear of the code, otherwise nobody could scan it. */
 const drawPostmark = (g, m, x, y, r) => {
   g.save();

@@ -39,6 +39,15 @@ let held = false;
 const spin = { lon: 0, lat: 0 }; // momentum after a drag
 
 export const redraw = () => (dirty = true);
+/** At home on a phone: the room between the last words and the trips. The buttons may float on the globe. */
+const roomBelowWords = () => {
+  const find = (selector) => $('panel').querySelector('.hello ' + selector);
+  const end = (e) => (e ? e.offsetTop + e.offsetHeight : 0);
+  const top = Math.max(...['h1', '.sub', '.note', '.quote'].map((x) => end(find(x)))) + 10;
+  const bottom = end(find('.ways')) || $('panel').querySelector('.shelf')?.offsetTop || H * 0.8;
+  if (top < 20 || bottom - top < 120) return null;
+  return { y: (top + bottom) / 2, r: Math.min(W * 0.44, H * 0.21, (bottom - top) / 2) };
+};
 export const layout = () => {
   dpr = slow ? 1 : Math.min(2, devicePixelRatio || 1);
   W = innerWidth;
@@ -49,12 +58,13 @@ export const layout = () => {
     // While there is only text to read, the globe looks in from the corner.
     const aside = S.view === 'about' || (S.view === 'read' && !scene.trip);
     goal.x = aside ? W * 1.02 : W / 2;
-    goal.y = aside
-      ? H * 0.075
-      : H * { home: 0.575, trip: 0.23, read: document.body.classList.contains('flowing') ? 0.4 : 0.18, write: 0.13 }[S.view];
+    // While messages run by, it leaves the lower half to them.
+    const flowing = ['flowing', 'opening'].some((name) => document.body.classList.contains(name));
+    goal.y = H * (aside ? 0.075 : flowing ? 0.4 : { home: 0.575, trip: 0.23, read: 0.18, write: 0.13 }[S.view]);
     goal.r = aside
       ? W * 0.33
       : { home: Math.min(W * 0.44, H * 0.21), trip: Math.min(W * 0.44, H * 0.19), read: H * 0.16, write: H * 0.1 }[S.view];
+    if (home && !flowing) Object.assign(goal, roomBelowWords());
   } else {
     // At home the globe is larger than the space it has. Everywhere else it stands beside the text.
     const column = home ? 0 : $('panel').offsetWidth + 40;

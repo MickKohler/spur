@@ -459,8 +459,16 @@ export const Painter = (canvas) => {
       }
     }
     const boxes = [];
+    /** Where the name of a stop goes, and the room it takes. */
+    const nameFor = (m, on, [x, y], r) => {
+      const px = (on ? 21 : 14) * big;
+      const at = y + r + px * 0.95;
+      const half = m.place.length * px * 0.29;
+      return { px, at, box: [x - half, at - px * 0.6, x + half, at + px * 0.6] };
+    };
     const order = [...ms.keys()].filter((i) => i < shown).sort((a, b) => (b === index) - (a === index));
     const spots = [];
+    const names = [];
     // The current moment claims its room first, but is drawn last, on top.
     for (const i of order) {
       const on = i === index;
@@ -470,16 +478,13 @@ export const Painter = (canvas) => {
       const crowded = !on && boxes.some(([x, y, r]) => Math.hypot(x - p[0], y - p[1]) < r + full + 3 * big);
       const r = crowded ? 4 * big : full;
       boxes.push([p[0], p[1], r]);
+      if (on) names.push(nameFor(ms[i], on, p, r).box);
       spots.push({ m: ms[i], on, r, named: on || (!crowded && full > 10 * big) });
     }
-    const names = [];
     for (const { m, on, r, named } of spots.reverse()) {
       const p = bubble(point(m), m.id, m.photos[0] && photo(m.photos[0]), r, skyOf(m));
       if (!p || !named) continue;
-      const px = (on ? 21 : 14) * big;
-      const y = p[1] + p[2] + px * 0.95;
-      const half = m.place.length * px * 0.29;
-      const box = [p[0] - half, y - px * 0.6, p[0] + half, y + px * 0.6];
+      const { px, at: y, box } = nameFor(m, on, p, p[2]);
       if (!on && names.some((q) => box[0] < q[2] && box[2] > q[0] && box[1] < q[3] && box[3] > q[1])) continue;
       names.push(box);
       label(m.place, p[0], y, px, on);
