@@ -64,6 +64,8 @@ Nobody outside the project has used Spur. The biggest question is whether anybod
 
 The next step is watching five people try it with their own chats. For that, the page "Behind Spur" in the menu counts five steps in the browser of whoever tests. They can copy them and send them by hand.
 
+What may come after that, and why there are no accounts, is in [IDEAS.md](IDEAS.md).
+
 ## How it is built
 
 There is no framework and no build step. Code, maps and fonts are about 380 KB together, the example photos come after that.
