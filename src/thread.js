@@ -25,10 +25,11 @@ export const layThread = (page, cards, { ms, colour }, more, choose) => {
     return y;
   };
   const first = (h) => middle(h) - h.offsetHeight / 2 + parseFloat(getComputedStyle(h).lineHeight) / 2;
-  const heights = cards.map((c) => first(c.querySelector('h2')));
+  // Beside the name of the place: a heading, or a field while the trip is edited.
+  const heights = cards.map((c) => (c.querySelector('h2') ? first(c.querySelector('h2')) : middle(c.querySelector('input'))));
   if (more) heights.push(middle(more));
   const swing = heights.slice(1).map((y, i) => {
-    const east = ms[i + 1] ? wrapLon(ms[i + 1].lon - ms[i].lon) : 0;
+    const east = ms[i + 1]?.lat != null && ms[i].lat != null ? wrapLon(ms[i + 1].lon - ms[i].lon) : 0;
     const side = Math.abs(east) < 0.01 ? (i % 2 ? 1 : -1) : Math.sign(east);
     return side * Math.min(small() ? 6 : 8, (y - heights[i]) * 0.05);
   });
@@ -52,17 +53,17 @@ export const layThread = (page, cards, { ms, colour }, more, choose) => {
   svg.append(...nodes);
   page.append(svg);
 };
-/** p = 2.4: the thread has been drawn 40 % of the way from the third to the fourth stop. */
-export const pullThread = (p) => {
+/** p = 2.4: the thread has been drawn 40 % of the way from the third to the fourth stop. `here`: the stop in focus. */
+export const pullThread = (p, here = Math.round(p)) => {
   if (!svg) return;
-  const i = Math.min(lengths.length - 1, Math.floor(p));
-  const length = lengths[i] + ((lengths[i + 1] ?? lengths[i]) - lengths[i]) * (p - i);
+  const i = Math.max(0, Math.min(lengths.length - 1, Math.floor(p)));
+  const length = lengths[i] + ((lengths[i + 1] ?? lengths[i]) - lengths[i]) * Math.max(0, p - i);
   for (const line of done) {
     line.style.strokeDasharray = `${length.toFixed(1)} 99999`;
     line.style.visibility = length > 0.5 ? '' : 'hidden';
   }
   nodes.forEach((n, k) => {
     n.classList.toggle('been', k <= p + 0.02);
-    n.classList.toggle('here', k === Math.round(p));
+    n.classList.toggle('here', k === here);
   });
 };

@@ -2,7 +2,7 @@
 // a new version installs in the background and takes over with the next visit.
 // The block below is written by tools/stamp.mjs, a test makes sure it is current.
 /* stamp */
-const VERSION = 'b816834ea7';
+const VERSION = 'e8f85c1faa';
 const SHELL = [
   'index.html',
   'app.css',

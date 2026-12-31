@@ -12,6 +12,7 @@ import { t } from './i18n.js';
 import { current } from './trip.js';
 import { go } from './router.js';
 import { townsAround } from './towns.js';
+import { layThread, pullThread } from './thread.js';
 
 const DRAFT = 'spur-plan';
 let plan = null; // { before: name of the trip that is edited, name, rows, gone, from, active }
@@ -99,6 +100,7 @@ export const leavePlan = () => {
   recording?.stop();
   recording = null;
   plan = null;
+  grown.disconnect();
 };
 
 /** The stops as the map wants them: in order of time, those without a date where they stand on the page. */
@@ -110,7 +112,22 @@ const onMap = () => {
     .sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : a.i - b.i))
     .map(({ r, i }) => ({ id: `plan:${i}`, row: i, place: r.place, lat: r.lat, lon: r.lon, photos: [] }));
 };
+const colourNow = (ms = onMap()) =>
+  trips().find((x) => x.name === plan.before)?.colour ?? colourAt(colourFor(plan.name.trim() || ms[0]?.place || ''));
+/** The same thread as when looking at the trip. It takes on colour stop by stop, as far as the places are known. */
+const lay = () => {
+  if (!plan || !$('p-add')) return;
+  layThread($('panel'), $$('.stop'), { ms: plan.rows, colour: colourNow() }, $('p-add'), (i) => {
+    reveal(i, true);
+    $$('.stop')[i].querySelector('input').focus({ preventScroll: true });
+  });
+  const open = plan.rows.findIndex((r) => r.lat === null);
+  pullThread(open < 0 ? plan.rows.length - 1 : open - 1, plan.active);
+};
+// Photos and long texts move everything below them.
+const grown = new ResizeObserver(lay);
 const showOnMap = () => {
+  lay();
   const ms = onMap();
   scene.trips = [];
   scene.shown = Infinity;
@@ -120,8 +137,8 @@ const showOnMap = () => {
     return redraw();
   }
   const c = centre(ms);
-  const colour = trips().find((x) => x.name === plan.before)?.colour ?? colourAt(colourFor(plan.name.trim() || ms[0].place));
-  const k = Math.min(40, zoomFor(ms) * (small() ? 0.6 : 0.9));
+  const colour = colourNow(ms);
+  const k = Math.min(90, zoomFor(ms) * (small() ? 0.6 : 0.9));
   const shown = (scene.trip = { name: 'plan', ms, colour, curve: curveThrough(ms), k, towns: scene.trip?.towns });
   townsAround(ms, k * goal.r).then((towns) => ((shown.towns = towns), redraw()));
   scene.at = { ll: [ms.at(-1).lon, ms.at(-1).lat], i: ms.length - 1, f: 0, k };
@@ -146,6 +163,8 @@ const render = () => {
     <button type="button" class="t" id="p-add">${t('addStop')}</button>
     <div class="foot"><button class="go" id="p-save">${t('keepTrip')}</button><button type="button" class="t" id="p-no">${t('cancel')}</button></div></form>`);
   renderRows();
+  grown.disconnect();
+  grown.observe($('p-stops'));
   $('p-name').oninput = (e) => {
     plan.name = e.target.value;
     keepDraft();
@@ -168,9 +187,9 @@ const renderRows = () => {
   $$('.stop').forEach((box, i) => bindRow(box, plan.rows[i]));
 };
 const boxOf = (row) => $$('.stop')[plan.rows.indexOf(row)];
-const reveal = (i) => {
+const reveal = (i, always = false) => {
   const box = $$('.stop')[i];
-  if (i > 0 && box) $('panel').scrollTop = box.offsetTop - 40;
+  if ((i > 0 || always) && box) $('panel').scrollTop = box.offsetTop - 40;
 };
 
 const bindRow = (box, row) => {

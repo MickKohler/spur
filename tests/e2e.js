@@ -698,6 +698,19 @@ const tests = {
     await page.reload();
     await page.click('#plan');
     assert.equal(await page.locator('.stop').count(), 3, 'an unfinished trip is still there');
+    // Every knot sits beside its place, also after a text has grown, and none of them can be seen through.
+    await stop(0).locator('textarea').fill('Eins\nZwei\nDrei\nVier');
+    await stop(1).locator('textarea').click();
+    await page.waitForTimeout(700);
+    const knots = await page.evaluate(() => {
+      const middle = (e) => ((r) => r.top + r.height / 2)(e.getBoundingClientRect());
+      const circles = [...document.querySelectorAll('.thread circle')];
+      return [...document.querySelectorAll('.stop')].map((s, i) => ({
+        off: Math.abs(middle(s.querySelector('input')) - middle(circles[i])),
+        fill: getComputedStyle(circles[i]).fill,
+      }));
+    });
+    for (const { off, fill } of knots) assert.ok(off < 3 && /^rgb\(/.test(fill), JSON.stringify(knots));
     await choose(page, '.stop [data-do=photos]', fixture('0.jpg'));
     await page.waitForSelector('.stop .thumbs button');
     await shot('reise-anlegen');
