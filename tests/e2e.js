@@ -706,6 +706,14 @@ const tests = {
     assert.deepEqual(await places(), ['New York', 'Philadelphia', 'Boston']);
     assert.equal(await text(page, 'h1'), 'Von New York nach Boston');
     assert.equal(await page.locator('.shots img').count(), 1);
+    assert.equal(await page.locator('.thread circle').count(), 3, 'one knot for every stop');
+    assert.deepEqual(await page.locator('.leg').allInnerTexts(), ['130 km, 3 Tage später', '435 km, 5 Tage später']);
+    assert.doesNotMatch((await page.locator('.when').allInnerTexts()).join(), /12:00/, 'nobody has said noon');
+    assert.equal(await page.locator('.more-to-say').count(), 1, 'an empty stop asks for a few words');
+    // The thread follows, and a knot leads to its stop.
+    await page.locator('.thread circle').nth(1).click();
+    await arrive(page, 'Philadelphia');
+    await page.waitForFunction(() => document.querySelectorAll('.thread .been').length === 2);
     const before = await stored(page);
     assert.deepEqual([...new Set(before.map((m) => m.o))], [-4], 'summer time on the East Coast');
 

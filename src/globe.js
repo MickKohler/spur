@@ -142,10 +142,11 @@ const viewport = () => {
 };
 export const centre = (moments) => geoCentroid({ type: 'MultiPoint', coordinates: moments.map(point) });
 export const zoomFor = (moments) => {
-  let extent = 0.02;
+  let extent = 0.001;
   const c = centre(moments);
   for (const m of moments) extent = Math.max(extent, 2 * distance(c, point(m)));
-  return Math.min(15, Math.max(1.5, (viewport() * 1.15) / extent));
+  // A weekend nearby comes as close as a week in Japan. A single place keeps its surroundings.
+  return Math.min(extent > 0.0012 ? 90 : 15, Math.max(1.5, viewport() / extent));
 };
 
 /* ---------- Route ---------- */
@@ -341,7 +342,7 @@ let onTap = () => {};
 export const setTap = (f) => (onTap = f);
 
 const zoom = (f) => {
-  cam.k = Math.max(0.8, Math.min(40, cam.k * f));
+  cam.k = Math.max(0.8, Math.min(120, cam.k * f));
   dirty = true;
 };
 const turn = (dLon, dLat) => {

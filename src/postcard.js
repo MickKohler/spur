@@ -1,5 +1,5 @@
 // A postcard in the size of a photo print (15 x 10 cm at 300 dpi). The stamp on its back is a code that holds the whole trip.
-import { point, tripStats, utc } from './state.js';
+import { hasTime, point, tripStats, utc } from './state.js';
 import { altitude, colourAt, css, lightAt, sunAt } from './light.js';
 import { Painter, photosReady } from './paint.js';
 import { openPhoto } from './photos.js';
@@ -211,7 +211,7 @@ const drawPostmark = (g, m, x, y, r) => {
   g.textBaseline = 'middle';
   g.font = `700 ${r * 0.25}px "Spur Text"`;
   g.fillText(date(m.t, { day: '2-digit', month: '2-digit', year: '2-digit' }), 0, -r * 0.14);
-  g.fillText(m.t.slice(11, 16), 0, r * 0.18);
+  if (hasTime(m)) g.fillText(m.t.slice(11, 16), 0, r * 0.18);
   const name = m.place.toUpperCase().slice(0, 18);
   g.font = `700 ${r * 0.22}px "Spur Text"`;
   const total = [...name].reduce((n, c) => n + g.measureText(c).width + r * 0.035, 0);
@@ -274,7 +274,11 @@ export const drawBack = async (trip, index, { grid, address }) => {
   g.font = '700 46px "Spur Display"';
   g.fillText(m.place, left, H - 150);
   g.font = '500 34px "Spur Text"';
-  g.fillText(`${date(m.t, { day: 'numeric', month: 'long', year: 'numeric' })}, ${t('clock', m.t.slice(11, 16))}`, left, H - 102);
+  g.fillText(
+    `${date(m.t, { day: 'numeric', month: 'long', year: 'numeric' })}${hasTime(m) ? `, ${t('clock', m.t.slice(11, 16))}` : ''}`,
+    left,
+    H - 102,
+  );
   // stamp, postmark, address
   const right = W - 90;
   if (grid) {

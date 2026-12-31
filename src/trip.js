@@ -1,8 +1,21 @@
 // Looking at a trip: cards scroll past, and the camera flies along with them.
 import { $, $$, esc, focusTitle, lightbox, panel, pickFiles, small, still, toast } from './dom.js';
-import { S, canWrite, point, senderOf, trips, tripStats, utc } from './state.js';
-import { HOUR } from './geo.js';
-import { curveThrough, damp, following, layout, onTick, positionAt, redraw, scene, setFollow, setTap, zoomFor } from './globe.js';
+import { S, canWrite, daysBetween, hasTime, point, senderOf, trips, tripStats, utc } from './state.js';
+import { HOUR, kilometres } from './geo.js';
+import {
+  curveThrough,
+  damp,
+  following,
+  goal,
+  layout,
+  onTick,
+  positionAt,
+  redraw,
+  scene,
+  setFollow,
+  setTap,
+  zoomFor,
+} from './globe.js';
 import { altitude, css, lightAt, sunAt } from './light.js';
 import { CREDIT } from './sample.js';
 import { photoSrc, removeSoon, save } from './storage.js';
@@ -11,6 +24,8 @@ import { morphTo } from './motion.js';
 import { date, locale, t } from './i18n.js';
 import { go } from './router.js';
 import { keepSent, showSend } from './share.js';
+import { layThread, pullThread } from './thread.js';
+import { townsAround } from './towns.js';
 
 const ICON = {
   play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.6v12.8c0 .9 1 1.4 1.7.9l9-6.4a1.1 1.1 0 0 0 0-1.8l-9-6.4c-.7-.5-1.7 0-1.7.9z"/></svg>',
@@ -35,7 +50,10 @@ export const current = () => (trip ? { name: trip.name, index: shown } : null);
 /* ---------- Scrolling and flying ---------- */
 const focusLine = () => feed.clientHeight * (small() ? 0.36 : 0.44);
 const measure = () => {
-  anchors = cards.map((c) => c.offsetTop + Math.min(c.offsetHeight / 2, focusLine()) - focusLine());
+  // In the middle, but never so far up that the name of the place is gone.
+  const clear = small() ? 44 : 100;
+  anchors = cards.map((c) => c.offsetTop - Math.max(clear, focusLine() - c.offsetHeight / 2));
+  layThread(feed, cards, trip, $('t-add'), (i) => (stopPlaying(), scrollTo(i)));
 };
 /** Where on the trip the scroll position is, for example 2.4. */
 const positionOf = (y) => {
@@ -54,7 +72,11 @@ const place = (p) => {
   scene.at = positionAt(trip, p, utc);
   scene.clock = scene.at.time;
   const { time, offset } = scene.at;
-  $('time').textContent = new Date(time + offset * HOUR).toISOString().slice(11, 16);
+  const nearest = trip.ms[Math.round(p)];
+  $('time').textContent = hasTime(nearest)
+    ? new Date(time + offset * HOUR).toISOString().slice(11, 16)
+    : date(nearest.t, { day: 'numeric', month: 'short' });
+  pullThread(p);
   const f = trip.ms.length > 1 ? p / (trip.ms.length - 1) : 0;
   track.style.setProperty('--at', f);
   const i = Math.round(p);
@@ -89,9 +111,9 @@ onTick((now, seconds) => {
       if (playing) rest = setTimeout(next, readingTime(trip.ms[index]));
     }
   }
-  const goal = positionOf(feed.scrollTop);
-  if (Math.abs(goal - position) < 0.0008) return position !== goal && place(goal);
-  place(still ? goal : damp(position, goal, 9, seconds));
+  const to = positionOf(feed.scrollTop);
+  if (Math.abs(to - position) < 0.0008) return position !== to && place(to);
+  place(still ? to : damp(position, to, 9, seconds));
 });
 const camera = () => ({ lon: scene.at.ll[0], lat: scene.at.ll[1], k: scene.at.k });
 // Scrolling takes the camera back after someone has turned the globe by hand.
@@ -216,11 +238,21 @@ const cardFor = (m, i) => {
         `<button data-z="${k}" aria-label="${t('photoZoom', k + 1)}"><img ${i > 2 ? 'loading="lazy"' : ''} src="${esc(photoSrc(p))}" alt="${esc(t('photoOf', m.place))}"></button>`,
     )
     .join('');
+  const said = entries(m);
+  const more = !n && isOwn() && !said.length;
   return `<article class="card ${n ? '' : 'words'}" data-m="${i}">
-    ${n ? `<div class="shots">${photos}</div>${n > 1 ? `<i class="count">1 / ${n}</i>` : ''}` : ''}
-    <div class="body"><div class="title"><h2>${esc(m.place)}</h2>${menu(m)}</div>
-      <p class="when">${esc(date(m.t, { weekday: 'long', day: 'numeric', month: 'long' }))}, ${esc(t('clock', m.t.slice(11, 16)))}</p>
-      ${entries(m).join('')}${credits(m)}</div></article>`;
+    <div class="title"><h2>${esc(m.place)}</h2>${menu(m)}</div>
+    <p class="when">${esc(date(m.t, { weekday: 'long', day: 'numeric', month: 'long' }))}${hasTime(m) ? `, ${esc(t('clock', m.t.slice(11, 16)))}` : ''}</p>
+    ${n ? `<div class="pics"><div class="shots">${photos}</div>${n > 1 ? `<i class="count">1 / ${n}</i>` : ''}</div>` : ''}
+    ${said.join('')}${more ? `<button class="t more-to-say" data-a="edit">${t('tellHere')}</button>` : ''}${credits(m)}</article>`;
+};
+/** What lies between two stops: how far, and how much later. */
+const legFor = (m, next) => {
+  if (!next) return '';
+  const km = Math.round(kilometres(point(m), point(next)));
+  const days = daysBetween(m, next);
+  const words = [km > 1 && t('km', km.toLocaleString(locale())), days > 0 && t('later', days)].filter(Boolean);
+  return `<p class="leg">${esc(words.join(', '))}</p>`;
 };
 const statsLine = () => {
   const { km, days } = tripStats(trip);
@@ -249,7 +281,7 @@ const render = () => {
   panel(`<header class="head"><button class="t back">${ICON.back}${t('allTrips')}</button>
       ${from === null ? '' : `<p class="from">${esc(t('sentBy', from))}</p>`}<h1>${esc(trip.name)}</h1><p>${esc(statsLine())}</p>
       <div class="ways">${S.sent && canWrite() ? `<button class="go" id="t-keep">${t('keepSent')}</button>` : ''}<button class="${S.sent && canWrite() ? 'soft' : 'go'}" id="t-send">${t('send')}</button>${isOwn() ? `<button class="soft" id="t-edit">${t('editTrip')}</button>` : ''}${isOwn() || (canWrite() && trip.ms[0].by) ? tripMenu() : ''}</div></header>
-    ${trip.ms.map(cardFor).join('')}${isOwn() ? `<button class="t" id="t-add">${t('addStop')}</button>` : ''}${nextStep()}<div class="tail"></div>`);
+    ${trip.ms.map((m, i) => cardFor(m, i) + legFor(m, trip.ms[i + 1])).join('')}${isOwn() ? `<button class="t" id="t-add">${t('addStop')}</button>` : ''}${nextStep()}<div class="tail"></div>`);
   cards = $$('.card');
   feed.querySelector('.back').onclick = () => go.home();
   $('t-send').onclick = () => showSend(trip, Math.max(0, shown));
@@ -329,6 +361,7 @@ export const openTrip = (name, index = 0) => {
   render();
   layout();
   trip.k = zoomFor(trip.ms);
+  townsAround(trip.ms, trip.k * goal.r).then((towns) => ((found.towns = towns), redraw()));
   measure();
   drawDial();
   index = Math.min(index, trip.ms.length - 1);

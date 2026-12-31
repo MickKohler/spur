@@ -692,7 +692,62 @@ claude-share {
 }
 .card {
   position: relative;
-  margin: 0 0 64px;
+  margin: 0;
+  padding-left: var(--gutter);
+}
+.trip,
+.plan {
+  --gutter: 46px;
+}
+/* The thread from stop to stop, the same as on the map */
+.thread {
+  position: absolute;
+  top: 0;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 1;
+}
+.thread path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-linecap: round;
+}
+.thread .ahead {
+  stroke-width: 2.8;
+  stroke-dasharray: 0.1 8.4;
+}
+.thread .cord {
+  stroke-width: 8;
+}
+.thread .core {
+  stroke: var(--trip);
+  stroke-width: 4;
+}
+.thread circle {
+  fill: var(--sky);
+  stroke: var(--ink);
+  stroke-width: 2.6;
+  pointer-events: auto;
+  cursor: pointer;
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.5s var(--out);
+}
+.thread .been {
+  fill: var(--trip);
+}
+.thread .here {
+  transform: scale(1.5);
+}
+.leg {
+  margin: 0;
+  padding: 26px 0 30px var(--gutter);
+  min-height: 74px;
+  font-size: 15px;
+  opacity: 0.78;
+}
+.more-to-say {
+  margin-top: 8px;
 }
 .card:has(details[open]),
 .card:has(.where li) {
@@ -735,8 +790,9 @@ claude-share {
   gap: 12px;
   align-items: center;
 }
-.shots ~ .body {
-  padding-top: 14px;
+.pics {
+  position: relative;
+  margin-top: 14px;
 }
 .title h2 {
   font-size: 32px;
@@ -810,6 +866,9 @@ claude-share {
   padding: 26px;
   background: var(--trip);
   color: var(--navy);
+}
+.trip .invite {
+  margin: 52px 0 0 var(--gutter);
 }
 .invite h2 {
   font-size: 28px;
@@ -887,7 +946,8 @@ claude-share {
     700 18px/1 'Spur Display',
     sans-serif;
   font-variant-numeric: tabular-nums;
-  width: 3.1em;
+  min-width: 3.1em;
+  white-space: nowrap;
   text-align: right;
 }
 #src {
@@ -1482,8 +1542,7 @@ textarea {
   border-color: currentColor;
 }
 .stop {
-  padding: 24px 0 14px;
-  border-bottom: 2px solid var(--line);
+  padding: 24px 0 22px;
 }
 .stop .line {
   margin: 0;
@@ -1530,6 +1589,40 @@ textarea {
 #t-add {
   margin: 14px 0 26px;
   font-size: 19px;
+}
+#t-add {
+  display: block;
+  margin: 58px 0 40px var(--gutter);
+}
+/* The same thread while somebody enters the stops, only straight */
+.stop {
+  position: relative;
+  padding-left: var(--gutter);
+}
+.stop::before {
+  content: '';
+  position: absolute;
+  left: 11.6px;
+  top: 46px;
+  bottom: -46px;
+  border-left: 2.8px dotted;
+}
+.stop::after {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 40px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2.6px solid;
+  background: var(--sky);
+}
+.stop:focus-within::after {
+  background: var(--trip);
+}
+#p-add {
+  margin-left: var(--gutter);
 }
 
 /* ---------- Dialogs ---------- */
@@ -1996,8 +2089,13 @@ dialog::backdrop {
     flex-wrap: nowrap;
     gap: 14px;
   }
-  .card {
-    margin-bottom: 48px;
+  .trip,
+  .plan {
+    --gutter: 38px;
+  }
+  .leg {
+    padding: 18px 0 22px var(--gutter);
+    min-height: 58px;
   }
   .shots img {
     aspect-ratio: 4/3;
@@ -2092,7 +2190,12 @@ dialog::backdrop {
   }
   .stop .line.slim input {
     font-size: 16px;
-    padding: 0 2px;
+    padding: 0;
+    margin: 0 2px;
+    flex: none;
+  }
+  .plan {
+    --gutter: 32px;
   }
   .write .bar #home {
     visibility: visible;

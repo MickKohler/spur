@@ -96,6 +96,7 @@ npm run e2e
 | `src/link.js`, `src/squeeze.js`, `src/qr.js`, `src/share.js`, `src/postcard.js`, `src/film.js` | Sending |
 | `src/globe.js`, `src/paint.js`, `src/earth.js`, `src/light.js`, `src/geo.js` | Camera, drawing, satellite view in WebGL2, sun and colours, time zones |
 | `src/home.js`, `src/opening.js`, `src/now.js`, `src/trip.js`, `src/plan.js`, `src/write.js`, `src/about.js` | The views, `plan.js` for creating and editing a whole trip |
+| `src/thread.js`, `src/towns.js` | The thread that links the stops on the page and on the map, and the names of towns around a trip |
 | `src/state.js`, `src/storage.js`, `src/files.js`, `src/steps.js` | Data, saving, undo, backups |
 
 ## Known limits

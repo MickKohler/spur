@@ -1,7 +1,7 @@
 // A whole trip at once: its name and all its stops, one below the other. For new trips and for those you already have.
 import { $, $$, esc, focusTitle, panel, pickFiles, small, toast } from './dom.js';
-import { S, trips } from './state.js';
-import { centre, curveThrough, layout, redraw, scene, setFollow, setTap, stopFlight, zoomFor } from './globe.js';
+import { S, hasTime, trips } from './state.js';
+import { centre, curveThrough, goal, layout, redraw, scene, setFollow, setTap, stopFlight, zoomFor } from './globe.js';
 import { clock, hush, playVoice, startRecording, waveform } from './audio.js';
 import { allCities, nameNear, search, timeAt } from './places.js';
 import { bindPlaceField, placeField } from './placefield.js';
@@ -11,6 +11,7 @@ import { colourAt, colourFor } from './light.js';
 import { t } from './i18n.js';
 import { current } from './trip.js';
 import { go } from './router.js';
+import { townsAround } from './towns.js';
 
 const DRAFT = 'spur-plan';
 let plan = null; // { before: name of the trip that is edited, name, rows, gone, from, active }
@@ -32,7 +33,13 @@ const rowOf = (m = {}) => ({
   voice: m.voice || null,
 });
 const isEmpty = (r) => !r.place.trim() && r.lat === null && !r.text.trim() && !r.photos.length && !r.voice;
-const dayAfter = (time) => new Date(Date.parse(time.slice(0, 10) + 'T00:00Z') + 864e5).toISOString().slice(0, 10) + 'T12:00';
+/** The day after the last stop. Whoever is still on the way means today. */
+const nextDay = (last) => {
+  const day = (ms) => new Date(ms).toISOString().slice(0, 10) + 'T12:00';
+  const next = Date.parse(last.slice(0, 10) + 'T00:00Z') + 864e5;
+  const now = Date.now() - new Date().getTimezoneOffset() * 6e4;
+  return day(now - next > -864e5 && now - next < 10 * 864e5 ? now : next);
+};
 
 /* ---------- A new trip survives closing the page by accident ---------- */
 let draftTimer;
@@ -114,8 +121,9 @@ const showOnMap = () => {
   }
   const c = centre(ms);
   const colour = trips().find((x) => x.name === plan.before)?.colour ?? colourAt(colourFor(plan.name.trim() || ms[0].place));
-  const k = Math.min(9, zoomFor(ms) * (small() ? 0.6 : 0.9));
-  scene.trip = { name: 'plan', ms, colour, curve: curveThrough(ms), k };
+  const k = Math.min(40, zoomFor(ms) * (small() ? 0.6 : 0.9));
+  const shown = (scene.trip = { name: 'plan', ms, colour, curve: curveThrough(ms), k, towns: scene.trip?.towns });
+  townsAround(ms, k * goal.r).then((towns) => ((shown.towns = towns), redraw()));
   scene.at = { ll: [ms.at(-1).lon, ms.at(-1).lat], i: ms.length - 1, f: 0, k };
   scene.index = ms.findIndex((m) => m.row === plan.active);
   scene.clock = Date.UTC(2026, 5, 21, 12) - scene.at.ll[0] * 24e4; // noon there, so that the page keeps still while somebody writes
@@ -125,7 +133,7 @@ const showOnMap = () => {
 
 const rowHtml = (r, i) => `<section class="stop" data-r="${i}" aria-label="${t('stopN', i + 1)}">
     <div class="line first"><span class="p-where">${placeField(r.place)}</span><button type="button" class="out" data-do="remove">${t('off2')}</button></div>
-    <div class="line slim">${t('at')} <input type="date" data-k="day" value="${r.t.slice(0, 10)}" aria-label="${t('day')}"> ${t('atTime')} <input type="time" data-k="hour" value="${r.t.slice(11, 16)}" aria-label="${t('hour')}"></div>
+    <div class="line slim">${t('at')} <input type="date" data-k="day" value="${r.t.slice(0, 10)}" aria-label="${t('day')}"> ${t('atTime')} <input type="time" data-k="hour" value="${r.t && hasTime(r) ? r.t.slice(11, 16) : ''}" aria-label="${t('hour')}"></div>
     <textarea data-k="text" aria-label="${t('diary')}" placeholder="${t('tell')}">${esc(r.text)}</textarea>
     <div class="extras"></div>
     <div class="acts"><button type="button" class="t" data-do="photos">${t('addPhoto')}</button><button type="button" class="t" data-do="record">${t('record')}</button></div></section>`;
@@ -184,7 +192,6 @@ const bindRow = (box, row) => {
   const time = () => {
     const day = field('day').value;
     Object.assign(row, { t: day ? `${day}T${field('hour').value || '12:00'}` : '', o: null, timed: !!day });
-    if (day && !field('hour').value) field('hour').value = '12:00';
     keepDraft();
     showOnMap();
   };
@@ -220,7 +227,7 @@ const addRow = (place = null) => {
     .sort()
     .at(-1);
   const row = rowOf();
-  if (last) row.t = dayAfter(last);
+  if (last) row.t = nextDay(last);
   plan.rows.push(row);
   plan.active = plan.rows.length - 1;
   renderRows();

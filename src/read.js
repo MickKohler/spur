@@ -1,6 +1,6 @@
 // Reading a chat or photos: choose the file, watch the messages find their places, correct what is wrong, keep it.
 import { $, $$, esc, focusTitle, hideToast, panel, pickFiles, small, still, toast } from './dom.js';
-import { S, demoMoments, flag, ownMoments, point, setFlag, utc } from './state.js';
+import { S, demoMoments, flag, hasTime, ownMoments, point, setFlag, utc } from './state.js';
 import { HOUR } from './geo.js';
 import { curveThrough, layout, onScreen, positionAt, redraw, scene, setFollow, setTap, zoomFor } from './globe.js';
 import { colourAt, skyAbove } from './light.js';
@@ -348,7 +348,7 @@ const momentCard = (m, id) => {
         : '';
   return `<article class="card found ${m.off ? 'off' : ''}" data-m="${id}">
     <div class="body"><div class="title"><h2><button class="place" data-place="${id}" aria-label="${t('changePlace', esc(m.place))}">${esc(m.place)}</button></h2><button class="out" data-off="${id}">${t(m.off ? 'takeBack' : 'leaveOut')}</button></div>
-    <p class="when">${esc(date(m.t, { weekday: 'long', day: 'numeric', month: 'long' }))}, ${esc(t('clock', m.t.slice(11, 16)))}</p>${clue}
+    <p class="when">${esc(date(m.t, { weekday: 'long', day: 'numeric', month: 'long' }))}${hasTime(m) ? `, ${esc(t('clock', m.t.slice(11, 16)))}` : ''}</p>${clue}
     <div class="move" hidden></div>
     ${m.photos.length ? `<div class="strip">${strip(m.photos)}</div>` : ''}${quote}
     ${on[0] ? `<p class="because">${t('whyThis')} ${esc(upper(reasons(on[0])))}.</p>` : ''}

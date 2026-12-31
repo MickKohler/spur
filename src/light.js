@@ -57,8 +57,8 @@ const HOURS = [
   [-3, '#f27d5e', '#235f93', '#3a7cb4', '#f7d3b2', '#cf9c7c', 0.12],
   [0, '#ff9c7a', '#2a6a9c', '#4b8cba', '#ffe0bf', '#dcab86', 0.06],
   [10, '#ffcf70', '#2c7fbd', '#549fd3', '#fff0cc', '#e0bd84', 0],
-  [16, '#ffe0a3', '#2b84d0', '#56a5e4', '#fff3d6', '#dfc48e', 0],
-  [18.5, '#b4e4f7', '#2b86d8', '#57a7e8', '#fff4d9', '#dfc792', 0],
+  [11, '#ffd98c', '#2b80c4', '#55a1da', '#fff1cf', '#dfbf88', 0],
+  [12.5, '#b4e4f7', '#2b86d8', '#57a7e8', '#fff4d9', '#dfc792', 0],
   [30, '#9bdcf8', '#2b87dc', '#58a9ea', '#fff4da', '#dfc993', 0],
 ].map(([alt, ...rest]) => [alt, ...rest.map((v) => (typeof v === 'string' ? hex(v) : [v]))]);
 

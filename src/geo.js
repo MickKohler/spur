@@ -60,3 +60,29 @@ export const offsetFor = (zone, wallTime, lon) => {
     } catch {}
   return Math.round(lon / 15);
 };
+
+/** One soft line down through all heights. `swing[i]`: how far it goes to the side between stop i and the next. Pure. */
+export const threadPath = (x, heights, swing) => {
+  const points = heights.flatMap((y, i) =>
+    i < heights.length - 1
+      ? [
+          { x, y },
+          { x: x + swing[i], y: (y + heights[i + 1]) / 2, side: true },
+        ]
+      : [{ x, y }],
+  );
+  const slope = (i) => {
+    const [a, b] = [points[i - 1], points[i + 1]];
+    return points[i].side || !a || !b ? 0 : (b.x - a.x) / Math.max(1, b.y - a.y);
+  };
+  const n = (v) => +v.toFixed(1);
+  const legs = [];
+  for (let i = 0; i < points.length - 1; i++) {
+    const [a, b] = [points[i], points[i + 1]];
+    const h = (b.y - a.y) / 3;
+    const c = `C${n(a.x + slope(i) * h)} ${n(a.y + h)} ${n(b.x - slope(i + 1) * h)} ${n(b.y - h)} ${n(b.x)} ${n(b.y)}`;
+    if (i % 2) legs[legs.length - 1] += c;
+    else legs.push(`M${n(a.x)} ${n(a.y)}${c}`);
+  }
+  return legs;
+};

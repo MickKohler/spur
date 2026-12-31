@@ -27,10 +27,13 @@ const newcomer = () => `<div class="hello first"><h1>${t('hero')}</h1><p class="
   <p class="note">${t(S.solo ? 'heroPrivate' : 'heroPrivateLive')} <button class="t" id="why">${t('heroHow')}</button></p>
   <p class="note">${t('heroNoChat')} <button class="t" id="plan">${t('heroPlan')}</button></p></div>`;
 const returning = (hint) =>
-  hint
+  hint?.goOn
     ? `<div class="hello"><h1>${esc(hint.title)}</h1><p class="sub">${esc(hint.line)}</p>
+      <div class="ways"><button class="go" id="on">${t('addStop')}</button><button class="soft" id="there">${t('look')}</button></div></div>`
+    : hint
+      ? `<div class="hello"><h1>${esc(hint.title)}</h1><p class="sub">${esc(hint.line)}</p>
       <button class="quote" id="there"><q>${esc(hint.text)}</q></button></div>`
-    : `<div class="hello"><h1>${t('home')}</h1></div>`;
+      : `<div class="hello"><h1>${t('home')}</h1></div>`;
 
 export const showHome = () => {
   hush();
@@ -49,7 +52,7 @@ export const showHome = () => {
   const list = (scene.trips = trips());
   const mine = ownTrips();
   const fresh = canWrite() && !mine.length && !S.loading;
-  const hint = fresh ? null : remember(mine.length ? mine : list);
+  const hint = fresh ? null : remember(mine.length ? mine : list, !!mine.length && canWrite());
   const intro = S.guest
     ? `<div class="hello"><h1>${t(list.length ? 'home' : 'homeGuestEmpty')}</h1><p class="note">${t('guestNote')}</p></div>`
     : fresh
@@ -72,6 +75,7 @@ export const showHome = () => {
     if (moment === 0 && button) morphFrom(button.querySelector('img'), 14);
     go.trip(list[i].name, moment);
   };
+  on('on', () => go.plan({ name: hint.trip, add: true }));
   on('there', () => go.trip(hint.trip, hint.index));
   $$('[data-i]').forEach((b) => (b.onclick = () => open(+b.dataset.i)));
   setTap((ll, hit) => {

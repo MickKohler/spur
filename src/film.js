@@ -1,5 +1,5 @@
 // A trip as an upright film. It is drawn and recorded on the device, while somebody watches.
-import { point, utc } from './state.js';
+import { hasTime, point, utc } from './state.js';
 import { DAYLIGHT, altitude, css, inkOn, lightAt, mixLight, sunAt } from './light.js';
 import { Painter, photosReady } from './paint.js';
 import { openPhoto } from './photos.js';
@@ -138,7 +138,7 @@ export const plan = async (canvas, whole) => {
 
     const wall = new Date(at.time + at.offset * HOUR).toISOString();
     const running = clamp((now - OPEN * 0.7) / 0.4) * (1 - clamp((now - clock) / 0.4));
-    if (running > 0) {
+    if (running > 0 && hasTime(trip.ms[index])) {
       g.globalAlpha = running;
       g.fillStyle = sky;
       g.beginPath();

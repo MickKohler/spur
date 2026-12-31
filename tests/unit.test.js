@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { inflateRawSync } from 'node:zlib';
 import jsqr from 'jsqr';
-import { distance, kilometres, offsetFor, wrapLon, zoneOf } from '../src/geo.js';
+import { distance, kilometres, offsetFor, threadPath, wrapLon, zoneOf } from '../src/geo.js';
 import { CREAM, INK, altitude, colourAt, colourFor, contrast, inkOn, lightAt, skyAbove, sunAt } from '../src/light.js';
 import { chatName, parse, parseJson, people, whoAmI } from '../src/chat.js';
 import { SUGGEST, SUGGEST_AWAY, judge } from '../src/story.js';
@@ -16,7 +16,9 @@ import { fillPlaces, timeFromName, toMoments, toQuestions, toTrips } from '../sr
 import { decodeTrip, encodeTrip } from '../src/link.js';
 import { squeeze, unsqueeze } from '../src/squeeze.js';
 import { qrCode } from '../src/qr.js';
-import { pickMoment, wallClock } from '../src/now.js';
+import { pickLatest, pickMoment, wallClock } from '../src/now.js';
+import { hasTime } from '../src/state.js';
+import { pickTowns } from '../src/towns.js';
 import { dictionaries } from '../src/i18n.js';
 import { about } from '../src/abouttext.js';
 import { CREDIT, sampleMoments } from '../src/sample.js';
@@ -113,6 +115,53 @@ test('Home page: an anniversary first, then the same time of day', () => {
   assert.equal(wallClock('Asia/Tokyo', dawn), '2026-09-02T05:41');
   assert.deepEqual([pickMoment(trips, dawn).index, pickMoment(trips, dawn).clock], [0, '05:41']);
   assert.equal(pickMoment([{ name: 'A', ms: [m('2024-04-07T12:00', null)] }], dawn), null);
+});
+
+test('The trip somebody is on comes first, an old one does not', () => {
+  const trip = (name, ...days) => ({ name, ms: days.map((d) => ({ t: `2026-12-${d}T12:00`, place: d })) });
+  const now = Date.UTC(2026, 11, 31, 10);
+  const trips = [trip('Advent', '05', '08'), trip('Weihnachten', '24', '28'), trip('Skifahren', '20', '22')];
+  assert.deepEqual([pickLatest(trips, now).trip, pickLatest(trips, now).index], ['Weihnachten', 1]);
+  assert.equal(pickLatest([trips[0]], now), null);
+});
+
+test('No time is claimed that nobody has given', () => {
+  assert.equal(hasTime({ t: '2026-12-24T12:00', chat: [] }), false);
+  assert.equal(hasTime({ t: '2026-12-24T12:00', chat: [{ w: '12:04', text: 'hi' }] }), true);
+  assert.equal(hasTime({ t: '2026-12-24T18:30' }), true);
+});
+
+test('The thread is one line without a kink that meets every stop', () => {
+  const heights = [40, 190, 520, 610];
+  const legs = threadPath(13, heights, [8, -8, 4]);
+  assert.equal(legs.length, 3);
+  const numbers = legs.map((d) => d.match(/-?[\d.]+/g).map(Number));
+  numbers.forEach((n, i) => {
+    assert.deepEqual(
+      [n.slice(0, 2), n.slice(-2)],
+      [
+        [13, heights[i]],
+        [13, heights[i + 1]],
+      ],
+    );
+    if (!i) return;
+    const before = numbers[i - 1];
+    const slope = (a, b) => (b[0] - a[0]) / (b[1] - a[1]);
+    const [into, out] = [slope(before.slice(-4, -2), before.slice(-2)), slope(n.slice(0, 2), n.slice(2, 4))];
+    assert.ok(Math.abs(into - out) < 0.01, `kink at stop ${i}: ${into} and ${out}`);
+  });
+});
+
+test('Names around a trip: large places first, with room between them, and never a stop itself', () => {
+  const cities = readCities(file('cities.csv'));
+  const stops = [
+    { lat: 48.93, lon: 8.96 },
+    { lat: 48.52, lon: 9.05 },
+  ];
+  const towns = pickTowns(cities, stops, 0.003, 0.03);
+  assert.ok(towns.length > 8 && towns.some((c) => c.name === 'Karlsruhe') && !towns.some((c) => c.name === 'Tübingen'));
+  for (const [i, a] of towns.entries())
+    for (const b of towns.slice(i + 1)) assert.ok(distance([a.lon, a.lat], [b.lon, b.lat]) >= 0.003, `${a.name}, ${b.name}`);
 });
 
 /* ---------- Reading a chat ---------- */

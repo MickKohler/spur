@@ -77,6 +77,9 @@ export const trips = () => groupTrips(allMoments());
 export const ownTrips = () => groupTrips(ownMoments());
 export const canWrite = () => !S.guest && (S.owner || !S.live);
 
+/** Noon sharp, and nothing was sent then: nobody has told Spur the time, so it does not claim one. */
+export const hasTime = (m) => !m.t.endsWith('T12:00') || !!m.chat?.some((c) => c.w !== '12:00');
+export const daysBetween = (a, b) => Math.round((Date.parse(b.t.slice(0, 10)) - Date.parse(a.t.slice(0, 10))) / 864e5);
 export const tripStats = (trip) => {
   let km = 0;
   trip.ms.forEach((m, i) => i && (km += kilometres(point(trip.ms[i - 1]), point(m))));

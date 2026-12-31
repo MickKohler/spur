@@ -6,6 +6,7 @@ import { openPhoto } from './photos.js';
 import { RAD, distance } from './geo.js';
 import { altitude, colourAt, css, inLight, inkOn, isLight, mix, sunAt } from './light.js';
 import { point } from './state.js';
+import { label as townName } from './places.js';
 
 const { geoContains, geoOrthographic, geoPath } = globalThis.d3;
 export const STEPS = 32; // points of the route from one stop to the next
@@ -437,10 +438,40 @@ export const Painter = (canvas) => {
     cx.fillText(text, x, y);
   };
 
+  /** Names of towns around, quieter than those of the trip, and out of their way. */
+  const drawTowns = (towns, ms, light, satellite) => {
+    const bright = satellite || isLight(inkOn(light.land));
+    const near = ms.filter((m) => visible(point(m))).map((m) => proj(point(m)));
+    cx.font = '500 13px "Spur Text",sans-serif';
+    cx.textAlign = 'left';
+    cx.textBaseline = 'middle';
+    cx.lineJoin = 'round';
+    for (const town of towns) {
+      const at = [town.lon, town.lat];
+      if (!visible(at)) continue;
+      const [x, y] = proj(at);
+      if (x < 0 || x > W || y < 0 || y > H) continue;
+      const name = townName(town);
+      const width = name.length * 6.6 + 12;
+      if (near.some(([a, b]) => a > x - 74 && a < x + width + 74 && Math.abs(b - y) < 40)) continue;
+      circle(cx, x, y, 2.4);
+      cx.globalAlpha = satellite ? 0.95 : 0.62;
+      cx.fillStyle = bright ? PAPER : INK;
+      cx.fill();
+      if (satellite) {
+        cx.strokeStyle = 'rgba(11,29,47,.6)';
+        cx.lineWidth = 3;
+        cx.strokeText(name, x + 8, y);
+      }
+      cx.fillText(name, x + 8, y);
+      cx.globalAlpha = 1;
+    }
+  };
+
   /** The route with its stops. `big` scales everything, for canvases that are larger than a screen. */
-  const drawRoute = ({ trip, at, index, shown, photo, dots = false }, light, big, tight) => {
+  const drawRoute = ({ trip, at, index, shown, photo, dots = false }, light, big, tight, satellite) => {
     const { ms, curve } = trip;
-    const bright = isLight(inkOn(light.land));
+    const bright = satellite || isLight(inkOn(light.land));
     const pen = bright ? PAPER : INK;
     const all = shown >= ms.length;
     if (curve.length) {
@@ -449,17 +480,21 @@ export const Painter = (canvas) => {
       const part = curve[at.i] ? curve[at.i].slice(0, Math.floor(at.f * STEPS) + 1) : [];
       const done = [...curve.slice(0, at.i).flat(), ...part, at.ll];
       if (done.length > 1) {
-        stroke(done, 3.6 * big, pen);
+        // The same thread as on the page beside it.
+        stroke(done, 7.4 * big, pen);
+        stroke(done, 3.8 * big, css(inLight(trip.colour ?? colourAt(ms[at.i]?.colour ?? 0), light)));
       }
     }
     const boxes = [];
-    /** Where the name of a stop goes, and the room it takes. */
-    const nameFor = (m, on, [x, y], r) => {
+    /** Where the name of a stop goes, and the room it takes: below it, or else above, right or left. */
+    const nameFor = (m, on, [x, y], r, way = 0) => {
       const px = (on ? 21 : 14) * big;
-      const at = y + r + px * 0.95;
       const half = m.place.length * px * 0.29;
-      return { px, at, box: [x - half, at - px * 0.6, x + half, at + px * 0.6] };
+      const at = y + [r + px * 0.95, -r - px * 0.85, 0, 0][way];
+      const mid = x + [0, 0, r + half + px * 0.4, -r - half - px * 0.4][way];
+      return { px, at, mid, box: [mid - half, at - px * 0.6, mid + half, at + px * 0.6] };
     };
+    const touch = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
     const order = [...ms.keys()].filter((i) => i < shown).sort((a, b) => (b === index) - (a === index));
     const spots = [];
     const names = [];
@@ -468,20 +503,25 @@ export const Painter = (canvas) => {
       const on = i === index;
       const p = visible(point(ms[i])) && proj(point(ms[i]));
       if (!p) continue;
-      const full = (dots ? 4 : on ? (tight ? 30 : 40) : ms.length > 24 ? 4 : tight ? 14 : 19) * big;
+      const print = (dots ? 4 : on ? (tight ? 30 : 40) : ms.length > 24 ? 4 : tight ? 14 : 19) * big;
+      const full = ms[i].photos[0] ? print : Math.min(print, (on ? 13 : 9) * big); // the room it takes
       const crowded = !on && boxes.some(([x, y, r]) => Math.hypot(x - p[0], y - p[1]) < r + full + 3 * big);
       const r = crowded ? 4 * big : full;
       boxes.push([p[0], p[1], r]);
       if (on) names.push(nameFor(ms[i], on, p, r).box);
-      spots.push({ m: ms[i], on, r, named: on || (!crowded && full > 10 * big) });
+      spots.push({ m: ms[i], on, r: crowded ? r : print, named: on || (!crowded && print > 10 * big) });
     }
     for (const { m, on, r, named } of spots.reverse()) {
       const p = stop(point(m), m.id, m.photos[0] && photo(m.photos[0]), r);
       if (!p || !named) continue;
-      const { px, at: y, box } = nameFor(m, on, p, p[2]);
-      if (!on && names.some((q) => box[0] < q[2] && box[2] > q[0] && box[1] < q[3] && box[3] > q[1])) continue;
-      names.push(box);
-      label(m.place, p[0], y, px, on, bright);
+      const ways = on ? [0] : [0, 1, 2, 3];
+      const free = ({ box }) =>
+        !names.some((q) => touch(box, q)) &&
+        !boxes.some(([x, y, s]) => (x !== p[0] || y !== p[1]) && touch(box, [x - s, y - s, x + s, y + s]));
+      const name = ways.map((way) => nameFor(m, on, p, p[2], way)).find((n) => on || free(n));
+      if (!name) continue;
+      names.push(name.box);
+      label(m.place, name.mid, name.at, name.px, on, bright);
     }
     if (at.f > 0.002 && at.f < 0.998 && visible(at.ll)) {
       const [x, y] = proj(at.ll);
@@ -537,7 +577,8 @@ export const Painter = (canvas) => {
       if (clear) cx.clearRect(0, 0, W, H);
       if (picture) cx.drawImage(picture(), 0, 0, W, H);
       else drawMap(scene, light, sun, close, night ?? +!close);
-      if (close) drawRoute(scene, light, big, tight);
+      if (close && scene.trip.towns) drawTowns(scene.trip.towns, scene.trip.ms, light, !!picture);
+      if (close) drawRoute(scene, light, big, tight, !!picture);
       else drawTrips(scene, home, tight);
       if (scene.pin) stop(scene.pin, 'pin', null, 24);
       return busy;
