@@ -13,6 +13,7 @@ import { openLink } from './share.js';
 import { playOpening, skipOpening } from './opening.js';
 import { saveBackup } from './files.js';
 import { arrive as countVisit } from './steps.js';
+import { wearIcon } from './desktop.js';
 import { lang, rememberLang, t } from './i18n.js';
 import { go } from './router.js';
 
@@ -247,6 +248,7 @@ const start = async (kept) => {
   labels();
   scene.photo = photoSrc;
   startGlobe();
+  wearIcon();
   setSatellite(S.satellite);
   document.fonts?.load('700 40px "Spur Display"').then(layout);
   Object.assign(cam, { lon: 100, lat: 24, k: 0.92 });

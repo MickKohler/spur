@@ -756,6 +756,26 @@ const tests = {
     assert.equal((await stored(page)).length, 4, 'cancelling changes nothing');
   },
 
+  async 'The app installed from Claude wears the icon'(page) {
+    const other = await page.context().newPage();
+    await other.addInitScript(() => {
+      window.ICONS = [];
+      const dock = { setIcon: async (url) => (window.ICONS.push(url), { written: true }) };
+      window.claude = {
+        use: async (name) => (name === 'desktop' ? { os: { platform: async () => 'win32' }, app: { dock } } : null),
+      };
+    });
+    await other.goto(url);
+    await other.waitForFunction(() => window.ICONS.length === 1);
+    const [icon, width] = await other.evaluate(async () => {
+      const image = Object.assign(new Image(), { src: window.ICONS[0] });
+      await image.decode();
+      return [window.ICONS[0], image.width];
+    });
+    assert.ok(icon.startsWith('data:image/png') && icon.length < 250_000 && width === 512, `${icon.length} letters, ${width} px`);
+    await other.close();
+  },
+
   async 'Private stays private'(page) {
     await add(
       page,

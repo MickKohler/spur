@@ -100,6 +100,7 @@ npm run e2e
 | `src/home.js`, `src/opening.js`, `src/now.js`, `src/trip.js`, `src/plan.js`, `src/write.js`, `src/about.js` | The views, `plan.js` for creating and editing a whole trip |
 | `src/thread.js`, `src/towns.js` | The thread that links the stops on the page and on the map, and the names of towns around a trip |
 | `src/state.js`, `src/storage.js`, `src/files.js`, `src/steps.js` | Data, saving, undo, backups |
+| `src/desktop.js` | The icon, when Spur is installed as an app from Claude |
 
 ## Known limits
 

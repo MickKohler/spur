@@ -2,7 +2,7 @@
 // a new version installs in the background and takes over with the next visit.
 // The block below is written by tools/stamp.mjs, a test makes sure it is current.
 /* stamp */
-const VERSION = 'e8f85c1faa';
+const VERSION = 'dc17e09275';
 const SHELL = [
   'index.html',
   'app.css',
@@ -14,6 +14,7 @@ const SHELL = [
   'src/audio.js',
   'src/chat.js',
   'src/cluster.js',
+  'src/desktop.js',
   'src/dom.js',
   'src/drafts.js',
   'src/earth.js',
