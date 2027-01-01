@@ -753,46 +753,65 @@ claude-share {
 .card:has(.where li) {
   z-index: 4;
 }
-.shots {
-  display: flex;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  scrollbar-width: none;
-  border-radius: 14px;
+/* One photo, or a pile of prints */
+.pile {
+  position: relative;
+  display: block;
+  width: 100%;
+  margin-top: 14px;
 }
-.shots button {
-  flex: 0 0 100%;
-  scroll-snap-align: start;
-  outline-offset: -6px;
-}
-.shots img {
+.pile img {
   display: block;
   width: 100%;
   aspect-ratio: 4/3.2;
   object-fit: cover;
+  border-radius: 14px;
+  transition: transform 0.6s var(--out);
 }
-.card .count {
+.many {
+  margin: 24px 0 22px;
+}
+.many img {
+  position: relative;
+  z-index: 2;
+  border: 5px solid #fffaf0;
+  box-shadow: 0 0 0 1px rgb(13 35 64/0.16);
+}
+.many img + img {
   position: absolute;
-  top: 12px;
-  right: 12px;
+  inset: 0;
+  z-index: 1;
+  height: 100%;
+  transform: rotate(4.4deg) translate(8px, -5px);
+}
+.many img + img + img {
+  z-index: 0;
+  transform: rotate(-4deg) translate(-6px, 4px);
+}
+.many:hover img + img {
+  transform: rotate(6.4deg) translate(13px, -8px);
+}
+.many:hover img + img + img {
+  transform: rotate(-6deg) translate(-11px, 6px);
+}
+.pile i {
+  position: absolute;
+  z-index: 3;
+  right: 16px;
+  bottom: 16px;
   font-style: normal;
   font-weight: 600;
-  font-size: 14px;
+  font-size: 15px;
   background: var(--ink);
   color: var(--sky);
-  padding: 3px 9px;
-  border-radius: 8px;
-  pointer-events: none;
+  padding: 5px 11px;
+  border-radius: 9px;
 }
 .title {
   display: flex;
   justify-content: space-between;
   gap: 12px;
   align-items: center;
-}
-.pics {
-  position: relative;
-  margin-top: 14px;
 }
 .title h2 {
   font-size: 32px;
@@ -1772,21 +1791,71 @@ dialog::backdrop {
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
   justify-items: center;
-  padding: 28px 20px 14px;
+  padding: max(28px, env(safe-area-inset-top)) 0 max(14px, env(safe-area-inset-bottom));
   gap: 10px;
+}
+#zoom .row {
+  display: flex;
+  width: 100vw;
+  overflow: auto hidden;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  outline: 0;
+}
+#zoom .row > div {
+  flex: 0 0 100%;
+  min-width: 0;
+  height: 100%;
+  padding: 0 20px;
+  display: grid;
+  place-items: center;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
 }
 #zoom img {
   max-width: 100%;
   max-height: 100%;
+  min-height: 0;
   object-fit: contain;
-  align-self: center;
   border-radius: 10px;
-  cursor: zoom-out;
+  cursor: pointer;
   animation: open 0.4s var(--out);
+}
+#zoom .turn {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+}
+#zoom .turn:hover:not([aria-disabled='true']) {
+  background: rgb(255 255 255/0.14);
+}
+#zoom .turn[aria-disabled='true'] {
+  cursor: default;
+  opacity: 0.3;
+}
+#zoom .turn svg {
+  width: 28px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#zoom output {
+  min-width: 3.4em;
+  text-align: center;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 #zoom .acts {
   margin: 0;
   justify-content: center;
+  align-items: center;
+}
+#zoom .acts .t {
+  margin-left: 14px;
 }
 #zoom :focus-visible {
   outline-color: #fff;
@@ -2074,7 +2143,7 @@ dialog::backdrop {
     padding: 18px 0 22px var(--gutter);
     min-height: 58px;
   }
-  .shots img {
+  .pile img {
     aspect-ratio: 4/3;
   }
   .title h2 {

@@ -65,20 +65,59 @@ export const pickFiles = (id, then) => {
 for (const id of ['files', 'chatfile', 'backupfile'])
   $(id).onchange = (e) => e.target.files.length && picked([...e.target.files]);
 
-/** Full-screen view for photos and postcards. */
-export const lightbox = (src, buttons = '') => {
+const ARROW = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+/** All photos of a place, one after the other: swipe, arrow keys, buttons, or a click on the photo for the next one. */
+export const gallery = (photos, title = '') => {
   const box = $('zoom');
   const back = document.activeElement;
-  box.innerHTML = `<img alt="" src="${esc(src)}"><div class="acts">${buttons}<button class="t" data-close>${t('postcardClose')}</button></div>`;
+  const many = photos.length > 1;
+  const slides = photos.map(
+    (src, i) =>
+      `<div><img alt="${esc(title)}${many ? ` ${i + 1}` : ''}" src="${esc(src)}" ${i > 1 ? 'loading="lazy"' : ''}></div>`,
+  );
+  const turn = (id, label, d) => `<button class="turn" id="${id}" aria-label="${t(label)}">${ARROW(d)}</button>`;
+  box.innerHTML = `<div class="row" tabindex="-1" autofocus>${slides.join('')}</div><div class="acts">${
+    many
+      ? `${turn('z-back', 'photoBack', 'M14.5 5.5 8 12l6.5 6.5')}<output></output>${turn('z-on', 'photoOn', 'M9.5 5.5 16 12l-6.5 6.5')}`
+      : ''
+  }<button class="t" data-close>${t('postcardClose')}</button></div>`;
   box.showModal();
-  box.onclick = (e) => {
-    if (e.target === box || e.target.tagName === 'IMG' || 'close' in e.target.dataset) box.close();
+  const row = box.firstElementChild;
+  let at = 0;
+  const show = (i) => {
+    at = i;
+    if (!many) return;
+    box.querySelector('output').textContent = `${i + 1} / ${photos.length}`;
+    // Not `disabled`: that would take the focus away, and the arrow keys with it.
+    $('z-back').ariaDisabled = i === 0;
+    $('z-on').ariaDisabled = i === photos.length - 1;
   };
+  const go = (i) => {
+    const next = Math.max(0, Math.min(photos.length - 1, i));
+    row.scrollTo({ left: next * row.clientWidth, behavior: still ? 'auto' : 'smooth' });
+    show(next);
+  };
+  // A swipe has come to rest: say which photo it is now.
+  row.onscrollend = () => show(Math.round(row.scrollLeft / row.clientWidth));
+  box.onclick = (e) => {
+    if (e.target.closest('#z-back')) go(at - 1);
+    else if (e.target.closest('#z-on')) go(at + 1);
+    else if (e.target.tagName === 'IMG' && at < photos.length - 1) go(at + 1);
+    else if (!e.target.closest('.acts') || 'close' in e.target.dataset) box.close();
+  };
+  const keys = (e) => {
+    const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (!by) return;
+    e.preventDefault();
+    go(at + by);
+  };
+  document.addEventListener('keydown', keys);
   box.onclose = () => {
     box.innerHTML = '';
+    document.removeEventListener('keydown', keys);
     back?.focus?.();
   };
-  return box;
+  show(0);
 };
 
 /** A small sheet in the middle of the screen. */

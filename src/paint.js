@@ -581,7 +581,8 @@ export const Painter = (canvas) => {
       if (clear) cx.clearRect(0, 0, W, H);
       if (picture) cx.drawImage(picture(), 0, 0, W, H);
       else drawMap(scene, light, sun, close, night ?? +!close);
-      if (close && scene.trip.towns) drawTowns(scene.trip.towns, scene.trip.ms, light, !!picture);
+      // On the way in they would all lie on top of each other.
+      if (close && scene.trip.towns && cam.k > scene.trip.k * 0.7) drawTowns(scene.trip.towns, scene.trip.ms, light, !!picture);
       if (close) drawRoute(scene, light, big, tight, !!picture);
       else drawTrips(scene, home, tight);
       if (scene.pin) stop(scene.pin, 'pin', null, 24);

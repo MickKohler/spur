@@ -327,7 +327,7 @@ const tests = {
     await page.waitForFunction(() => /Einmal um die Welt/.test(document.querySelector('h1')?.innerText));
     await page.reload();
     await openTrip(page);
-    await page.waitForFunction(() => document.querySelector('.shots img')?.naturalWidth > 0);
+    await page.waitForFunction(() => document.querySelector('.pile img')?.naturalWidth > 0);
     assert.match(await text(page, 'h1'), /Einmal um die Welt/);
     await wholeTrip(page, 'all');
     await page.waitForSelector('body.home');
@@ -718,7 +718,7 @@ const tests = {
     await page.waitForSelector('body.trip .card');
     assert.deepEqual(await places(), ['New York', 'Philadelphia', 'Boston']);
     assert.equal(await text(page, 'h1'), 'Von New York nach Boston');
-    assert.equal(await page.locator('.shots img').count(), 1);
+    assert.equal(await page.locator('.pile img').count(), 1);
     assert.equal(await page.locator('.thread circle').count(), 3, 'one knot for every stop');
     assert.deepEqual(await page.locator('.leg').allInnerTexts(), ['130 km, 3 Tage später', '435 km, 5 Tage später']);
     assert.doesNotMatch((await page.locator('.when').allInnerTexts()).join(), /12:00/, 'nobody has said noon');
@@ -754,6 +754,37 @@ const tests = {
     await page.click('#p-no');
     await page.waitForSelector('body.trip .card');
     assert.equal((await stored(page)).length, 4, 'cancelling changes nothing');
+  },
+
+  async 'Every photo of a place can be seen'(page, shot) {
+    await openTrip(page);
+    const pile = page.locator('.card').first().locator('.pile');
+    assert.equal(await pile.locator('img').count(), 2, 'both photos lie on the pile');
+    assert.match(await pile.innerText(), /2 Fotos/);
+    await shot('stapel');
+    await pile.click();
+    const now = (text) => page.waitForFunction((x) => document.querySelector('#zoom output')?.textContent === x, text);
+    const inView = (i) =>
+      page.waitForFunction((i) => {
+        const { left, right } = document.querySelectorAll('#zoom .row img')[i].getBoundingClientRect();
+        return left >= 0 && right <= innerWidth;
+      }, i);
+    await now('1 / 2');
+    await inView(0);
+    await page.click('#z-on');
+    await now('2 / 2');
+    await inView(1);
+    await shot('galerie');
+    assert.equal(await page.getAttribute('#z-on', 'aria-disabled'), 'true');
+    await page.keyboard.press('ArrowLeft');
+    await now('1 / 2');
+    await inView(0);
+    // By hand, as on a phone
+    await page.evaluate(() => (document.querySelector('#zoom .row').scrollLeft = innerWidth));
+    await now('2 / 2');
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('#zoom[open]').count(), 0);
+    assert.equal(await place(page), 'Tokio', 'the arrow keys turned the photos, not the trip');
   },
 
   async 'The app installed from Claude wears the icon'(page) {

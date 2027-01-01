@@ -1,5 +1,5 @@
 // Looking at a trip: cards scroll past, and the camera flies along with them.
-import { $, $$, esc, focusTitle, lightbox, panel, pickFiles, small, still, toast } from './dom.js';
+import { $, $$, esc, focusTitle, gallery, panel, pickFiles, small, still, toast } from './dom.js';
 import { S, canWrite, daysBetween, hasTime, point, senderOf, trips, tripStats, utc } from './state.js';
 import { HOUR, kilometres } from './geo.js';
 import {
@@ -229,18 +229,18 @@ const menu = (m) => {
 };
 const cardFor = (m, i) => {
   const n = m.photos.length;
-  const photos = m.photos
-    .map(
-      (p, k) =>
-        `<button data-z="${k}" aria-label="${t('photoZoom', k + 1)}"><img ${i > 2 ? 'loading="lazy"' : ''} src="${esc(photoSrc(p))}" alt="${esc(t('photoOf', m.place))}"></button>`,
-    )
-    .join('');
+  const image = (p, alt) => `<img ${i > 2 ? 'loading="lazy"' : ''} src="${esc(photoSrc(p))}" alt="${esc(alt)}">`;
+  // Several photos lie on a pile: the first on top, the next two look out from under it.
+  const pile = `<button class="pile ${n > 1 ? 'many' : ''}" aria-label="${esc(t('photosOf', n, m.place))}">${m.photos
+    .slice(0, 3)
+    .map((p, k) => image(p, k ? '' : t('photoOf', m.place)))
+    .join('')}${n > 1 ? `<i>${t('photoCount', n)}</i>` : ''}</button>`;
   const said = entries(m);
   const more = !n && isOwn() && !said.length;
   return `<article class="card ${n ? '' : 'words'}" data-m="${i}">
     <div class="title"><h2>${esc(m.place)}</h2>${menu(m)}</div>
     <p class="when">${esc(date(m.t, { weekday: 'long', day: 'numeric', month: 'long' }))}${hasTime(m) ? `, ${esc(t('clock', m.t.slice(11, 16)))}` : ''}</p>
-    ${n ? `<div class="pics"><div class="shots">${photos}</div>${n > 1 ? `<i class="count">1 / ${n}</i>` : ''}</div>` : ''}
+    ${n ? pile : ''}
     ${said.join('')}${more ? `<button class="t more-to-say" data-a="edit">${t('tellHere')}</button>` : ''}${credits(m)}</article>`;
 };
 /** What lies between two stops: how far, and how much later. */
@@ -303,19 +303,14 @@ const render = () => {
     const m = trip.ms[i];
     const voice = card.querySelector('.wave');
     if (voice) voice.onclick = () => playVoice(m, voice);
-    card
-      .querySelectorAll('[data-z]')
-      .forEach((b) => (b.onclick = () => (i === shown ? lightbox(photoSrc(m.photos[b.dataset.z])) : scrollTo(i))));
+    const pile = card.querySelector('.pile');
+    if (pile) pile.onclick = () => gallery(m.photos.map(photoSrc), m.place);
     card.querySelectorAll('[data-a]').forEach((b) => {
       b.onclick = () => {
         card.querySelector('details').open = false;
         actions[b.dataset.a](m, i);
       };
     });
-    const shots = card.querySelector('.shots');
-    const count = card.querySelector('.count');
-    if (count)
-      shots.onscroll = () => (count.textContent = `${Math.round(shots.scrollLeft / shots.clientWidth) + 1} / ${m.photos.length}`);
   });
 };
 
