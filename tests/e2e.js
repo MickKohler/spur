@@ -756,6 +756,38 @@ const tests = {
     assert.equal((await stored(page)).length, 4, 'cancelling changes nothing');
   },
 
+  async 'The version for trying out is full, and leaves no trace'(page, shot) {
+    const before = await page.evaluate(() => JSON.stringify(Object.entries(localStorage).sort()));
+    await page.goto(url + '?try');
+    await page.waitForSelector('.rail button');
+    const names = () => page.locator('.rail b').allInnerTexts();
+    assert.equal((await names()).length, 7);
+    assert.match(await text(page, 'h1'), /Heute vor einem Jahr in Neapel/);
+    await shot('probieren');
+    await page.locator('.rail button', { hasText: 'East Coast' }).click();
+    await page.waitForSelector('.trip .card.on');
+    await editTrip(page);
+    await page.fill('#p-name', 'Ganz anders');
+    await page.click('#p-save');
+    await page.waitForFunction(() => document.querySelector('h1')?.innerText === 'Ganz anders');
+    await page.click('#home');
+    await page.waitForSelector('body.home');
+    assert.match(page.url(), /\?try$/);
+    assert.ok((await names()).includes('Ganz anders'));
+    await page.locator('.rail button', { hasText: 'Island' }).click();
+    await page.waitForSelector('.trip .card.on');
+    assert.match(await text(page, '.from'), /Lea/);
+    assert.equal(await page.locator('#t-edit').count(), 0, 'what somebody else wrote stays as it is');
+    await page.goto(url + '?try');
+    await page.waitForSelector('.rail button');
+    assert.ok((await names()).includes('East Coast im Sommer'), 'everything is back');
+    await page.click('#leave-try');
+    await page.waitForSelector('.hello h1');
+    assert.equal((await stored(page)).length, 0, 'the real Spur is untouched');
+    const steps = (s) => s.replace(/"again"[^}]*/, '');
+    assert.equal(steps(await page.evaluate(() => JSON.stringify(Object.entries(localStorage).sort()))), steps(before));
+  },
+
   async 'Every photo of a place can be seen'(page, shot) {
     await openTrip(page);
     const pile = page.locator('.card').first().locator('.pile');

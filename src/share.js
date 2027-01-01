@@ -1,6 +1,7 @@
 // Sending a trip: a link that holds all of it, and a postcard with that link as its stamp. And opening one that arrives.
 import { $, esc, toast } from './dom.js';
 import { S, keptMoments, senderOf } from './state.js';
+import { QUERY } from './tryout.js';
 import { curveThrough } from './globe.js';
 import { decodeTrip, encodeTrip } from './link.js';
 import { qrCode } from './qr.js';
@@ -88,7 +89,7 @@ export const keepSent = async (index) => {
     for (const { id, ...m } of ms) if (!(await save({ ...m, trip: name, by: from || '?', shared: false }))) return;
   }
   S.sent = null;
-  history.replaceState(history.state, '', location.pathname);
+  history.replaceState(history.state, '', location.pathname + QUERY);
   go.trip(name, index);
   toast(t(there ? 'keptAlready' : 'keptSent'), { ms: 5000, here: true });
 };

@@ -515,6 +515,10 @@ claude-share {
   padding-left: var(--edge);
   font-size: 15px;
 }
+.tag .t {
+  min-height: 0;
+  font-size: inherit;
+}
 .rail {
   list-style: none;
   margin: 0;

@@ -1,7 +1,8 @@
 // Saving. On claude.ai: a database (private per person, or shared). Elsewhere: IndexedDB in this browser.
 import { S, keptMoments } from './state.js';
 import { toast } from './dom.js';
-import { t } from './i18n.js';
+import { lang, t } from './i18n.js';
+import { TRYOUT } from './tryout.js';
 
 let db = null;
 let assets = null;
@@ -34,7 +35,7 @@ const collection = (m, name) => (m.shared ? db.collection(name) : db.collection(
 let opening;
 const local = (store, work) =>
   (opening ??= new Promise((resolve, reject) => {
-    const request = indexedDB.open('spur', 1);
+    const request = indexedDB.open(TRYOUT ? 'spur-try' : 'spur', 1);
     request.onupgradeneeded = () => ['moments', 'audio', 'photos'].forEach((n) => request.result.createObjectStore(n));
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);
@@ -48,9 +49,16 @@ const local = (store, work) =>
       }),
   );
 
+/** Starts the version for trying out afresh. */
+const fillTryout = async () => {
+  const { tryoutMoments } = await import('./tryoutdata.js');
+  for (const name of ['moments', 'audio', 'photos']) await local(name, (s) => s.clear());
+  for (const m of tryoutMoments(lang)) await local('moments', (s) => s.put(m, m.id));
+};
 const loadLocal = async () => {
   S.solo = true;
   try {
+    if (TRYOUT && !S.local.length) await fillTryout();
     const [keys, blobs] = await Promise.all([local('photos', (s) => s.getAllKeys()), local('photos', (s) => s.getAll())]);
     keys.forEach((k, i) => urls.set(k, URL.createObjectURL(blobs[i])));
     S.local = await local('moments', (s) => s.getAll());

@@ -1,4 +1,5 @@
 // Entry point: connects the views, the header, the way back and the storage.
+import { QUERY, TRYOUT } from './tryout.js'; // first of all, see there
 import { $, $$, esc, leaveToast, pickFiles, sheet, toast } from './dom.js';
 import { S, canWrite, demoOn, keptMoments, setFlag, trips } from './state.js';
 import { cam, layout, redraw, scene, setSatellite, startGlobe } from './globe.js';
@@ -43,7 +44,7 @@ const note = (view, name) => {
   const same = here?.view === view && here?.name === name;
   try {
     if (same || !here) history.replaceState(state, '');
-    else history.pushState(state, '', view === 'home' ? location.pathname : undefined);
+    else history.pushState(state, '', view === 'home' ? location.pathname + QUERY : undefined);
   } catch {}
 };
 for (const [view, show] of Object.entries(views))
@@ -119,7 +120,7 @@ menu.ontoggle = () => {
     ['language', t('language')],
     ['about', t('about')],
   ];
-  if (canWrite()) list.push(['demo', t(demoOn() ? 'demoHide' : 'demoShow')]);
+  if (canWrite() && !TRYOUT) list.push(['demo', t(demoOn() ? 'demoHide' : 'demoShow')]);
   if (!S.solo && S.owner) list.push(['guest', t(S.guest ? 'asOwner' : 'asGuest')]);
   if (S.solo && keptMoments().length) list.push(['backup', t('backup')]);
   if (S.solo) list.push(['restore', t('restore')]);

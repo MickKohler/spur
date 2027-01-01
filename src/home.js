@@ -9,6 +9,7 @@ import { skyAbove } from './light.js';
 import { remember } from './now.js';
 import { date, t } from './i18n.js';
 import { go } from './router.js';
+import { TRYOUT } from './tryout.js';
 
 const month = (trip) => date(trip.ms[0].t, { month: 'long', year: 'numeric' });
 const cover = (trip) => trip.ms.find((m) => m.photos.length)?.photos[0];
@@ -61,7 +62,7 @@ export const showHome = () => {
         ? '<div></div>'
         : returning(hint);
   panel(
-    `${intro}${list.length ? `<section class="shelf">${demoOn() ? `<p class="tag">${t('demoNote')}</p>` : ''}<ul class="rail" tabindex="0" aria-label="${t('allTrips')}">${list.map(card).join('')}</ul></section>` : ''}`,
+    `${intro}${list.length ? `<section class="shelf">${TRYOUT ? `<p class="tag">${t('tryNote')} <button class="t" id="leave-try">${t('tryLeave')}</button></p>` : demoOn() ? `<p class="tag">${t('demoNote')}</p>` : ''}<ul class="rail" tabindex="0" aria-label="${t('allTrips')}">${list.map(card).join('')}</ul></section>` : ''}`,
   );
   layout();
 
@@ -70,6 +71,7 @@ export const showHome = () => {
   on('example', () => go.read({ sample: true }));
   on('why', () => go.about());
   on('plan', () => go.plan());
+  on('leave-try', () => location.assign(location.pathname));
   const open = (i, moment = 0) => {
     const button = $$('[data-i]')[i];
     if (moment === 0 && button) morphFrom(button.querySelector('img'), 14);

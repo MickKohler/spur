@@ -2,7 +2,7 @@
 // a new version installs in the background and takes over with the next visit.
 // The block below is written by tools/stamp.mjs, a test makes sure it is current.
 /* stamp */
-const VERSION = '92cc2c5f6b';
+const VERSION = 'ea766f3a27';
 const SHELL = [
   'index.html',
   'app.css',
@@ -54,6 +54,8 @@ const SHELL = [
   'src/thread.js',
   'src/towns.js',
   'src/trip.js',
+  'src/tryout.js',
+  'src/tryoutdata.js',
   'src/write.js',
   'lib/d3-array.min.js',
   'lib/d3-geo.min.js',

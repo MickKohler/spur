@@ -2,7 +2,7 @@
 
 Your travel diary is in your chats. Spur reads a chat you choose, finds the trips in it and puts your messages on a globe, in the places where you wrote them.
 
-**[Open Spur](https://mickkohler.github.io/spur/)** (English and German, no account)
+**[Open Spur](https://mickkohler.github.io/spur/)** (English and German, no account) or **[try it filled with trips](https://mickkohler.github.io/spur/?try)**, where nothing you change is kept
 
 ![A chat runs past. Some messages fly to Japan, and the country takes on the colour of the trip](docs/opening.webp)
 
@@ -100,6 +100,7 @@ npm run e2e
 | `src/home.js`, `src/opening.js`, `src/now.js`, `src/trip.js`, `src/plan.js`, `src/write.js`, `src/about.js` | The views, `plan.js` for creating and editing a whole trip |
 | `src/thread.js`, `src/towns.js` | The thread that links the stops on the page and on the map, and the names of towns around a trip |
 | `src/state.js`, `src/storage.js`, `src/files.js`, `src/steps.js` | Data, saving, undo, backups |
+| `src/tryout.js`, `src/tryoutdata.js` | The version for trying out, with made-up trips and a database of its own |
 | `src/desktop.js` | The icon, when Spur is installed as an app from Claude |
 
 ## Known limits
