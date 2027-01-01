@@ -98,7 +98,12 @@ export const gallery = (photos, title = '') => {
     show(next);
   };
   // A swipe has come to rest: say which photo it is now.
-  row.onscrollend = () => show(Math.round(row.scrollLeft / row.clientWidth));
+  // Older iPhones have no event for that, so a short silence has to do.
+  let rest;
+  row.onscroll = () => {
+    clearTimeout(rest);
+    rest = setTimeout(() => row.clientWidth && show(Math.round(row.scrollLeft / row.clientWidth)), 120);
+  };
   box.onclick = (e) => {
     if (e.target.closest('#z-back')) go(at - 1);
     else if (e.target.closest('#z-on')) go(at + 1);
