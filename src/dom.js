@@ -84,6 +84,7 @@ export const gallery = (photos, title = '') => {
   box.showModal();
   const row = box.firstElementChild;
   let at = 0;
+  let goal = null; // where a button or key is taking it right now
   const show = (i) => {
     at = i;
     if (!many) return;
@@ -93,7 +94,7 @@ export const gallery = (photos, title = '') => {
     $('z-on').ariaDisabled = i === photos.length - 1;
   };
   const go = (i) => {
-    const next = Math.max(0, Math.min(photos.length - 1, i));
+    const next = (goal = Math.max(0, Math.min(photos.length - 1, i)));
     row.scrollTo({ left: next * row.clientWidth, behavior: still ? 'auto' : 'smooth' });
     show(next);
   };
@@ -102,8 +103,15 @@ export const gallery = (photos, title = '') => {
   let rest;
   row.onscroll = () => {
     clearTimeout(rest);
-    rest = setTimeout(() => row.clientWidth && show(Math.round(row.scrollLeft / row.clientWidth)), 120);
+    rest = setTimeout(() => {
+      const now = Math.round(row.scrollLeft / row.clientWidth);
+      // On a slow device the way there can falter. That is not yet the end of it.
+      if (!row.clientWidth || (goal !== null && now !== goal)) return;
+      goal = null;
+      show(now);
+    }, 120);
   };
+  for (const type of ['touchstart', 'wheel', 'pointerdown']) row.addEventListener(type, () => (goal = null), { passive: true });
   box.onclick = (e) => {
     if (e.target.closest('#z-back')) go(at - 1);
     else if (e.target.closest('#z-on')) go(at + 1);

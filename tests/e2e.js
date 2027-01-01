@@ -811,7 +811,21 @@ const tests = {
     await page.keyboard.press('ArrowLeft');
     await now('1 / 2');
     await inView(0);
+    // A device that falters halfway does not make the counter jump back.
+    await page.click('#z-on');
+    await page.evaluate(() => {
+      const row = document.querySelector('#zoom .row');
+      row.style.scrollSnapType = 'none';
+      row.scrollTo({ left: row.clientWidth * 0.3, behavior: 'instant' });
+    });
+    await page.waitForTimeout(300);
+    await now('2 / 2');
+    await page.evaluate(() => (document.querySelector('#zoom .row').style.scrollSnapType = ''));
+    await page.keyboard.press('ArrowLeft');
+    await now('1 / 2');
+    await inView(0);
     // By hand, as on a phone
+    await page.evaluate(() => document.querySelector('#zoom .row').dispatchEvent(new Event('touchstart')));
     await page.evaluate(() => (document.querySelector('#zoom .row').scrollLeft = innerWidth));
     await now('2 / 2');
     await page.keyboard.press('Escape');
