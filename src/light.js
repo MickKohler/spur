@@ -78,7 +78,11 @@ export const DAYLIGHT = lightAt(40);
 
 /* ---------- The colours of the trips ---------- */
 // Each trip has one, and the countries it went through wear it.
-const TRIPS = ['#ff5a3c', '#ffbe1f', '#44b86e', '#ff8fb8', '#ff8a2a', '#b9d13c'];
+const [CORAL, YELLOW, GREEN, PINK, ORANGE, LIME] = ['#ff5a3c', '#ffbe1f', '#44b86e', '#ff8fb8', '#ff8a2a', '#b9d13c'];
+const TRIPS = [CORAL, YELLOW, GREEN, PINK, ORANGE, LIME];
+// The thread runs across those countries, so it needs a colour that none of them, the sea or plain land has.
+const THREADS = { [CORAL]: YELLOW, [YELLOW]: CORAL, [GREEN]: YELLOW, [PINK]: YELLOW, [ORANGE]: GREEN, [LIME]: CORAL };
+export const threadFor = (colour) => THREADS[colour] ?? CORAL;
 export const colourAt = (i) => TRIPS[i % TRIPS.length];
 /** A name always gets the same colour, on every device. */
 export const colourFor = (name) => [...name].reduce((n, c) => (n * 31 + c.codePointAt()) % 9973, 7) % TRIPS.length;

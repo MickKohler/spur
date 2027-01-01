@@ -4,7 +4,7 @@
 import { small, still } from './dom.js';
 import { openPhoto } from './photos.js';
 import { RAD, distance } from './geo.js';
-import { altitude, colourAt, css, inLight, inkOn, isLight, mix, sunAt } from './light.js';
+import { altitude, colourAt, css, inLight, inkOn, isLight, mix, sunAt, threadFor } from './light.js';
 import { point } from './state.js';
 import { label as townName } from './places.js';
 
@@ -485,8 +485,8 @@ export const Painter = (canvas) => {
       const done = [...curve.slice(0, at.i).flat(), ...part, at.ll];
       if (done.length > 1) {
         // The same thread as on the page beside it.
-        stroke(done, 7.4 * big, pen);
-        stroke(done, 3.8 * big, css(inLight(trip.colour ?? colourAt(ms[at.i]?.colour ?? 0), light)));
+        stroke(done, 7.8 * big, INK);
+        stroke(done, 4.4 * big, threadFor(trip.colour ?? colourAt(ms[at.i]?.colour ?? 0)));
       }
     }
     const boxes = [];

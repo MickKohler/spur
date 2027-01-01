@@ -720,7 +720,7 @@ claude-share {
   stroke-width: 8;
 }
 .thread .core {
-  stroke: var(--trip);
+  stroke: var(--thread);
   stroke-width: 4;
 }
 .thread circle {
@@ -734,7 +734,7 @@ claude-share {
   transition: transform 0.5s var(--out);
 }
 .thread .been {
-  fill: var(--trip);
+  fill: var(--thread);
 }
 .thread .here {
   transform: scale(1.5);

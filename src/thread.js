@@ -1,7 +1,8 @@
 // The thread that runs down the page from stop to stop, the same one as on the map: dotted where the trip still goes,
-// in the colour of the trip where it has been. It swings to the side the way led, west or east.
+// and a bright cord where it has been. It swings to the side the way led, west or east.
 import { threadPath, wrapLon } from './geo.js';
 import { small } from './dom.js';
+import { threadFor } from './light.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const make = (name, attributes = {}) => {
@@ -35,7 +36,7 @@ export const layThread = (page, cards, { ms, colour }, more, choose) => {
   });
   svg = make('svg', { class: 'thread', 'aria-hidden': 'true', width: x * 2, height: heights.at(-1) + 20 });
   svg.style.left = `${cards[0].offsetLeft}px`;
-  svg.style.setProperty('--trip', colour);
+  svg.style.setProperty('--thread', threadFor(colour));
   const legs = threadPath(x, heights, swing);
   const walked = legs.slice(0, cards.length - 1);
   lengths = [0];

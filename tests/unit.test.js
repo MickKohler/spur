@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { inflateRawSync } from 'node:zlib';
 import jsqr from 'jsqr';
 import { distance, kilometres, offsetFor, threadPath, wrapLon, zoneOf } from '../src/geo.js';
-import { CREAM, INK, altitude, colourAt, colourFor, contrast, inkOn, lightAt, skyAbove, sunAt } from '../src/light.js';
+import { CREAM, INK, altitude, colourAt, colourFor, contrast, inkOn, lightAt, skyAbove, sunAt, threadFor } from '../src/light.js';
 import { chatName, parse, parseJson, people, whoAmI } from '../src/chat.js';
 import { SUGGEST, SUGGEST_AWAY, judge } from '../src/story.js';
 import { nearestIn, normalize, readCities } from '../src/places.js';
@@ -129,6 +129,18 @@ test('No time is claimed that nobody has given', () => {
   assert.equal(hasTime({ t: '2026-12-24T12:00', chat: [] }), false);
   assert.equal(hasTime({ t: '2026-12-24T12:00', chat: [{ w: '12:04', text: 'hi' }] }), true);
   assert.equal(hasTime({ t: '2026-12-24T18:30' }), true);
+});
+
+test('The thread can be seen on every ground it crosses', () => {
+  const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const noon = lightAt(40);
+  for (let i = 0; i < 6; i++) {
+    const thread = rgb(threadFor(colourAt(i)));
+    for (const [name, ground] of Object.entries({ country: rgb(colourAt(i)), land: noon.land, sea: noon.sea, page: noon.sky })) {
+      const apart = Math.hypot(...thread.map((v, k) => v - ground[k]));
+      assert.ok(apart > 90, `${threadFor(colourAt(i))} on the ${name} of ${colourAt(i)}: ${apart.toFixed(0)}`);
+    }
+  }
 });
 
 test('The thread is one line without a kink that meets every stop', () => {
