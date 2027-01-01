@@ -188,9 +188,13 @@ export const positionAt = (trip, p, utc, room = viewport()) => {
   const span = utc(b) - utc(a);
   const turn = ((span % day) + day) % day;
   const time = utc(a) + Math.floor(span / day) * day * Math.round(f) + turn * f;
+  // The colours go straight from one stop to the next. Following the clock, they would run through every dusk and dawn between.
+  const [from, to] = [a, b].map((m) => altitude(point(m), sunAt(utc(m))));
+  const light = mixLight(lightAt(from), lightAt(to), f);
+  const dark = +(from < -7) * (1 - f) + +(to < -7) * f; // how bright the city lights are
   const d = distance(point(a), point(b));
   const mid = Math.min(k, (room * 0.6) / Math.max(d, 1e-4));
-  return { ll, time, i, f, k: k * (mid / k) ** Math.sin(Math.PI * f), offset: a.o + (b.o - a.o) * Math.round(f) };
+  return { ll, time, light, dark, i, f, k: k * (mid / k) ** Math.sin(Math.PI * f), offset: a.o + (b.o - a.o) * Math.round(f) };
 };
 
 /** Where a place is on the page right now, or null if it is on the far side. */
@@ -245,15 +249,15 @@ const tint = (light) => {
 };
 
 let night = 1; // how much of the night side is shown: all of it from afar, none on a trip
-let sky = null; // height of the sun that colours the page. It follows the scene a little late, so that light never jumps.
+let light = null; // the colours of page and map. They follow the scene a little late, so that light never jumps.
 const draw = () => {
   const onTrip = scene.trip && scene.at;
-  const sun = sunAt(scene.clock);
-  const height = onTrip ? altitude(scene.at.ll, sun) : scene.sky;
-  sky = sky === null || still ? height : damp(sky, height, 5, step);
-  if (Math.abs(sky - height) > 0.05) dirty = true;
-  else sky = height;
-  const light = lightAt(sky);
+  // While a trip is edited nobody travels, so there is only the light of one place.
+  const wanted = onTrip ? (scene.at.light ?? lightAt(altitude(scene.at.ll, sunAt(scene.clock)))) : lightAt(scene.sky);
+  light = light === null || still ? wanted : mixLight(light, wanted, 1 - Math.exp(-5 * step));
+  if (Object.keys(wanted).some((key) => wanted[key].some((v, i) => Math.abs(v - light[key][i]) > (key === 'dim' ? 0.003 : 0.4))))
+    dirty = true;
+  else light = wanted;
   tint(light);
   painter.aim(cam, stage);
   const satellite = () => {

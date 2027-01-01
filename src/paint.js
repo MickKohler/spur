@@ -364,13 +364,17 @@ export const Painter = (canvas) => {
     }
     const dot = close ? Math.min(2, 1 + cam.k * 0.07) : Math.max(0.8, stage.r / 330);
     cx.fillStyle = '#ffdf94';
-    for (const c of lights) {
-      if (!visible(c) || altitude(c, sun) > -7) continue;
+    // On a trip they fade from stop to stop, like the colours.
+    const glow = close ? scene.at.dark : undefined;
+    cx.globalAlpha = glow ?? 1;
+    for (const c of glow === 0 ? [] : lights) {
+      if (!visible(c) || (glow === undefined && altitude(c, sun) > -7)) continue;
       const [px, py] = proj(c);
       if (px < 0 || px > W || py < 0 || py > H) continue;
       circle(cx, px, py, dot);
       cx.fill();
     }
+    cx.globalAlpha = 1;
   };
 
   const stroke = (coordinates, width, color, dashes = []) => {

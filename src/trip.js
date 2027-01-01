@@ -16,7 +16,7 @@ import {
   setTap,
   zoomFor,
 } from './globe.js';
-import { altitude, css, lightAt, sunAt } from './light.js';
+import { css } from './light.js';
 import { CREDIT } from './sample.js';
 import { photoSrc, removeSoon, save } from './storage.js';
 import { clock, hush, playVoice, waveform } from './audio.js';
@@ -157,11 +157,8 @@ $('play').onclick = () => {
 const drawDial = () => {
   const n = trip.ms.length;
   const steps = Math.min(240, (n - 1) * 24);
-  const at = (p) => {
-    const a = positionAt(trip, p, utc);
-    return css(lightAt(altitude(a.ll, sunAt(a.time))).sky);
-  };
-  // One flat stripe after the other, like the days themselves.
+  const at = (p) => css(positionAt(trip, p, utc).light.sky);
+  // The same colours the page takes on along the way.
   const stops = Array.from({ length: steps }, (_, i) => {
     const [from, to] = [i, i + 1].map((x) => `${((x / steps) * 100).toFixed(2)}%`);
     return `${at(((i + 0.5) / steps) * (n - 1))} ${from} ${to}`;

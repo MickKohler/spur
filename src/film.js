@@ -1,6 +1,6 @@
 // A trip as an upright film. It is drawn and recorded on the device, while somebody watches.
 import { hasTime, point, utc } from './state.js';
-import { DAYLIGHT, altitude, css, inkOn, lightAt, mixLight, sunAt } from './light.js';
+import { DAYLIGHT, css, inkOn, mixLight } from './light.js';
 import { Painter, photosReady } from './paint.js';
 import { openPhoto } from './photos.js';
 import { centre, curveThrough, positionAt } from './globe.js';
@@ -97,8 +97,7 @@ export const plan = async (canvas, whole) => {
     const k = wide * ((at.f ? Math.min(near, at.k) : near) / wide) ** (opening * (1 - closing));
     const home = (a, b) => a + (b - a) * closing;
     const cam = { lon: home(at.ll[0], c[0]), lat: home(at.ll[1], c[1]), k };
-    const height = altitude(at.ll, sunAt(at.time));
-    const light = lightAt(height);
+    const { light } = at;
     const sky = css(light.sky);
     const ink = inkOn(light.sky);
     const night = 1 - opening * (1 - closing);
